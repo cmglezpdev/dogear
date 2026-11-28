@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { BookIdSchema, ProgressSchema } from '../shared/contracts'
+import { AnnotationDraftSchema, AnnotationSchema, AnnotationKeySchema, ColorLabelsSchema, BookIdSchema, ProgressSchema } from '../shared/contracts'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
 import { serveBook } from './protocol'
@@ -81,6 +81,15 @@ void app.whenReady().then(() => {
     return db.open(BookIdSchema.parse(input))
   })
   register('books:progress', (input) => progress.schedule(ProgressSchema.parse(input)))
+  register('annotations:list', input => db.listAnnotations(BookIdSchema.parse(input)))
+  register('annotations:create', input => db.createAnnotation(AnnotationDraftSchema.parse(input)))
+  register('annotations:update', input => db.updateAnnotation(AnnotationSchema.parse(input)))
+  register('annotations:delete', input => {
+    const key = AnnotationKeySchema.parse(input)
+    db.deleteAnnotation(key.book_id, key.id)
+  })
+  register('colors:get', () => db.getColorLabels())
+  register('colors:save', input => db.saveColorLabels(ColorLabelsSchema.parse(input)))
   createWindow()
 })
 app.on('activate', () => {

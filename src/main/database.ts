@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { BookSchema, type Book, type BookId, type ReadingProgress } from '../shared/contracts'
+import { AnnotationSchema, ColorLabelsSchema, defaultColorLabels, BookSchema, type Annotation, type AnnotationDraft, type ColorLabels, type Book, type BookId, type ReadingProgress } from '../shared/contracts'
 
 const migrations = [
   `CREATE TABLE books (
@@ -8,6 +9,14 @@ const migrations = [
     last_opened_at TEXT, locator TEXT, progress REAL NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 1),
     total_pages INTEGER CHECK(total_pages > 0)
   );`,
+  `CREATE TABLE annotations (
+    id TEXT PRIMARY KEY, book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    locator TEXT NOT NULL, color TEXT NOT NULL CHECK(color IN ('yellow','red','green','blue')),
+    body TEXT NOT NULL, mark TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE INDEX annotations_book ON annotations(book_id);
+  CREATE TABLE color_labels (id INTEGER PRIMARY KEY CHECK(id = 1), labels TEXT NOT NULL);
+  INSERT INTO color_labels VALUES (1, '${JSON.stringify(defaultColorLabels)}');`,
 ]
 export class LibraryDatabase {
   private readonly db: DatabaseSync
@@ -30,13 +39,13 @@ export class LibraryDatabase {
     }
   }
   list(): Book[] {
-    return this.db.prepare('SELECT * FROM books ORDER BY added_at DESC, id').all().map(parseRow)
+    return this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count FROM books ORDER BY added_at DESC, id').all().map(parseRow)
   }
   get(id: BookId): Book | null {
-    const row = this.db.prepare('SELECT * FROM books WHERE id = ?').get(id)
+    const row = this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count FROM books WHERE id = ?').get(id)
     return row ? parseRow(row) : null
   }
-  insert(book: Book): Book {
+  insert(book: Omit<Book, 'note_count'>): Book {
     this.db
       .prepare(
         `INSERT OR IGNORE INTO books (id,format,title,author,file_name,added_at,last_opened_at,locator,progress,total_pages) VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -83,6 +92,47 @@ export class LibraryDatabase {
     this.db
       .prepare('UPDATE books SET locator = ?, progress = ?, total_pages = ? WHERE id = ?')
       .run(JSON.stringify(input.locator), input.progress, total, input.id)
+  }
+  listAnnotations(bookId: BookId): Annotation[] {
+    this.require(bookId)
+    return this.db.prepare('SELECT * FROM annotations WHERE book_id = ? ORDER BY created_at, id')
+      .all(bookId).map(row => AnnotationSchema.parse({
+        ...row, locator: JSON.parse(String(row.locator)), mark: JSON.parse(String(row.mark)),
+      }))
+  }
+  createAnnotation(input: AnnotationDraft): Annotation {
+    this.validateAnnotation(input)
+    const now = new Date().toISOString()
+    const annotation: Annotation = { ...input, id: randomUUID(), created_at: now, updated_at: now }
+    this.db.prepare('INSERT INTO annotations (id,book_id,locator,color,body,mark,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(annotation.id, input.book_id, JSON.stringify(input.locator), input.color, input.body,
+        JSON.stringify(input.mark), now, now)
+    return annotation
+  }
+  updateAnnotation(input: Annotation): Annotation {
+    this.validateAnnotation(input)
+    const existing = this.listAnnotations(input.book_id).find(item => item.id === input.id)
+    if (!existing) throw new Error('No se encontró la nota.')
+    const annotation = { ...input, created_at: existing.created_at, updated_at: new Date().toISOString() }
+    this.db.prepare('UPDATE annotations SET locator = ?, color = ?, body = ?, mark = ?, updated_at = ? WHERE id = ? AND book_id = ?')
+      .run(JSON.stringify(input.locator), input.color, input.body, JSON.stringify(input.mark), annotation.updated_at, input.id, input.book_id)
+    return annotation
+  }
+  deleteAnnotation(bookId: BookId, id: string): void {
+    this.db.prepare('DELETE FROM annotations WHERE book_id = ? AND id = ?').run(bookId, id)
+  }
+  private validateAnnotation(input: AnnotationDraft): void {
+    const book = this.require(input.book_id)
+    if (input.locator.kind !== book.format) throw new Error('La nota no corresponde al formato del libro.')
+    if (input.locator.kind === 'pdf' && book.total_pages !== null && input.locator.page > book.total_pages)
+      throw new Error('Página fuera del libro.')
+  }
+  getColorLabels(): ColorLabels {
+    return ColorLabelsSchema.parse(JSON.parse(String(this.db.prepare('SELECT labels FROM color_labels WHERE id = 1').get()?.labels)))
+  }
+  saveColorLabels(labels: ColorLabels): ColorLabels {
+    this.db.prepare('UPDATE color_labels SET labels = ? WHERE id = 1').run(JSON.stringify(labels))
+    return labels
   }
   close(): void {
     this.db.close()
