@@ -5,6 +5,7 @@ import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection }
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
+import { NotesPanel } from './NotesPanel'
 import { Button } from '../components/ui/button'
 const RelocationSchema = z.object({
   cfi: z.string().min(1),
@@ -23,6 +24,9 @@ interface Props {
 }
 export function EpubReader({ book, panel, onProgress }: Props) {
   const marks = useAnnotations(book.id)
+  const [chapters, setChapters] = useState<Record<string, string>>({})
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(flashTimer.current), [])
   const marksRef = useRef(marks)
   marksRef.current = marks
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
@@ -190,7 +194,10 @@ export function EpubReader({ book, panel, onProgress }: Props) {
     void (async () => {
       for (const value of previous) if (!current.includes(value)) await element.deleteAnnotation({ value })
       for (const item of marks.annotations) if (item.locator.kind === 'epub')
-        await element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id })
+        {
+          const result = await element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id })
+          if (result) setChapters(chapters => ({ ...chapters, [item.id]: result.label }))
+        }
     })().catch(error => setError(String(error)))
   }, [marks.annotations, ready])
   const navigate = (target: string | 'next' | 'prev'): void => {
@@ -237,22 +244,17 @@ export function EpubReader({ book, panel, onProgress }: Props) {
           </Button>
         </div>
       </div>
-      {panel && (
-        <aside className="side-panel">
-          <h2>{toc.length ? 'Contenido' : 'Notas'}</h2>
-          {toc.length ? (
-            <nav aria-label="Tabla de contenidos">
-              <Toc items={toc} onNavigate={navigate} disabled={navigating} />
-            </nav>
-          ) : (
-            <p>
-              Este libro no tiene tabla de contenidos.
-              <br />
-              Tus notas tendrán su lugar aquí.
-            </p>
-          )}
-        </aside>
-      )}
+      {panel && <NotesPanel store={marks} chapter={item => chapters[item.id] || ''} onJump={item => {
+        if (item.locator.kind !== 'epub' || !view.current) return
+        const element = view.current
+        const value = item.locator.cfi
+        setSelection(null)
+        void element.goTo(value).then(() => element.addAnnotation({ value: `foliate-search:${value}` })).catch(error => setError(String(error)))
+        clearTimeout(flashTimer.current)
+        flashTimer.current = setTimeout(() => { void element.deleteAnnotation({ value: `foliate-search:${value}` }).catch(error => setError(String(error))) }, 1600)
+      }}>
+        {toc.length ? <nav aria-label="Tabla de contenidos"><Toc items={toc} onNavigate={navigate} disabled={navigating} /></nav> : <p>Este libro no tiene tabla de contenidos.</p>}
+      </NotesPanel>}
     </>
   )
 }

@@ -104,17 +104,7 @@ export function App() {
       {book ? (
         <div className="reader-layout">
           {book.format === 'pdf' ? (
-            <>
-              <div className="reader-area">
-                <PdfReader key={book.id} book={book} onProgress={saveProgress} />
-              </div>
-              {panel && (
-                <aside className="side-panel">
-                  <h2>Notas</h2>
-                  <p>Tus notas tendrán su lugar aquí.</p>
-                </aside>
-              )}
-            </>
+            <PdfReader key={book.id} book={book} panel={panel} onProgress={saveProgress} />
           ) : (
             <EpubReader key={book.id} book={book} panel={panel} onProgress={saveProgress} />
           )}
@@ -154,7 +144,7 @@ export function App() {
                     <div className="progress-track">
                       <div style={{ width: `${item.progress * 100}%` }} />
                     </div>
-                    <span>{Math.round(item.progress * 100)}% leído</span>
+                    <span>{Math.round(item.progress * 100)}% leído · {item.note_count} {item.note_count === 1 ? 'nota' : 'notas'}</span>
                   </div>
                 </button>
               ))}

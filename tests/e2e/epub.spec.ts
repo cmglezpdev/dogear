@@ -23,6 +23,7 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
     await window.getByRole('button', { name: 'Anterior' }).click()
     await expect(window.locator('.epub-content')).toHaveAttribute('data-cfi', firstCfi ?? '')
     await window.getByRole('button', { name: 'Mostrar panel' }).click()
+    await window.getByRole('tab', { name: 'Contenido' }).click()
     await window
       .getByRole('navigation', { name: 'Tabla de contenidos' })
       .getByRole('button', { name: 'El jardín', exact: true })

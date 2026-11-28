@@ -10,15 +10,21 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, Minus, Plus, Maximize } from 'lucide-react'
 import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
 import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
+import { NotesPanel } from './NotesPanel'
+import type { Annotation } from '../../../shared/contracts'
 import { Button } from '../components/ui/button'
 GlobalWorkerOptions.workerSrc = workerUrl
 const GAP = 24
 interface Props {
   book: Book
+  panel: boolean
   onProgress?: (progress: ReadingProgress) => void
 }
-export function PdfReader({ book, onProgress }: Props) {
+export function PdfReader({ book, panel, onProgress }: Props) {
   const marks = useAnnotations(book.id)
+  const [flash, setFlash] = useState('')
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(flashTimer.current), [])
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
   const closeSelection = (): void => { setSelection(null); window.getSelection()?.removeAllRanges() }
   const selectText = (event: React.MouseEvent<HTMLDivElement>): void => {
@@ -155,8 +161,23 @@ export function PdfReader({ book, onProgress }: Props) {
     : 0
   const changeZoom = (direction: number): void =>
     setZoom(Math.max(0.25, Math.min(3, Math.round((scale + direction * 0.15) * 100) / 100)))
+  const jumpToAnnotation = (item: Annotation): void => {
+    if (item.locator.kind !== 'pdf') return
+    setSelection(null)
+    const target = layout[item.locator.page - 1]
+    const y = item.mark.type === 'highlight' && 'rects' in item.mark ? item.mark.rects[0].y : item.mark.type === 'note' && 'point' in item.mark ? item.mark.point?.y ?? 0 : item.mark.type === 'ink' ? item.mark.strokes[0].points[0].y : 0
+    if (target && viewport.current) {
+      const top = Math.max(target.top - GAP, target.top + target.height * y - bounds.height / 3)
+      viewport.current.scrollTop = top
+      setScrollTop(top)
+    }
+    clearTimeout(flashTimer.current)
+    setFlash(item.id)
+    flashTimer.current = setTimeout(() => setFlash(''), 1600)
+  }
   return (
-    <div
+    <>
+    <div className="reader-area"><div
       className="pdf-reader"
       onKeyDown={(event) => {
         if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLTextAreaElement)
@@ -287,7 +308,7 @@ export function PdfReader({ book, onProgress }: Props) {
                 }}
               >
                 <div className="pdf-highlights" aria-hidden="true">
-                  {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className="pdf-highlight" style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
+                  {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className={`pdf-highlight ${flash === annotation.id ? 'mark-flash' : ''}`} style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
                 </div>
                 <PdfPage
                   pdf={pdf}
@@ -300,7 +321,9 @@ export function PdfReader({ book, onProgress }: Props) {
             ))}
         </div>
       </div>
-    </div>
+    </div></div>
+    {panel && <NotesPanel store={marks} onJump={jumpToAnnotation} />}
+    </>
   )
 }
 function PdfPage({
