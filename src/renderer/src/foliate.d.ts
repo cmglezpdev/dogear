@@ -1,5 +1,9 @@
 declare module 'foliate-js/view.js' {
-  export interface TocItem { label: string; href: string; subitems?: TocItem[] }
+  export interface TocItem {
+    label: string
+    href: string
+    subitems?: TocItem[]
+  }
   export class View extends HTMLElement {
     book: { toc?: TocItem[]; destroy?: () => void }
     renderer: HTMLElement & { setStyles(css: string): void }

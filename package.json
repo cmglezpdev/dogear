@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "pnpm build && playwright test",
-    "fixtures": "node scripts/fixtures.mjs"
+    "fixtures": "node scripts/fixtures.mjs",
+    "verify:dev": "node scripts/verify-dev.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

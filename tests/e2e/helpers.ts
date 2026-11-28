@@ -1,0 +1,41 @@
+import {
+  _electron as electron,
+  expect,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test'
+import { resolve } from 'node:path'
+export async function launch(data: string): Promise<ElectronApplication> {
+  const env: Record<string, string> = { DOGEAR_USER_DATA: data }
+  for (const [key, value] of Object.entries(process.env))
+    if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
+  return electron.launch({ args: [resolve('.')], env })
+}
+export async function importThroughDialog(app: ElectronApplication, source: string): Promise<void> {
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+  }, source)
+  await (await app.firstWindow()).getByRole('button', { name: 'Importar', exact: true }).click()
+}
+export function collectErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  return errors
+}
+export async function expectEpubHeading(page: Page, heading: string): Promise<void> {
+  // Foliate uses closed shadow roots. Playwright still exposes their real frames.
+  await expect
+    .poll(async () => {
+      for (const frame of page.frames())
+        if (
+          frame.url().startsWith('blob:') &&
+          (await frame.getByRole('heading', { name: heading, exact: true }).isVisible())
+        )
+          return true
+      return false
+    })
+    .toBe(true)
+}

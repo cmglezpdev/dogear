@@ -12,8 +12,16 @@ import { BookIdSchema, type Book, type BookId } from '../shared/contracts'
 import { LibraryDatabase } from './database'
 
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true })
-const ContainerSchema = z.object({ container: z.object({ rootfiles: z.object({ rootfile: z.object({ '@_full-path': z.string() }) }) }) })
-const PackageSchema = z.object({ package: z.object({ metadata: z.object({ title: z.unknown().optional(), creator: z.unknown().optional() }) }) })
+const ContainerSchema = z.object({
+  container: z.object({
+    rootfiles: z.object({ rootfile: z.object({ '@_full-path': z.string() }) }),
+  }),
+})
+const PackageSchema = z.object({
+  package: z.object({
+    metadata: z.object({ title: z.unknown().optional(), creator: z.unknown().optional() }),
+  }),
+})
 function metadataText(value: unknown): string | null {
   if (typeof value === 'string' && value.trim()) return value.trim()
   if (Array.isArray(value)) return value.map(metadataText).filter(Boolean).join(', ') || null
@@ -22,16 +30,33 @@ function metadataText(value: unknown): string | null {
 }
 export class Library {
   readonly folder: string
-  constructor(readonly db: LibraryDatabase, userData: string) { this.folder = join(userData, 'library') }
-  path(id: BookId): string { const book = this.db.require(id); return join(this.folder, id, `book.${book.format}`) }
+  constructor(
+    readonly db: LibraryDatabase,
+    userData: string,
+  ) {
+    this.folder = join(userData, 'library')
+  }
+  path(id: BookId): string {
+    const book = this.db.require(id)
+    return join(this.folder, id, `book.${book.format}`)
+  }
   async importFile(source: string): Promise<Book> {
-    const format = z.enum(['pdf','epub']).safeParse(extname(source).slice(1).toLowerCase())
+    const format = z.enum(['pdf', 'epub']).safeParse(extname(source).slice(1).toLowerCase())
     if (!format.success) throw new Error('Elige un archivo PDF o EPUB.')
     await mkdir(this.folder, { recursive: true })
     const temporary = join(this.folder, `.import-${randomUUID()}`)
     const hash = createHash('sha256')
     try {
-      await pipeline(createReadStream(source), new Transform({ transform(chunk, _encoding, done) { hash.update(chunk); done(null, chunk) } }), createWriteStream(temporary, { flags: 'wx' }))
+      await pipeline(
+        createReadStream(source),
+        new Transform({
+          transform(chunk, _encoding, done) {
+            hash.update(chunk)
+            done(null, chunk)
+          },
+        }),
+        createWriteStream(temporary, { flags: 'wx' }),
+      )
       const id = BookIdSchema.parse(hash.digest('hex'))
       const existing = this.db.get(id)
       if (existing) return existing
@@ -45,10 +70,13 @@ export class Library {
         author = pdf.getAuthor()?.trim() || null
         totalPages = pdf.getPageCount()
       } else {
-        const archive = unzipSync(bytes, { filter: file => file.name === 'META-INF/container.xml' || file.name.endsWith('.opf') })
+        const archive = unzipSync(bytes, {
+          filter: (file) => file.name === 'META-INF/container.xml' || file.name.endsWith('.opf'),
+        })
         const container = archive['META-INF/container.xml']
         if (!container) throw new Error('El EPUB no contiene un índice de archivos válido.')
-        const path = ContainerSchema.parse(xml.parse(strFromU8(container))).container.rootfiles.rootfile['@_full-path']
+        const path = ContainerSchema.parse(xml.parse(strFromU8(container))).container.rootfiles
+          .rootfile['@_full-path']
         const opf = archive[path]
         if (!opf) throw new Error('No se encontró el contenido del EPUB.')
         const metadata = PackageSchema.parse(xml.parse(strFromU8(opf))).package.metadata
@@ -57,7 +85,20 @@ export class Library {
       }
       await mkdir(join(this.folder, id), { recursive: true })
       await rename(temporary, join(this.folder, id, `book.${format.data}`))
-      return this.db.insert({ id, format: format.data, title: title ?? basename(source, extname(source)), author, file_name: basename(source), added_at: new Date().toISOString(), last_opened_at: null, locator: null, progress: 0, total_pages: totalPages })
-    } finally { await rm(temporary, { force: true }) }
+      return this.db.insert({
+        id,
+        format: format.data,
+        title: title ?? basename(source, extname(source)),
+        author,
+        file_name: basename(source),
+        added_at: new Date().toISOString(),
+        last_opened_at: null,
+        locator: null,
+        progress: 0,
+        total_pages: totalPages,
+      })
+    } finally {
+      await rm(temporary, { force: true })
+    }
   }
 }

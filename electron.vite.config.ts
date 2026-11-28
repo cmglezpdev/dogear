@@ -1,8 +1,36 @@
+import { randomBytes } from 'node:crypto'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
-export default defineConfig({
-  main: { plugins: [externalizeDepsPlugin()] },
-  preload: { plugins: [externalizeDepsPlugin()], build: { rollupOptions: { output: { format: 'cjs', entryFileNames: 'index.cjs' } } } },
-  renderer: { plugins: [react(), tailwind()], build: { target: 'esnext' } },
+export default defineConfig(({ command }) => {
+  const nonce = randomBytes(24).toString('base64')
+  return {
+    main: { plugins: [externalizeDepsPlugin()] },
+    preload: {
+      plugins: [externalizeDepsPlugin()],
+      build: { rollupOptions: { output: { format: 'cjs', entryFileNames: 'index.cjs' } } },
+    },
+    renderer: {
+      plugins: [
+        react(),
+        tailwind(),
+        {
+          name: 'development-csp',
+          apply: 'serve',
+          transformIndexHtml: {
+            order: 'post',
+            handler: (html) =>
+              html
+                .replace("script-src 'self'", `script-src 'self' 'nonce-${nonce}'`)
+                .replace(
+                  "connect-src 'self'",
+                  "connect-src 'self' ws://localhost:* ws://127.0.0.1:*",
+                ),
+          },
+        },
+      ],
+      html: command === 'serve' ? { cspNonce: nonce } : undefined,
+      build: { target: 'esnext' },
+    },
+  }
 })
