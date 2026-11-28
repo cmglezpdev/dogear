@@ -32,7 +32,11 @@ export async function expectEpubHeading(page: Page, heading: string): Promise<vo
       for (const frame of page.frames())
         if (
           frame.url().startsWith('blob:') &&
-          (await frame.getByRole('heading', { name: heading, exact: true }).isVisible())
+          // Foliate replaces section frames while paginating, so a frame can detach mid-check.
+          (await frame
+            .getByRole('heading', { name: heading, exact: true })
+            .isVisible()
+            .catch(() => false))
         )
           return true
       return false
