@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, type TocItem } from 'foliate-js/view.js'
+import { collapse } from 'foliate-js/epubcfi.js'
 import { Overlayer, type Draw } from 'foliate-js/overlayer.js'
 import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
 import { z } from 'zod'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
 import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '../components/ui/button'
@@ -14,7 +15,7 @@ const RelocationSchema = z.object({
 })
 const LoadSchema = z.object({ doc: z.custom<Document>(value => value !== null && typeof value === 'object' && 'nodeType' in value && value.nodeType === 9), index: z.number().int() })
 const DrawSchema = z.object({
-  annotation: z.object({ value: z.string(), color: z.string().optional() }),
+  annotation: z.object({ value: z.string(), color: z.string().optional(), id: z.string().optional(), note: z.boolean().optional() }),
   draw: z.custom<(draw: Draw, options: { color: string }) => void>(value => typeof value === 'function'),
 })
 interface Props {
@@ -106,7 +107,28 @@ export function EpubReader({ book, panel, onProgress }: Props) {
       const result = DrawSchema.safeParse(event.detail)
       if (!result.success) return
       const { annotation, draw } = result.data
-      draw(Overlayer.highlight, { color: annotation.color ?? colorValues.yellow })
+      if (annotation.note) {
+        draw((rects, options) => {
+          const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+          const rect = rects[0]
+          if (!rect) return group
+          const marker = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+          marker.setAttribute('x', String(rect.left))
+          marker.setAttribute('y', String(rect.top))
+          marker.setAttribute('width', '18'); marker.setAttribute('height', '18'); marker.setAttribute('rx', '3')
+          marker.setAttribute('fill', options?.color ?? colorValues.yellow)
+          marker.setAttribute('stroke', '#776633'); marker.style.pointerEvents = 'all'; marker.style.cursor = 'pointer'
+          marker.setAttribute('role', 'button'); marker.setAttribute('tabindex', '0'); marker.setAttribute('aria-label', 'Abrir nota adhesiva')
+          const open = (): void => {
+            const item = marksRef.current.annotations.find(item => item.id === annotation.id)
+            if (item) setSelection({ value: item, x: host.getBoundingClientRect().left + host.clientWidth / 2, y: host.getBoundingClientRect().top + 80 })
+          }
+          marker.addEventListener('click', event => { event.stopPropagation(); open() })
+          marker.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } })
+          group.append(marker)
+          return group
+        }, { color: annotation.color ?? colorValues.yellow })
+      } else draw(Overlayer.highlight, { color: annotation.color ?? colorValues.yellow })
     }
     const showAnnotation = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
@@ -121,7 +143,7 @@ export function EpubReader({ book, panel, onProgress }: Props) {
       queueMicrotask(() => {
         if (cancelled) return
         for (const item of marksRef.current.annotations) if (item.locator.kind === 'epub')
-          void element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id }).catch(error => setError(String(error)))
+          void element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id, note: item.mark.type === 'note' }).catch(error => setError(String(error)))
       })
     }
 
@@ -195,7 +217,7 @@ export function EpubReader({ book, panel, onProgress }: Props) {
       for (const value of previous) if (!current.includes(value)) await element.deleteAnnotation({ value })
       for (const item of marks.annotations) if (item.locator.kind === 'epub')
         {
-          const result = await element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id })
+          const result = await element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id, note: item.mark.type === 'note' })
           if (result) setChapters(chapters => ({ ...chapters, [item.id]: result.label }))
         }
     })().catch(error => setError(String(error)))
@@ -219,6 +241,11 @@ export function EpubReader({ book, panel, onProgress }: Props) {
         {marks.error && <p role="alert" className="reader-error">{marks.error}</p>}
         <div className="reader-toolbar">
           <span>{label || 'Lectura'}</span>
+          <Button variant="ghost" disabled={!ready || !cfi} onClick={() => {
+            closeSelection()
+            const box = container.current?.getBoundingClientRect()
+            setSelection({ x: (box?.left ?? 0) + (box?.width ?? 600) / 2, y: (box?.top ?? 100) + 60, value: { book_id: book.id, color: 'yellow', body: '', locator: { kind: 'epub', cfi: collapse(cfi) }, mark: { type: 'note' } } })
+          }}><StickyNote size={16} />Nota adhesiva</Button>
           <span aria-label="Progreso de lectura">{Math.round(progress * 100)}% leído</span>
         </div>
         {error && (

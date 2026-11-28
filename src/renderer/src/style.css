@@ -495,3 +495,6 @@ textarea { font: inherit; color: inherit; }
 .mark-flash { animation: mark-flash 1.5s ease-out; }
 @keyframes mark-flash { 0%, 35% { outline: 3px solid #ce8e38; opacity: .8; } 100% { outline: 0 solid transparent; } }
 @media (max-width: 1000px) { .reader-toolbar { padding: 0 10px; gap: 4px; } .side-panel { width: 280px; } }
+.pdf-note-marker { position: absolute; z-index: 3; border: 1px solid #77663388; border-radius: 3px 3px 8px 3px; width: 26px; height: 26px; padding: 3px; transform: translate(-50%, -50%); color: #493e20; cursor: pointer; box-shadow: 1px 2px 3px #0002; }
+.pdf-note-target { position: absolute; inset: 0; z-index: 4; cursor: crosshair; background: #f1cc4305; }
+.reader-toolbar button[aria-pressed=true] { background: var(--reader); color: inherit; }

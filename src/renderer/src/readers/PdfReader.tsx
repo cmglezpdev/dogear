@@ -7,7 +7,7 @@ import {
   type RenderTask,
 } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ChevronLeft, ChevronRight, Minus, Plus, Maximize } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, Maximize, StickyNote } from 'lucide-react'
 import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
 import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
 import { NotesPanel } from './NotesPanel'
@@ -22,6 +22,7 @@ interface Props {
 }
 export function PdfReader({ book, panel, onProgress }: Props) {
   const marks = useAnnotations(book.id)
+  const [noteTool, setNoteTool] = useState(false)
   const [flash, setFlash] = useState('')
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(flashTimer.current), [])
@@ -243,6 +244,7 @@ export function PdfReader({ book, panel, onProgress }: Props) {
             <ChevronRight size={17} />
           </Button>
         </div>
+        <Button variant="ghost" aria-pressed={noteTool} onClick={() => { closeSelection(); setNoteTool(!noteTool) }} title="Colocar una nota en la página"><StickyNote size={16} />Nota adhesiva</Button>
         <div className="toolbar-group">
           <Button
             variant="ghost"
@@ -310,6 +312,13 @@ export function PdfReader({ book, panel, onProgress }: Props) {
                 <div className="pdf-highlights" aria-hidden="true">
                   {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className={`pdf-highlight ${flash === annotation.id ? 'mark-flash' : ''}`} style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
                 </div>
+                {marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page && annotation.mark.type === 'note').map(annotation => <button key={annotation.id} className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`} aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`} title={annotation.body || 'Nota adhesiva'} style={{ left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? .94) * 100 : 94}%`, top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? .04) * 100 : 4}%`, background: colorValues[annotation.color] }} onClick={event => { event.stopPropagation(); setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 }) }}><StickyNote size={17} /></button>)}
+                {noteTool && <div className="pdf-note-target" aria-label="Colocar nota adhesiva" onClick={event => {
+                  event.stopPropagation()
+                  const bounds = event.currentTarget.getBoundingClientRect()
+                  setSelection({ x: event.clientX, y: event.clientY + 12, value: { book_id: book.id, locator: { kind: 'pdf', page: item.page }, color: 'yellow', body: '', mark: { type: 'note', point: { x: (event.clientX - bounds.left) / bounds.width, y: (event.clientY - bounds.top) / bounds.height } } } })
+                  setNoteTool(false)
+                }} />}
                 <PdfPage
                   pdf={pdf}
                   number={item.page}

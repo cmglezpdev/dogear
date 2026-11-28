@@ -5,7 +5,7 @@ declare module 'foliate-js/overlayer.js' {
     static outline: Draw
   }
 }
-declare module 'foliate-js/epubcfi.js' { export function compare(a: string, b: string): number }
+declare module 'foliate-js/epubcfi.js' { export function compare(a: string, b: string): number; export function collapse(cfi: string): string }
 declare module 'foliate-js/view.js' {
   export interface TocItem {
     label: string
@@ -22,7 +22,7 @@ declare module 'foliate-js/view.js' {
     prev(): Promise<void>
     next(): Promise<void>
     getCFI(index: number, range?: Range): string
-    addAnnotation(annotation: { value: string; color?: string; id?: string }): Promise<{ index: number; label: string } | undefined>
+    addAnnotation(annotation: { value: string; color?: string; id?: string; note?: boolean }): Promise<{ index: number; label: string } | undefined>
     deleteAnnotation(annotation: { value: string }): Promise<unknown>
     resolveNavigation(value: string): Promise<{ index: number; anchor: (doc: Document) => Range }>
     close(): void
