@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { getDocument, GlobalWorkerOptions, TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { ChevronLeft, ChevronRight, Minus, Plus, Maximize } from 'lucide-react'
+import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
+import { Button } from '../components/ui/button'
+GlobalWorkerOptions.workerSrc = workerUrl
+const GAP = 24
+interface Props { book: Book; onProgress?: (progress: ReadingProgress) => void }
+export function PdfReader({ book, onProgress }: Props) {
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
+  const [base, setBase] = useState({ width: 612, height: 792 })
+  const [sizes, setSizes] = useState<Record<number, { width: number; height: number }>>({})
+  const [error, setError] = useState('')
+  const viewport = useRef<HTMLDivElement>(null)
+  const [bounds, setBounds] = useState({ width: 900, height: 700 })
+  const [scrollTop, setScrollTop] = useState(0)
+  const initialPage = book.locator?.kind === 'pdf' ? book.locator.page : 1
+  const [page, setPage] = useState(initialPage)
+  const pageRef = useRef(initialPage)
+  const [pageInput, setPageInput] = useState(String(initialPage))
+  const [zoom, setZoom] = useState<number | 'fit'>('fit')
+  const progressCallback = useRef(onProgress)
+  progressCallback.current = onProgress
+  useEffect(() => {
+    const task = getDocument({ url: bookUrl(book.id), cMapUrl: new URL('pdfjs/cmaps/', window.location.href).href, cMapPacked: true, standardFontDataUrl: new URL('pdfjs/standard_fonts/', window.location.href).href, wasmUrl: new URL('pdfjs/wasm/', window.location.href).href })
+    let cancelled = false
+    void task.promise.then(async doc => {
+      const first = await doc.getPage(1)
+      const size = first.getViewport({ scale: 1 })
+      if (!cancelled) { setBase({ width: size.width, height: size.height }); setPdf(doc) }
+    }).catch(error => { if (!cancelled) setError(String(error)) })
+    return () => { cancelled = true; void task.destroy() }
+  }, [book.id])
+  useLayoutEffect(() => {
+    const element = viewport.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => setBounds({ width: entry.contentRect.width, height: entry.contentRect.height }))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const scale = zoom === 'fit' ? Math.max(.2, Math.min(1100, bounds.width - 64) / base.width) : zoom
+  const layout = useMemo(() => {
+    let offset = GAP
+    return Array.from({ length: pdf?.numPages ?? 0 }, (_, index) => {
+      const size = sizes[index + 1] ?? base
+      const item = { page: index + 1, top: offset, width: size.width * scale, height: size.height * scale }
+      offset += item.height + GAP
+      return item
+    })
+  }, [pdf, base, sizes, scale])
+  const goToPage = useCallback((value: number) => {
+    const target = layout[Math.max(1, Math.min(layout.length, value)) - 1]
+    if (target && viewport.current) { viewport.current.scrollTop = target.top - GAP; setScrollTop(target.top - GAP) }
+  }, [layout])
+  useLayoutEffect(() => { goToPage(pageRef.current) }, [pdf, scale, goToPage])
+  const measure = useCallback((number: number, width: number, height: number) => {
+    setSizes(previous => previous[number]?.width === width && previous[number]?.height === height ? previous : { ...previous, [number]: { width, height } })
+  }, [])
+  useEffect(() => {
+    if (!pdf) return
+    const current = layout.find(item => item.top + item.height > scrollTop + GAP + 1)?.page ?? pdf.numPages
+    pageRef.current = current
+    setPage(current); setPageInput(String(current))
+    progressCallback.current?.({ id: book.id, locator: { kind: 'pdf', page: current }, progress: pdf.numPages === 1 ? 1 : (current - 1) / (pdf.numPages - 1), totalPages: pdf.numPages })
+  }, [pdf, layout, scrollTop, book.id])
+  const visible = layout.filter(item => item.top + item.height >= scrollTop - bounds.height && item.top <= scrollTop + bounds.height * 2)
+  const totalHeight = layout.length ? layout[layout.length - 1].top + layout[layout.length - 1].height + GAP : 0
+  const changeZoom = (direction: number): void => setZoom(Math.max(.25, Math.min(3, Math.round((scale + direction * .15) * 100) / 100)))
+  return <div className="pdf-reader" onKeyDown={event => {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement) return
+    if (['ArrowRight', 'PageDown'].includes(event.key)) { event.preventDefault(); goToPage(page + 1) }
+    if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); goToPage(page - 1) }
+    if (event.key === 'Home') { event.preventDefault(); goToPage(1) }
+    if (event.key === 'End') { event.preventDefault(); goToPage(layout.length) }
+    if (event.key === '+' || event.key === '=') changeZoom(1)
+    if (event.key === '-') changeZoom(-1)
+  }}>
+    <div className="reader-toolbar">
+      <div className="toolbar-group"><Button variant="ghost" size="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft size={17} /></Button><form onSubmit={event => { event.preventDefault(); const value = Number(pageInput); if (Number.isInteger(value)) goToPage(value) }}><label>Página <input aria-label="Ir a la página" type="number" min={1} max={pdf?.numPages ?? 1} value={pageInput} onChange={event => setPageInput(event.target.value)} /></label><span> / {pdf?.numPages ?? '…'}</span></form><Button variant="ghost" size="icon" aria-label="Página siguiente" disabled={!pdf || page >= pdf.numPages} onClick={() => goToPage(page + 1)}><ChevronRight size={17} /></Button></div>
+      <div className="toolbar-group"><Button variant="ghost" size="icon" aria-label="Reducir zoom" onClick={() => changeZoom(-1)}><Minus size={16} /></Button><span className="zoom-value">{Math.round(scale * 100)}%</span><Button variant="ghost" size="icon" aria-label="Aumentar zoom" onClick={() => changeZoom(1)}><Plus size={16} /></Button><Button variant="ghost" aria-label="Ajustar al ancho" onClick={() => setZoom('fit')}><Maximize size={15} /><span>Ajustar</span></Button></div>
+    </div>
+    {error && <p role="alert" className="reader-error">No se pudo abrir el PDF. {error}</p>}
+    <div className="pdf-scroll" ref={viewport} tabIndex={0} aria-label="Lectura del PDF" data-current-page={page} onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
+      {!pdf && !error && <p className="loading">Abriendo el libro…</p>}
+      <div className="pdf-pages" style={{ height: totalHeight, width: Math.max(bounds.width, ...visible.map(item => item.width + 64)) }}>
+        {pdf && visible.map(item => <div key={item.page} className="pdf-position" style={{ top: item.top, width: item.width, height: item.height }}><PdfPage pdf={pdf} number={item.page} scale={scale} onSize={measure} onError={setError} /></div>)}
+      </div>
+    </div>
+  </div>
+}
+function PdfPage({ pdf, number, scale, onSize, onError }: { pdf: PDFDocumentProxy; number: number; scale: number; onSize: (page: number, width: number, height: number) => void; onError: (error: string) => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const text = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let cancelled = false
+    let render: RenderTask | undefined
+    let layer: TextLayer | undefined
+    const element = canvas.current
+    const container = text.current
+    if (!element || !container) return
+    void pdf.getPage(number).then(async page => {
+      if (cancelled) return
+      const original = page.getViewport({ scale: 1 })
+      onSize(number, original.width, original.height)
+      const view = page.getViewport({ scale })
+      const ratio = Math.min(window.devicePixelRatio || 1, 2)
+      element.width = Math.floor(view.width * ratio); element.height = Math.floor(view.height * ratio)
+      element.style.width = `${view.width}px`; element.style.height = `${view.height}px`
+      container.replaceChildren()
+      container.style.setProperty('--total-scale-factor', String(scale))
+      layer = new TextLayer({ textContentSource: page.streamTextContent(), container, viewport: view })
+      render = page.render({ canvas: element, viewport: view, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] })
+      await Promise.all([render.promise, layer.render()])
+      if (!cancelled) element.dataset.rendered = 'true'
+    }).catch(error => { if (!cancelled) onError(String(error)) })
+    return () => { cancelled = true; render?.cancel(); layer?.cancel(); container.replaceChildren() }
+  }, [pdf, number, scale, onSize, onError])
+  return <div className="pdf-page" aria-label={`Página ${number}`} data-page={number}><canvas ref={canvas} /><div className="textLayer" ref={text} /></div>
+}
