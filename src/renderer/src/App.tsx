@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress } from '../../shared/contracts'
+import type { Book, PageVisit, ReadingProgress, ReadingSession } from '../../shared/contracts'
 import { Button } from './components/ui/button'
 import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
+import { ReadingTimer } from './timer/ReadingTimer'
 export function App() {
   const [books, setBooks] = useState<Book[]>([])
   const [book, setBook] = useState<Book | null>(null)
@@ -20,6 +21,11 @@ export function App() {
     void window.dogear
       .recordPageVisit(visit)
       .catch((error) => setError(`No se pudo registrar la lectura. ${String(error)}`))
+  }, [])
+  const saveSession = useCallback((session: ReadingSession) => {
+    void window.dogear
+      .saveReadingSession(session)
+      .catch((error) => setError(`No se pudo guardar el tiempo de lectura. ${String(error)}`))
   }, [])
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
   useEffect(() => {
@@ -113,6 +119,7 @@ export function App() {
           ) : (
             <EpubReader key={book.id} book={book} panel={panel} onProgress={saveProgress} onVisit={recordVisit} />
           )}
+          <ReadingTimer key={book.id} bookId={book.id} format={book.format} onSave={saveSession} />
         </div>
       ) : (
         <main className="library">

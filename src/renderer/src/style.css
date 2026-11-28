@@ -503,3 +503,22 @@ textarea { font: inherit; color: inherit; }
 .reader-toolbar { min-height: 54px; height: auto; padding-top: 7px; padding-bottom: 7px; flex-wrap: wrap; }
 .ink-color { background: var(--surface); border: 1px solid var(--line); color: inherit; border-radius: 5px; padding: 7px; font-size: 11px; max-width: 210px; }
 @media (max-width: 1100px) { .mark-tools .tool-label { display: none; } .mark-tools button { padding: 8px; } }
+.reader-layout { position: relative; }
+.reading-timer { position: absolute; left: 20px; bottom: 20px; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 12px; }
+.reading-timer[data-format=epub] { bottom: 78px; }
+.timer-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer; box-shadow: 0 2px 10px #0000001a; opacity: .82; transition: opacity .15s; }
+.timer-chip:hover, .timer-chip:focus-visible, .timer-chip[aria-expanded=true] { opacity: 1; color: inherit; }
+.timer-active { cursor: default; opacity: 1; padding: 0 4px 0 14px; gap: 8px; color: inherit; }
+.timer-active button { height: 28px; width: 28px; border-radius: 50%; }
+.timer-time { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 550; min-width: 42px; }
+.timer-mode { color: var(--muted); font-size: 10px; letter-spacing: .3px; }
+.timer-panel { display: grid; gap: 10px; width: 250px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 30px #0002; }
+.timer-panel p { margin: 0; line-height: 1.7; color: var(--muted); }
+.timer-panel strong { font-family: Georgia, serif; font-size: 16px; font-weight: 400; }
+.timer-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.timer-choices button { flex: 1; border: 1px solid var(--line); border-radius: 7px; background: transparent; padding: 7px 6px; font-size: 11px; cursor: pointer; white-space: nowrap; color: var(--muted); }
+.timer-choices button[aria-pressed=true] { background: var(--reader); color: inherit; border-color: var(--muted); }
+.timer-custom { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.timer-custom input { width: 80px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; text-align: center; }
+.timer-finish-actions { display: flex; gap: 4px; }
+.timer-finish-actions button { height: 34px; font-size: 12px; padding: 0 12px; }
