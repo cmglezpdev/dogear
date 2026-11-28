@@ -1,0 +1,57 @@
+import { test, expect, type Page } from '@playwright/test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { launch, importThroughDialog, collectErrors, expectEpubHeading, selectWithMouse, clickText } from './helpers'
+async function selectHeading(page: Page): Promise<void> {
+  await expect.poll(async () => {
+    for (const frame of page.frames()) {
+      if (!frame.url().startsWith('blob:')) continue
+      const heading = frame.getByRole('heading', { name: 'El umbral', exact: true })
+      if (!(await heading.isVisible().catch(() => false))) continue
+      try { await selectWithMouse(page, heading); return true } catch { /* Foliate can replace a frame during reflow. */ }
+    }
+    return false
+  }).toBe(true)
+}
+test('EPUB highlights retain their range and comment through reflow and relaunch', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-epub-marks-'))
+  let app = await launch(data)
+  try {
+    let page = await app.firstWindow()
+    const errors = collectErrors(page)
+    await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
+    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await expectEpubHeading(page, 'El umbral')
+    await selectHeading(page)
+    await page.getByRole('button', { name: 'Comentar', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Comentario' }).fill('La entrada al jardín')
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setSize(1050, 780) })
+    await expectEpubHeading(page, 'El umbral')
+    // Real click reaches Foliate's overlayer hit testing after reflow.
+    await expect.poll(async () => {
+      for (const frame of page.frames()) {
+        const heading = frame.getByRole('heading', { name: 'El umbral', exact: true })
+        if (!(await heading.isVisible().catch(() => false))) continue
+        try { await clickText(page, heading); return true } catch { /* Replaced section frame. */ }
+      }
+      return false
+    }).toBe(true)
+    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveValue('La entrada al jardín')
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    expect(errors).toEqual([])
+    await app.close(); app = await launch(data); page = await app.firstWindow()
+    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await expectEpubHeading(page, 'El umbral')
+    await expect.poll(async () => {
+      for (const frame of page.frames()) {
+        const heading = frame.getByRole('heading', { name: 'El umbral', exact: true })
+        if (!(await heading.isVisible().catch(() => false))) continue
+        try { await clickText(page, heading); return true } catch { /* Replaced section frame. */ }
+      }
+      return false
+    }).toBe(true)
+    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveValue('La entrada al jardín')
+  } finally { await app.close(); await rm(data, { recursive: true, force: true }) }
+})

@@ -1,3 +1,11 @@
+declare module 'foliate-js/overlayer.js' {
+  export type Draw = (rects: { left: number; top: number; width: number; height: number }[], options?: { color?: string }) => SVGElement
+  export class Overlayer {
+    static highlight: Draw
+    static outline: Draw
+  }
+}
+declare module 'foliate-js/epubcfi.js' { export function compare(a: string, b: string): number }
 declare module 'foliate-js/view.js' {
   export interface TocItem {
     label: string
@@ -6,13 +14,17 @@ declare module 'foliate-js/view.js' {
   }
   export class View extends HTMLElement {
     book: { toc?: TocItem[]; destroy?: () => void }
-    renderer: HTMLElement & { setStyles(css: string): void }
+    renderer: HTMLElement & { setStyles(css: string): void; getContents(): { doc: Document; index: number }[] }
     lastLocation: { cfi: string; fraction: number } | null
     open(url: string): Promise<void>
     init(options: { lastLocation?: string; showTextStart?: boolean }): Promise<void>
     goTo(target: string | number): Promise<void>
     prev(): Promise<void>
     next(): Promise<void>
+    getCFI(index: number, range?: Range): string
+    addAnnotation(annotation: { value: string; color?: string; id?: string }): Promise<{ index: number; label: string } | undefined>
+    deleteAnnotation(annotation: { value: string }): Promise<unknown>
+    resolveNavigation(value: string): Promise<{ index: number; anchor: (doc: Document) => Range }>
     close(): void
   }
 }

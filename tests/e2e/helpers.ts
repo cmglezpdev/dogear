@@ -51,3 +51,13 @@ export async function selectWithMouse(page: Page, target: import('@playwright/te
   await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 16 })
   await page.mouse.up()
 }
+export async function clickText(page: Page, target: import('@playwright/test').Locator): Promise<void> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('El texto no está visible.')
+  const glyph = await target.evaluate(element => {
+    const range = document.createRange(); range.selectNodeContents(element)
+    const rect = range.getBoundingClientRect(); const box = element.getBoundingClientRect()
+    return { x: rect.x - box.x + rect.width / 2, y: rect.y - box.y + rect.height / 2 }
+  })
+  await page.mouse.click(box.x + glyph.x, box.y + glyph.y)
+}
