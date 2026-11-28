@@ -8,7 +8,8 @@ import {
 } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, Minus, Plus, Maximize, StickyNote, PenLine, Eraser, Undo2 } from 'lucide-react'
-import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
+import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '../../../shared/contracts'
+import { useDwell } from './dwell'
 import { useAnnotations, AnnotationPopover, colorValues, colors, colorNames, type PopoverSelection } from './annotations'
 import { PdfInk, type InkTool } from './PdfInk'
 import { NotesPanel } from './NotesPanel'
@@ -20,8 +21,9 @@ interface Props {
   book: Book
   panel: boolean
   onProgress?: (progress: ReadingProgress) => void
+  onVisit?: (visit: PageVisit) => void
 }
-export function PdfReader({ book, panel, onProgress }: Props) {
+export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
   const [tool, setTool] = useState<InkTool>('read')
   const [inkColor, setInkColor] = useState<AnnotationColor>('blue')
@@ -153,6 +155,7 @@ export function PdfReader({ book, panel, onProgress }: Props) {
       totalPages: pdf.numPages,
     })
   }, [pdf, layout, scrollTop, book.id])
+  useDwell(pdf ? page : null, number => onVisit?.({ book_id: book.id, page: number }))
   useEffect(() => {
     if (pdf) viewport.current?.focus({ preventScroll: true })
   }, [pdf])

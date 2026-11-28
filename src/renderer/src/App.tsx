@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight } from 'lucide-react'
-import type { Book, ReadingProgress } from '../../shared/contracts'
+import type { Book, PageVisit, ReadingProgress } from '../../shared/contracts'
 import { Button } from './components/ui/button'
 import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
@@ -15,6 +15,11 @@ export function App() {
     void window.dogear
       .saveProgress(progress)
       .catch((error) => setError(`No se pudo guardar la posición. ${String(error)}`))
+  }, [])
+  const recordVisit = useCallback((visit: PageVisit) => {
+    void window.dogear
+      .recordPageVisit(visit)
+      .catch((error) => setError(`No se pudo registrar la lectura. ${String(error)}`))
   }, [])
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
   useEffect(() => {
@@ -104,9 +109,9 @@ export function App() {
       {book ? (
         <div className="reader-layout">
           {book.format === 'pdf' ? (
-            <PdfReader key={book.id} book={book} panel={panel} onProgress={saveProgress} />
+            <PdfReader key={book.id} book={book} panel={panel} onProgress={saveProgress} onVisit={recordVisit} />
           ) : (
-            <EpubReader key={book.id} book={book} panel={panel} onProgress={saveProgress} />
+            <EpubReader key={book.id} book={book} panel={panel} onProgress={saveProgress} onVisit={recordVisit} />
           )}
         </div>
       ) : (

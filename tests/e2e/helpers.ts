@@ -4,9 +4,12 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test'
-import { resolve } from 'node:path'
-export async function launch(data: string): Promise<ElectronApplication> {
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { join, resolve } from 'node:path'
+// `now` starts the app's clock at that instant (DOGEAR_NOW), so a test can read on a chosen day.
+export async function launch(data: string, now?: string): Promise<ElectronApplication> {
   const env: Record<string, string> = { DOGEAR_USER_DATA: data }
+  if (now) env.DOGEAR_NOW = now
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
   return electron.launch({ args: [resolve('.')], env })
@@ -60,4 +63,13 @@ export async function clickText(page: Page, target: import('@playwright/test').L
     return { x: rect.x - box.x + rect.width / 2, y: rect.y - box.y + rect.height / 2 }
   })
   await page.mouse.click(box.x + glyph.x, box.y + glyph.y)
+}
+// Reads the app's database directly. Safe while the app runs: SQLite WAL allows another reader.
+export function queryDb<T extends Record<string, unknown>>(data: string, sql: string, ...params: SQLInputValue[]): T[] {
+  const db = new DatabaseSync(join(data, 'dogear.db'), { readOnly: true })
+  try {
+    return db.prepare(sql).all(...params) as T[]
+  } finally {
+    db.close()
+  }
 }

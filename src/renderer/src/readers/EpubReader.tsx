@@ -5,13 +5,15 @@ import { Overlayer, type Draw } from 'foliate-js/overlayer.js'
 import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
-import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
+import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '../../../shared/contracts'
+import { useDwell } from './dwell'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '../components/ui/button'
 const RelocationSchema = z.object({
   cfi: z.string().min(1),
   fraction: z.number(),
   tocItem: z.object({ label: z.string() }).nullish(),
+  location: z.object({ current: z.number().int().min(0), total: z.number().int().positive() }).optional(),
 })
 const LoadSchema = z.object({ doc: z.custom<Document>(value => value !== null && typeof value === 'object' && 'nodeType' in value && value.nodeType === 9), index: z.number().int() })
 const DrawSchema = z.object({
@@ -32,8 +34,9 @@ interface Props {
   book: Book
   panel: boolean
   onProgress?: (progress: ReadingProgress) => void
+  onVisit?: (visit: PageVisit) => void
 }
-export function EpubReader({ book, panel, onProgress }: Props) {
+export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
   const [flash, setFlash] = useState('')
   const flashRef = useRef(flash)
@@ -60,6 +63,9 @@ export function EpubReader({ book, panel, onProgress }: Props) {
   const [navigating, setNavigating] = useState(false)
   const navigationBusy = useRef(false)
   const [cfi, setCfi] = useState('')
+  // Foliate's location index stands in for a page, so an EPUB page is approximate. Stored 1-based.
+  const [locationPage, setLocationPage] = useState<number | null>(null)
+  useDwell(locationPage, page => onVisit?.({ book_id: book.id, page }))
   useEffect(() => {
     const host = container.current
     if (!host) return
@@ -172,6 +178,7 @@ export function EpubReader({ book, panel, onProgress }: Props) {
       const fraction = Math.min(1, Math.max(0, location.fraction))
       setProgress(fraction)
       setCfi(location.cfi)
+      setLocationPage(location.location ? location.location.current + 1 : null)
       setLabel(location.tocItem?.label ?? '')
       callback.current?.({
         id: book.id,
