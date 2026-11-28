@@ -7,11 +7,12 @@ import {
   type RenderTask,
 } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ChevronLeft, ChevronRight, Minus, Plus, Maximize, StickyNote } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, Maximize, StickyNote, PenLine, Eraser, Undo2 } from 'lucide-react'
 import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
-import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
+import { useAnnotations, AnnotationPopover, colorValues, colors, colorNames, type PopoverSelection } from './annotations'
+import { PdfInk, type InkTool } from './PdfInk'
 import { NotesPanel } from './NotesPanel'
-import type { Annotation } from '../../../shared/contracts'
+import type { Annotation, AnnotationColor } from '../../../shared/contracts'
 import { Button } from '../components/ui/button'
 GlobalWorkerOptions.workerSrc = workerUrl
 const GAP = 24
@@ -22,13 +23,16 @@ interface Props {
 }
 export function PdfReader({ book, panel, onProgress }: Props) {
   const marks = useAnnotations(book.id)
-  const [noteTool, setNoteTool] = useState(false)
+  const [tool, setTool] = useState<InkTool>('read')
+  const [inkColor, setInkColor] = useState<AnnotationColor>('blue')
+  const [undo, setUndo] = useState<string[]>([])
   const [flash, setFlash] = useState('')
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(flashTimer.current), [])
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
   const closeSelection = (): void => { setSelection(null); window.getSelection()?.removeAllRanges() }
   const selectText = (event: React.MouseEvent<HTMLDivElement>): void => {
+    if (tool !== 'read') return
     const selected = window.getSelection()
     if (!selected || selected.isCollapsed || !selected.rangeCount) return
     const range = selected.getRangeAt(0)
@@ -183,6 +187,7 @@ export function PdfReader({ book, panel, onProgress }: Props) {
       onKeyDown={(event) => {
         if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLTextAreaElement)
           return
+        if (event.key === 'Escape') { setTool('read'); closeSelection() }
         if (['ArrowRight', 'PageDown'].includes(event.key)) {
           event.preventDefault()
           goToPage(page + 1)
@@ -244,7 +249,17 @@ export function PdfReader({ book, panel, onProgress }: Props) {
             <ChevronRight size={17} />
           </Button>
         </div>
-        <Button variant="ghost" aria-pressed={noteTool} onClick={() => { closeSelection(); setNoteTool(!noteTool) }} title="Colocar una nota en la página"><StickyNote size={16} />Nota adhesiva</Button>
+        <div className="toolbar-group mark-tools">
+          <Button variant="ghost" aria-label="Nota adhesiva" aria-pressed={tool === 'note'} onClick={() => { closeSelection(); setTool(tool === 'note' ? 'read' : 'note') }} title="Colocar una nota en la página"><StickyNote size={16} /><span className="tool-label">Nota adhesiva</span></Button>
+          <Button variant="ghost" aria-label="Lápiz" aria-pressed={tool === 'pen'} onClick={() => { closeSelection(); setTool(tool === 'pen' ? 'read' : 'pen') }} title="Dibujar a mano"><PenLine size={16} /><span className="tool-label">Lápiz</span></Button>
+          <Button variant="ghost" aria-label="Borrador" aria-pressed={tool === 'eraser'} onClick={() => { closeSelection(); setTool(tool === 'eraser' ? 'read' : 'eraser') }} title="Borrar trazos completos"><Eraser size={16} /><span className="tool-label">Borrador</span></Button>
+          <Button variant="ghost" size="icon" aria-label="Deshacer último trazo" disabled={!undo.some(id => marks.annotations.some(item => item.id === id))} onClick={() => {
+            const id = [...undo].reverse().find(id => marks.annotations.some(item => item.id === id))
+            const item = marks.annotations.find(item => item.id === id)
+            if (item) void marks.remove(item).then(removed => { if (removed) setUndo(ids => ids.filter(id => id !== item.id)) })
+          }}><Undo2 size={16} /></Button>
+        </div>
+        {tool === 'pen' && <select className="ink-color" aria-label="Color de tinta" value={inkColor} onChange={event => { const color = colors.find(color => color === event.target.value); if (color) setInkColor(color) }}>{colors.map(color => <option key={color} value={color}>{colorNames[color]}: {marks.labels[color]}</option>)}</select>}
         <div className="toolbar-group">
           <Button
             variant="ghost"
@@ -270,7 +285,7 @@ export function PdfReader({ book, panel, onProgress }: Props) {
         </div>
       </div>
       {marks.error && <p role="alert" className="reader-error">{marks.error}</p>}
-      {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : selection.value.mark.type} selection={selection} store={marks} onClose={closeSelection} />}
+      {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)} selection={selection} store={marks} onClose={closeSelection} />}
       {error && (
         <p role="alert" className="reader-error">
           No se pudo abrir el PDF. {error}
@@ -300,7 +315,7 @@ export function PdfReader({ book, panel, onProgress }: Props) {
                 className="pdf-position"
                 style={{ top: item.top, width: item.width, height: item.height }}
                 onClick={event => {
-                  if (window.getSelection()?.toString().trim()) return
+                  if (tool !== 'read' || window.getSelection()?.toString().trim()) return
                   const box = event.currentTarget.getBoundingClientRect()
                   const x = (event.clientX - box.left) / box.width
                   const y = (event.clientY - box.top) / box.height
@@ -313,12 +328,19 @@ export function PdfReader({ book, panel, onProgress }: Props) {
                   {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className={`pdf-highlight ${flash === annotation.id ? 'mark-flash' : ''}`} style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
                 </div>
                 {marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page && annotation.mark.type === 'note').map(annotation => <button key={annotation.id} className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`} aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`} title={annotation.body || 'Nota adhesiva'} style={{ left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? .94) * 100 : 94}%`, top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? .04) * 100 : 4}%`, background: colorValues[annotation.color] }} onClick={event => { event.stopPropagation(); setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 }) }}><StickyNote size={17} /></button>)}
-                {noteTool && <div className="pdf-note-target" aria-label="Colocar nota adhesiva" onClick={event => {
+                {tool === 'note' && <div className="pdf-note-target" aria-label="Colocar nota adhesiva" onClick={event => {
                   event.stopPropagation()
                   const bounds = event.currentTarget.getBoundingClientRect()
                   setSelection({ x: event.clientX, y: event.clientY + 12, value: { book_id: book.id, locator: { kind: 'pdf', page: item.page }, color: 'yellow', body: '', mark: { type: 'note', point: { x: (event.clientX - bounds.left) / bounds.width, y: (event.clientY - bounds.top) / bounds.height } } } })
-                  setNoteTool(false)
+                  setTool('read')
                 }} />}
+                <PdfInk width={item.width} height={item.height} tool={tool} color={inkColor} flash={flash}
+                  annotations={marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page)}
+                  onStroke={stroke => { void marks.create({ book_id: book.id, locator: { kind: 'pdf', page: item.page }, color: inkColor, body: '', mark: { type: 'ink', strokes: [stroke] } }).then(saved => { if (saved) setUndo(ids => [...ids, saved.id]) }) }}
+                  onErase={async (annotation, strokes) => {
+                    if (!strokes.length) await marks.remove(annotation)
+                    else if (annotation.locator.kind === 'pdf') await marks.update({ ...annotation, locator: annotation.locator, mark: { type: 'ink', strokes } })
+                  }} />
                 <PdfPage
                   pdf={pdf}
                   number={item.page}

@@ -65,7 +65,7 @@ export function AnnotationPopover({ selection, store, onClose }: { selection: Po
     setBusy(false)
     if (saved) onClose()
   }
-  return <div role="dialog" aria-label="Editar nota" className="annotation-popover" style={{ left: Math.max(12, Math.min(window.innerWidth - 332, selection.x - 150)), top: Math.max(90, Math.min(window.innerHeight - (editing ? 330 : 160), selection.y)) }} onMouseDown={event => event.stopPropagation()}>
+  return <div role="dialog" aria-label="Editar nota" className="annotation-popover" style={{ left: Math.max(12, Math.min(window.innerWidth - 332, selection.x - 150)), top: Math.max(90, Math.min(window.innerHeight - (editing ? 330 : 160), selection.y)) }} onKeyDown={event => { if (event.key === 'Escape') onClose() }} onMouseDown={event => event.stopPropagation()}>
     <ColorChoices labels={store.labels} value={color} onChange={chosen => { setColor(chosen); if (!editing && !busy) void save(chosen) }} />
     {editing ? <>
       <label className="comment-label">Comentario<textarea autoFocus aria-label="Comentario" value={body} onChange={event => setBody(event.target.value)} maxLength={100000} /></label>

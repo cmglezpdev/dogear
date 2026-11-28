@@ -26,7 +26,7 @@ pnpm test:e2e
 
 The Electron tests build and launch the real app with temporary data folders. They stub the native import dialog, import original generated fixtures, delete their source copies, and verify PDF page and EPUB CFI restoration after quitting and relaunching. They also check selectable PDF text, EPUB navigation and a 500-page PDF with fewer than ten mounted canvases.
 
-Reader screenshots are saved to `tests/e2e/screenshots/pdf-reader.png` and `tests/e2e/screenshots/epub-reader.png`. Regenerate the CC0 fixtures with `pnpm fixtures`. Run `pnpm verify:dev` to check the development window for console errors.
+The marks tests drive real mouse selection and pointer drags to highlight, comment, place sticky notes, draw and erase ink, jump from the panel and delete, then relaunch to check that everything persisted. Reader screenshots, with marks and the panel open, are saved to `tests/e2e/screenshots/` (`pdf-reader.png`, `epub-reader.png`, `pdf-marks.png`, `epub-marks.png`). Regenerate the CC0 fixtures with `pnpm fixtures`. Run `pnpm verify:dev` to check the development window for console errors.
 
 ## Local data
 
@@ -36,4 +36,10 @@ SQLite migrations use `PRAGMA user_version`. PDF locations store a 1-based page;
 
 Book bytes travel over the private `dogear://book/<id>` protocol with byte-range support. The sandboxed renderer has no filesystem access. Dogear makes no network requests in the built app and has no account or sync service.
 
-This milestone includes reading and progress. Annotations, notes, ink, reading statistics, MCP, vector search, installers and updates are outside its scope. The right panel reserves a place for future notes.
+## Notes and marks
+
+Select text in a PDF or EPUB to highlight it in one of four colours, and add a comment if you like. Click an existing highlight to change its colour, edit its comment or delete it. **Nota adhesiva** pins a note to a PDF point or an EPUB position. In PDFs, **Lápiz** draws freehand ink in the chosen colour, **Borrador** removes whole strokes and the undo button removes the last stroke. Ink is stored as 0..1 page fractions, so it keeps its place when you zoom or scroll pages out of view. While the pen is off, ink never blocks text selection. EPUBs have no pen.
+
+The right panel has two tabs. **Notas** lists every mark in reading order with a colour filter, in-place comment editing, delete, and a jump that briefly flashes the mark. **Contenido** holds the PDF page hint or the EPUB table of contents. **Significado de los colores** renames the four colours. The library shows a note count on each book. Every edit is saved immediately in the local database.
+
+Reading statistics, MCP, search, installers and updates are outside the current scope.
