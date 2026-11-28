@@ -64,24 +64,29 @@ export class Library {
       let title: string | null = null
       let author: string | null = null
       let totalPages: number | null = null
-      if (format.data === 'pdf') {
-        const pdf = await PDFDocument.load(bytes, { updateMetadata: false })
-        title = pdf.getTitle()?.trim() || null
-        author = pdf.getAuthor()?.trim() || null
-        totalPages = pdf.getPageCount()
-      } else {
-        const archive = unzipSync(bytes, {
-          filter: (file) => file.name === 'META-INF/container.xml' || file.name.endsWith('.opf'),
-        })
-        const container = archive['META-INF/container.xml']
-        if (!container) throw new Error('El EPUB no contiene un índice de archivos válido.')
-        const path = ContainerSchema.parse(xml.parse(strFromU8(container))).container.rootfiles
-          .rootfile['@_full-path']
-        const opf = archive[path]
-        if (!opf) throw new Error('No se encontró el contenido del EPUB.')
-        const metadata = PackageSchema.parse(xml.parse(strFromU8(opf))).package.metadata
-        title = metadataText(metadata.title)
-        author = metadataText(metadata.creator)
+      // Metadata is best effort: protected PDFs and unusual EPUB packages still open in the reader.
+      try {
+        if (format.data === 'pdf') {
+          const pdf = await PDFDocument.load(bytes, { updateMetadata: false })
+          title = pdf.getTitle()?.trim() || null
+          author = pdf.getAuthor()?.trim() || null
+          totalPages = pdf.getPageCount()
+        } else {
+          const archive = unzipSync(bytes, {
+            filter: (file) => file.name === 'META-INF/container.xml' || file.name.endsWith('.opf'),
+          })
+          const container = archive['META-INF/container.xml']
+          if (!container) throw new Error('missing container')
+          const path = ContainerSchema.parse(xml.parse(strFromU8(container))).container.rootfiles
+            .rootfile['@_full-path']
+          const opf = archive[path]
+          if (!opf) throw new Error('missing package')
+          const metadata = PackageSchema.parse(xml.parse(strFromU8(opf))).package.metadata
+          title = metadataText(metadata.title)
+          author = metadataText(metadata.creator)
+        }
+      } catch {
+        title = author = totalPages = null
       }
       await mkdir(join(this.folder, id), { recursive: true })
       await rename(temporary, join(this.folder, id, `book.${format.data}`))

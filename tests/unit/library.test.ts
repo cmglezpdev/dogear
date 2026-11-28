@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { mkdtemp, readFile, rm, copyFile, readdir } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, copyFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { LibraryDatabase } from '../../src/main/database'
@@ -84,4 +84,11 @@ test('concurrent identical imports converge on one book and one stored copy', as
   expect(first).toEqual(second)
   expect(db.list()).toHaveLength(1)
   expect(await readdir(library.folder)).toEqual([first.id])
+})
+test('a book whose metadata cannot be read still imports under its file name', async () => {
+  const source = join(directory, 'Protected Book.pdf')
+  await writeFile(source, '%PDF-1.7\nnot a parseable document')
+  const book = await library.importFile(source)
+  expect(book).toMatchObject({ title: 'Protected Book', author: null, total_pages: null })
+  expect(await readFile(library.path(book.id))).toEqual(await readFile(source))
 })
