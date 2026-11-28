@@ -2,7 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { AnnotationDraftSchema, AnnotationSchema, AnnotationKeySchema, ColorLabelsSchema, BookIdSchema, ProgressSchema } from '../shared/contracts'
+import { AnnotationDraftSchema, AnnotationSchema, AnnotationKeySchema, ColorLabelsSchema, BookIdSchema, PageVisitSchema, ProgressSchema, ReadingSessionSchema } from '../shared/contracts'
+import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
 import { serveBook } from './protocol'
@@ -46,7 +47,8 @@ function createWindow(): void {
 void app.whenReady().then(() => {
   const data = app.getPath('userData')
   mkdirSync(data, { recursive: true })
-  db = new LibraryDatabase(join(data, 'dogear.db'))
+  // DOGEAR_NOW starts the app's clock at a chosen instant. Automated tests use it to read on different days.
+  db = new LibraryDatabase(join(data, 'dogear.db'), clockFromEnv(process.env.DOGEAR_NOW))
   const library = new Library(db, data)
   progress = new ProgressWriter(db)
   protocol.handle('dogear', (request) => serveBook(request, library))
@@ -88,6 +90,9 @@ void app.whenReady().then(() => {
     const key = AnnotationKeySchema.parse(input)
     db.deleteAnnotation(key.book_id, key.id)
   })
+  register('reading:visit', input => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
+  register('reading:session', input => db.reading.saveSession(ReadingSessionSchema.parse(input)))
+  register('reading:stats', () => db.reading.stats())
   register('colors:get', () => db.getColorLabels())
   register('colors:save', input => db.saveColorLabels(ColorLabelsSchema.parse(input)))
   createWindow()

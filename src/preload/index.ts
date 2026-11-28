@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { DogearAPI } from '../shared/contracts'
 const api: DogearAPI = {
+  recordPageVisit: input => ipcRenderer.invoke('reading:visit', input),
+  saveReadingSession: input => ipcRenderer.invoke('reading:session', input),
+  getStats: () => ipcRenderer.invoke('reading:stats'),
   listAnnotations: id => ipcRenderer.invoke('annotations:list', id),
   createAnnotation: input => ipcRenderer.invoke('annotations:create', input),
   updateAnnotation: input => ipcRenderer.invoke('annotations:update', input),

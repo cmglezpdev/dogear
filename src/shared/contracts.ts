@@ -21,6 +21,7 @@ export const BookSchema = z.object({
   progress: z.number().min(0).max(1),
   total_pages: z.number().int().positive().nullable(),
   note_count: z.number().int().nonnegative().default(0),
+  seconds_read: z.number().int().nonnegative().default(0),
 })
 export type Book = z.infer<typeof BookSchema>
 export const ProgressSchema = z.object({
@@ -84,7 +85,52 @@ export type PdfAnnotation = Extract<Annotation, { locator: { kind: 'pdf' } }>
 export type Point = z.infer<typeof PointSchema>
 export type Stroke = z.infer<typeof StrokeSchema>
 export const AnnotationKeySchema = z.object({ book_id: BookIdSchema, id: z.uuid() }).strict()
+// Reading facts. Main stores only these two tables and derives every statistic from them.
+// A local calendar day, `YYYY-MM-DD`. Main computes it from its clock; the renderer never sends one.
+export const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).brand<'Day'>()
+export type Day = z.infer<typeof DaySchema>
+// One row of page_visits: this page was current for long enough to count as read.
+// A PDF page is the real 1-based page. An EPUB has no fixed pages, so it is Foliate's
+// 1-based location number, which is approximate.
+export const PageVisitSchema = z.object({ book_id: BookIdSchema, page: z.number().int().min(1).max(1_000_000) }).strict()
+export type PageVisit = z.infer<typeof PageVisitSchema>
+export const maxSessionSeconds = 24 * 60 * 60
+const sessionFields = {
+  id: z.uuid(),
+  book_id: BookIdSchema,
+  // Active reading time. Pauses are excluded.
+  seconds: z.number().int().min(1).max(maxSessionSeconds),
+}
+// A target belongs to a countdown only, so the other combinations cannot be built.
+export const ReadingSessionSchema = z.discriminatedUnion('mode', [
+  z.object({ ...sessionFields, mode: z.literal('stopwatch') }).strict(),
+  z.object({ ...sessionFields, mode: z.literal('countdown'), target_seconds: z.number().int().min(1).max(maxSessionSeconds) }).strict()
+    .refine(session => session.seconds <= session.target_seconds, 'El tiempo supera la cuenta atrás.'),
+])
+export type ReadingSession = z.infer<typeof ReadingSessionSchema>
+const TotalsSchema = z.object({ pages: z.number().int().nonnegative(), seconds: z.number().int().nonnegative() })
+export type Totals = z.infer<typeof TotalsSchema>
+export const DayActivitySchema = TotalsSchema.extend({ day: DaySchema })
+export type DayActivity = z.infer<typeof DayActivitySchema>
+export const BookStatsSchema = z.object({
+  id: BookIdSchema, title: z.string(), format: z.enum(['pdf', 'epub']),
+  progress: z.number().min(0).max(1), pages_read: z.number().int().nonnegative(),
+  seconds: z.number().int().nonnegative(), last_read: DaySchema.nullable(),
+})
+export type BookStats = z.infer<typeof BookStatsSchema>
+export const StatsSchema = z.object({
+  today: DaySchema,
+  // Days with activity inside the heatmap window, which starts at `heatmapStart(today)`.
+  heatmap: z.array(DayActivitySchema),
+  streak: z.object({ current: z.number().int().nonnegative(), longest: z.number().int().nonnegative() }),
+  totals: z.object({ today: TotalsSchema, week: TotalsSchema, all: TotalsSchema }),
+  books: z.array(BookStatsSchema),
+})
+export type Stats = z.infer<typeof StatsSchema>
 export interface DogearAPI {
+  recordPageVisit(input: PageVisit): Promise<void>
+  saveReadingSession(input: ReadingSession): Promise<void>
+  getStats(): Promise<Stats>
   listAnnotations(bookId: BookId): Promise<Annotation[]>
   createAnnotation(input: AnnotationDraft): Promise<Annotation>
   updateAnnotation(input: Annotation): Promise<Annotation>

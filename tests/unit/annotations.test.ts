@@ -67,7 +67,7 @@ test('migration 2 preserves an existing milestone 1 book and progress', async ()
   db.close()
   // Reconstruct the exact milestone 1 database state, retaining its books table.
   const old = new DatabaseSync(join(directory, 'dogear.db'))
-  old.exec('DROP TABLE annotations; DROP TABLE color_labels; PRAGMA user_version = 1;')
+  old.exec('DROP TABLE reading_sessions; DROP TABLE page_visits; DROP TABLE annotations; DROP TABLE color_labels; PRAGMA user_version = 1;')
   old.close()
   db = new LibraryDatabase(join(directory, 'dogear.db'))
   expect(db.require(book.id)).toEqual(saved)

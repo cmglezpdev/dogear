@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { systemClock, type Clock } from './clock'
+import { ReadingLog } from './reading'
 import { AnnotationSchema, ColorLabelsSchema, defaultColorLabels, BookSchema, type Annotation, type AnnotationDraft, type ColorLabels, type Book, type BookId, type ReadingProgress } from '../shared/contracts'
 
-const migrations = [
+export const migrations = [
   `CREATE TABLE books (
     id TEXT PRIMARY KEY, format TEXT NOT NULL CHECK(format IN ('pdf','epub')),
     title TEXT NOT NULL, author TEXT, file_name TEXT NOT NULL, added_at TEXT NOT NULL,
@@ -17,10 +19,32 @@ const migrations = [
   CREATE INDEX annotations_book ON annotations(book_id);
   CREATE TABLE color_labels (id INTEGER PRIMARY KEY CHECK(id = 1), labels TEXT NOT NULL);
   INSERT INTO color_labels VALUES (1, '${JSON.stringify(defaultColorLabels)}');`,
+  // Raw reading facts. Totals, streaks and heatmaps are queries over these two tables.
+  `CREATE TABLE page_visits (
+    book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    day TEXT NOT NULL CHECK(day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+    page INTEGER NOT NULL CHECK(page >= 1),
+    PRIMARY KEY (book_id, day, page)
+  ) WITHOUT ROWID;
+  CREATE INDEX page_visits_day ON page_visits(day);
+  CREATE TABLE reading_sessions (
+    id TEXT PRIMARY KEY,
+    book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    day TEXT NOT NULL CHECK(day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+    started_at TEXT NOT NULL,
+    seconds INTEGER NOT NULL CHECK(seconds > 0),
+    mode TEXT NOT NULL CHECK(mode IN ('stopwatch','countdown')),
+    target_seconds INTEGER,
+    CHECK((mode = 'stopwatch' AND target_seconds IS NULL)
+      OR (mode = 'countdown' AND target_seconds IS NOT NULL AND target_seconds > 0 AND seconds <= target_seconds))
+  );
+  CREATE INDEX reading_sessions_day ON reading_sessions(day);
+  CREATE INDEX reading_sessions_book ON reading_sessions(book_id);`,
 ]
 export class LibraryDatabase {
   private readonly db: DatabaseSync
-  constructor(path: string) {
+  readonly reading: ReadingLog
+  constructor(path: string, readonly clock: Clock = systemClock) {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
     const version = this.db.prepare('PRAGMA user_version').get()?.user_version
@@ -37,15 +61,16 @@ export class LibraryDatabase {
         throw error
       }
     }
+    this.reading = new ReadingLog(this.db, clock)
   }
   list(): Book[] {
-    return this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count FROM books ORDER BY added_at DESC, id').all().map(parseRow)
+    return this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count, (SELECT COALESCE(SUM(seconds), 0) FROM reading_sessions WHERE book_id = books.id) AS seconds_read FROM books ORDER BY added_at DESC, id').all().map(parseRow)
   }
   get(id: BookId): Book | null {
-    const row = this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count FROM books WHERE id = ?').get(id)
+    const row = this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count, (SELECT COALESCE(SUM(seconds), 0) FROM reading_sessions WHERE book_id = books.id) AS seconds_read FROM books WHERE id = ?').get(id)
     return row ? parseRow(row) : null
   }
-  insert(book: Omit<Book, 'note_count'>): Book {
+  insert(book: Omit<Book, 'note_count' | 'seconds_read'>): Book {
     this.db
       .prepare(
         `INSERT OR IGNORE INTO books (id,format,title,author,file_name,added_at,last_opened_at,locator,progress,total_pages) VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -73,7 +98,7 @@ export class LibraryDatabase {
     this.require(id)
     this.db
       .prepare('UPDATE books SET last_opened_at = ? WHERE id = ?')
-      .run(new Date().toISOString(), id)
+      .run(this.clock.now().toISOString(), id)
     return this.require(id)
   }
   validateProgress(input: ReadingProgress): void {
@@ -102,7 +127,7 @@ export class LibraryDatabase {
   }
   createAnnotation(input: AnnotationDraft): Annotation {
     this.validateAnnotation(input)
-    const now = new Date().toISOString()
+    const now = this.clock.now().toISOString()
     const annotation: Annotation = { ...input, id: randomUUID(), created_at: now, updated_at: now }
     this.db.prepare('INSERT INTO annotations (id,book_id,locator,color,body,mark,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(annotation.id, input.book_id, JSON.stringify(input.locator), input.color, input.body,
@@ -113,7 +138,7 @@ export class LibraryDatabase {
     this.validateAnnotation(input)
     const existing = this.listAnnotations(input.book_id).find(item => item.id === input.id)
     if (!existing) throw new Error('No se encontró la nota.')
-    const annotation = { ...input, created_at: existing.created_at, updated_at: new Date().toISOString() }
+    const annotation = { ...input, created_at: existing.created_at, updated_at: this.clock.now().toISOString() }
     this.db.prepare('UPDATE annotations SET locator = ?, color = ?, body = ?, mark = ?, updated_at = ? WHERE id = ? AND book_id = ?')
       .run(JSON.stringify(input.locator), input.color, input.body, JSON.stringify(input.mark), annotation.updated_at, input.id, input.book_id)
     return annotation

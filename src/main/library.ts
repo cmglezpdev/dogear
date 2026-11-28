@@ -96,7 +96,7 @@ export class Library {
         title: title ?? basename(source, extname(source)),
         author,
         file_name: basename(source),
-        added_at: new Date().toISOString(),
+        added_at: this.db.clock.now().toISOString(),
         last_opened_at: null,
         locator: null,
         progress: 0,
