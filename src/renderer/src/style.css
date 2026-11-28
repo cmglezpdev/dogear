@@ -461,3 +461,16 @@ foliate-view {
   color: inherit;
   text-decoration: underline;
 }
+
+.pdf-highlights { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.pdf-highlight { position: absolute; opacity: .36; mix-blend-mode: multiply; }
+.pdf-page .textLayer { z-index: 2; }
+.annotation-popover { position: fixed; z-index: 30; width: 320px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 30px #0002; padding: 12px; font-size: 12px; }
+.color-choices { display: flex; gap: 6px; flex-wrap: wrap; }
+.color-choice { display: flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid transparent; background: none; padding: 6px; border-radius: 5px; font-size: 11px; text-align: left; }
+.color-choice > span:first-child { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; }
+.color-choice[aria-pressed=true] { border-color: var(--muted); }
+.comment-label { display: block; margin-top: 12px; color: var(--muted); }
+textarea { font: inherit; color: inherit; }
+.comment-label textarea { display: block; width: 100%; min-height: 82px; margin: 6px 0; border: 1px solid var(--line); border-radius: 5px; padding: 8px; background: transparent; resize: vertical; }
+.popover-actions { display: flex; gap: 4px; margin-top: 8px; }

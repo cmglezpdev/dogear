@@ -9,6 +9,7 @@ import {
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, Minus, Plus, Maximize } from 'lucide-react'
 import { bookUrl, type Book, type ReadingProgress } from '../../../shared/contracts'
+import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
 import { Button } from '../components/ui/button'
 GlobalWorkerOptions.workerSrc = workerUrl
 const GAP = 24
@@ -17,6 +18,28 @@ interface Props {
   onProgress?: (progress: ReadingProgress) => void
 }
 export function PdfReader({ book, onProgress }: Props) {
+  const marks = useAnnotations(book.id)
+  const [selection, setSelection] = useState<PopoverSelection | null>(null)
+  const closeSelection = (): void => { setSelection(null); window.getSelection()?.removeAllRanges() }
+  const selectText = (event: React.MouseEvent<HTMLDivElement>): void => {
+    const selected = window.getSelection()
+    if (!selected || selected.isCollapsed || !selected.rangeCount) return
+    const range = selected.getRangeAt(0)
+    const start = range.startContainer.parentElement?.closest<HTMLElement>('[data-page]')
+    const end = range.endContainer.parentElement?.closest<HTMLElement>('[data-page]')
+    if (!start || start !== end) return
+    const bounds = start.getBoundingClientRect()
+    const rects = Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0).map(rect => {
+      const x = Math.max(0, (rect.left - bounds.left) / bounds.width)
+      const y = Math.max(0, (rect.top - bounds.top) / bounds.height)
+      return { x, y, width: Math.min(1 - x, rect.width / bounds.width), height: Math.min(1 - y, rect.height / bounds.height) }
+    }).filter(rect => rect.width > 0 && rect.height > 0)
+    if (!selected.toString().trim() || !rects.length) return
+    setSelection({ x: event.clientX, y: event.clientY + 12, value: {
+      book_id: book.id, locator: { kind: 'pdf', page: Number(start.dataset.page) }, color: 'yellow', body: '',
+      mark: { type: 'highlight', quote: selected.toString().trim(), rects },
+    } })
+  }
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [base, setBase] = useState({ width: 612, height: 792 })
   const [sizes, setSizes] = useState<Record<number, { width: number; height: number }>>({})
@@ -136,7 +159,7 @@ export function PdfReader({ book, onProgress }: Props) {
     <div
       className="pdf-reader"
       onKeyDown={(event) => {
-        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement)
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLTextAreaElement)
           return
         if (['ArrowRight', 'PageDown'].includes(event.key)) {
           event.preventDefault()
@@ -223,6 +246,8 @@ export function PdfReader({ book, onProgress }: Props) {
           </Button>
         </div>
       </div>
+      {marks.error && <p role="alert" className="reader-error">{marks.error}</p>}
+      {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : selection.value.mark.type} selection={selection} store={marks} onClose={closeSelection} />}
       {error && (
         <p role="alert" className="reader-error">
           No se pudo abrir el PDF. {error}
@@ -239,6 +264,7 @@ export function PdfReader({ book, onProgress }: Props) {
         {!pdf && !error && <p className="loading">Abriendo el libro…</p>}
         <div
           className="pdf-pages"
+          onMouseUp={selectText}
           style={{
             height: totalHeight,
             width: Math.max(bounds.width, ...visible.map((item) => item.width + 64)),
@@ -250,7 +276,19 @@ export function PdfReader({ book, onProgress }: Props) {
                 key={item.page}
                 className="pdf-position"
                 style={{ top: item.top, width: item.width, height: item.height }}
+                onClick={event => {
+                  if (window.getSelection()?.toString().trim()) return
+                  const box = event.currentTarget.getBoundingClientRect()
+                  const x = (event.clientX - box.left) / box.width
+                  const y = (event.clientY - box.top) / box.height
+                  const annotation = marks.annotations.find(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page && mark.mark.type === 'highlight' && 'rects' in mark.mark && mark.mark.rects.some(rect => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height))
+                  if (annotation) setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 })
+                  else setSelection(null)
+                }}
               >
+                <div className="pdf-highlights" aria-hidden="true">
+                  {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className="pdf-highlight" style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
+                </div>
                 <PdfPage
                   pdf={pdf}
                   number={item.page}

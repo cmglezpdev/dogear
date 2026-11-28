@@ -43,3 +43,11 @@ export async function expectEpubHeading(page: Page, heading: string): Promise<vo
     })
     .toBe(true)
 }
+export async function selectWithMouse(page: Page, target: import('@playwright/test').Locator): Promise<void> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('El texto no está visible.')
+  await page.mouse.move(box.x + 1, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 16 })
+  await page.mouse.up()
+}
