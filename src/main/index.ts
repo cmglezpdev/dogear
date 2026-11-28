@@ -1,15 +1,50 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { z } from 'zod'
+import { BookIdSchema, ProgressSchema } from '../shared/contracts'
+import { LibraryDatabase } from './database'
+import { Library } from './library'
+import { serveBook } from './protocol'
+
 if (process.env.DOGEAR_USER_DATA) app.setPath('userData', process.env.DOGEAR_USER_DATA)
-const check = new DatabaseSync(':memory:')
-check.exec('SELECT 1')
-check.close()
+protocol.registerSchemesAsPrivileged([{ scheme: 'dogear', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }])
+let db: LibraryDatabase
 function createWindow(): void {
-  const win = new BrowserWindow({ width: 1200, height: 850, webPreferences: { preload: join(import.meta.dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } })
+  const win = new BrowserWindow({ title: 'Dogear', width: 1200, height: 850, minWidth: 760, minHeight: 560, backgroundColor: '#f8f7f3', webPreferences: { preload: join(import.meta.dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', event => event.preventDefault())
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
-void app.whenReady().then(createWindow)
+void app.whenReady().then(() => {
+  const data = app.getPath('userData')
+  mkdirSync(data, { recursive: true })
+  db = new LibraryDatabase(join(data, 'dogear.db'))
+  const library = new Library(db, data)
+  protocol.handle('dogear', request => serveBook(request, library))
+  const register = (channel: string, handler: (input: unknown) => unknown): void => {
+    ipcMain.handle(channel, (event, input: unknown) => {
+      if (event.senderFrame !== event.sender.mainFrame) throw new Error('Origen no permitido.')
+      return handler(input)
+    })
+  }
+  register('books:list', () => db.list())
+  register('books:import', async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'], filters: [{ name: 'Libros', extensions: ['pdf', 'epub'] }] })
+    const books = []
+    for (const path of result.canceled ? [] : result.filePaths) books.push(await library.importFile(path))
+    return books
+  })
+  register('books:drop', async input => {
+    const books = []
+    for (const path of z.array(z.string().min(1)).max(100).parse(input)) books.push(await library.importFile(path))
+    return books
+  })
+  register('books:open', input => db.open(BookIdSchema.parse(input)))
+  register('books:progress', input => db.save(ProgressSchema.parse(input)))
+  createWindow()
+})
 app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
 app.on('window-all-closed', () => app.quit())
+app.on('will-quit', () => db?.close())

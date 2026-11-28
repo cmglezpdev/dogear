@@ -1,3 +1,6 @@
 import { createRoot } from 'react-dom/client'
+import { App } from './App'
 import './style.css'
-createRoot(document.getElementById('root')!).render(<main><h1>Dogear</h1><p>Tu biblioteca, a tu ritmo.</p></main>)
+const root = document.getElementById('root')
+if (!root) throw new Error('No se encontró la ventana principal.')
+createRoot(root).render(<App />)
