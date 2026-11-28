@@ -17,7 +17,17 @@ const LoadSchema = z.object({ doc: z.custom<Document>(value => value !== null &&
 const DrawSchema = z.object({
   annotation: z.object({ value: z.string(), color: z.string().optional(), id: z.string().optional(), note: z.boolean().optional() }),
   draw: z.custom<(draw: Draw, options: { color: string }) => void>(value => typeof value === 'function'),
+  range: z.custom<Range>(value => value !== null && typeof value === 'object' && 'getClientRects' in value && typeof value.getClientRects === 'function'),
 })
+// A collapsed range between elements has no client rects, so anchor to the node it points at.
+function anchorRect(range: Range): DOMRect {
+  const direct = range.getClientRects()[0]
+  if (direct) return direct
+  const { startContainer, startOffset } = range
+  const node = startContainer.nodeType === Node.ELEMENT_NODE ? startContainer.childNodes[startOffset] ?? startContainer : startContainer
+  const element = node instanceof Element ? node : node.parentElement
+  return element?.getBoundingClientRect() ?? range.getBoundingClientRect()
+}
 interface Props {
   book: Book
   panel: boolean
@@ -25,6 +35,9 @@ interface Props {
 }
 export function EpubReader({ book, panel, onProgress }: Props) {
   const marks = useAnnotations(book.id)
+  const [flash, setFlash] = useState('')
+  const flashRef = useRef(flash)
+  flashRef.current = flash
   const [chapters, setChapters] = useState<Record<string, string>>({})
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(flashTimer.current), [])
@@ -106,18 +119,17 @@ export function EpubReader({ book, panel, onProgress }: Props) {
       if (!(event instanceof CustomEvent)) return
       const result = DrawSchema.safeParse(event.detail)
       if (!result.success) return
-      const { annotation, draw } = result.data
+      const { annotation, draw, range } = result.data
       if (annotation.note) {
         draw((rects, options) => {
           const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-          const rect = rects[0]
-          if (!rect) return group
+          const rect = rects[0] ?? anchorRect(range)
           const marker = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-          marker.setAttribute('x', String(rect.left))
+          marker.setAttribute('x', String(rect.left - 22))
           marker.setAttribute('y', String(rect.top))
           marker.setAttribute('width', '18'); marker.setAttribute('height', '18'); marker.setAttribute('rx', '3')
           marker.setAttribute('fill', options?.color ?? colorValues.yellow)
-          marker.setAttribute('stroke', '#776633'); marker.style.pointerEvents = 'all'; marker.style.cursor = 'pointer'
+          marker.setAttribute('stroke', flashRef.current === annotation.id ? '#ce8e38' : '#776633'); marker.setAttribute('stroke-width', flashRef.current === annotation.id ? '4' : '1'); marker.style.pointerEvents = 'all'; marker.style.cursor = 'pointer'
           marker.setAttribute('role', 'button'); marker.setAttribute('tabindex', '0'); marker.setAttribute('aria-label', 'Abrir nota adhesiva')
           const open = (): void => {
             const item = marksRef.current.annotations.find(item => item.id === annotation.id)
@@ -128,7 +140,12 @@ export function EpubReader({ book, panel, onProgress }: Props) {
           group.append(marker)
           return group
         }, { color: annotation.color ?? colorValues.yellow })
-      } else draw(Overlayer.highlight, { color: annotation.color ?? colorValues.yellow })
+      } else draw((rects, options) => {
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+        group.append(Overlayer.highlight(rects, options))
+        if (flashRef.current === annotation.id) group.append(Overlayer.outline(rects, { color: '#ce8e38' }))
+        return group
+      }, { color: annotation.color ?? colorValues.yellow })
     }
     const showAnnotation = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
@@ -221,7 +238,7 @@ export function EpubReader({ book, panel, onProgress }: Props) {
           if (result) setChapters(chapters => ({ ...chapters, [item.id]: result.label }))
         }
     })().catch(error => setError(String(error)))
-  }, [marks.annotations, ready])
+  }, [marks.annotations, ready, flash])
   const navigate = (target: string | 'next' | 'prev'): void => {
     const element = view.current
     if (!element || !ready || navigationBusy.current) return
@@ -236,7 +253,7 @@ export function EpubReader({ book, panel, onProgress }: Props) {
   }
   return (
     <>
-      {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : selection.value.mark.type} selection={selection} store={marks} onClose={closeSelection} />}
+      {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)} selection={selection} store={marks} onClose={closeSelection} />}
       <div className="epub-reader">
         {marks.error && <p role="alert" className="reader-error">{marks.error}</p>}
         <div className="reader-toolbar">
@@ -276,9 +293,8 @@ export function EpubReader({ book, panel, onProgress }: Props) {
         const element = view.current
         const value = item.locator.cfi
         setSelection(null)
-        void element.goTo(value).then(() => element.addAnnotation({ value: `foliate-search:${value}` })).catch(error => setError(String(error)))
         clearTimeout(flashTimer.current)
-        flashTimer.current = setTimeout(() => { void element.deleteAnnotation({ value: `foliate-search:${value}` }).catch(error => setError(String(error))) }, 1600)
+        void element.goTo(value).then(() => { setFlash(item.id); flashTimer.current = setTimeout(() => setFlash(''), 1600) }).catch(error => setError(String(error)))
       }}>
         {toc.length ? <nav aria-label="Tabla de contenidos"><Toc items={toc} onNavigate={navigate} disabled={navigating} /></nav> : <p>Este libro no tiene tabla de contenidos.</p>}
       </NotesPanel>}
