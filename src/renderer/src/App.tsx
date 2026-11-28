@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, Plus, ArrowLeft, PanelRight } from 'lucide-react'
+import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
 import type { Book, PageVisit, ReadingProgress, ReadingSession } from '../../shared/contracts'
 import { Button } from './components/ui/button'
 import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
+import { StatsView } from './stats/StatsView'
+import { formatDuration } from '../../shared/format'
 import { ReadingTimer } from './timer/ReadingTimer'
 export function App() {
   const [books, setBooks] = useState<Book[]>([])
   const [book, setBook] = useState<Book | null>(null)
+  const [stats, setStats] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -66,11 +69,12 @@ export function App() {
       }}
     >
       <header className="topbar">
-        {book ? (
+        {book || stats ? (
           <Button
             variant="ghost"
             onClick={() => {
               setBook(null)
+              setStats(false)
               void refresh()
             }}
           >
@@ -84,6 +88,8 @@ export function App() {
         )}
         {book ? (
           <span className="reader-title">{book.title}</span>
+        ) : stats ? (
+          <span className="reader-title">Estadísticas</span>
         ) : (
           <span className="local-label">Tu espacio de lectura</span>
         )}
@@ -97,11 +103,18 @@ export function App() {
           >
             <PanelRight size={18} />
           </Button>
+        ) : stats ? (
+          <span className="topbar-spacer" />
         ) : (
-          <Button disabled={busy} onClick={() => void importBooks()}>
-            <Plus size={17} />
-            {busy ? 'Importando…' : 'Importar'}
-          </Button>
+          <div className="topbar-actions">
+            <Button variant="outline" onClick={() => setStats(true)}>
+              <ChartNoAxesColumn size={17} /> Estadísticas
+            </Button>
+            <Button disabled={busy} onClick={() => void importBooks()}>
+              <Plus size={17} />
+              {busy ? 'Importando…' : 'Importar'}
+            </Button>
+          </div>
         )}
       </header>
       {error && (
@@ -121,6 +134,8 @@ export function App() {
           )}
           <ReadingTimer key={book.id} bookId={book.id} format={book.format} onSave={saveSession} />
         </div>
+      ) : stats ? (
+        <StatsView />
       ) : (
         <main className="library">
           <div className="library-heading">
@@ -156,7 +171,8 @@ export function App() {
                     <div className="progress-track">
                       <div style={{ width: `${item.progress * 100}%` }} />
                     </div>
-                    <span>{Math.round(item.progress * 100)}% leído · {item.note_count} {item.note_count === 1 ? 'nota' : 'notas'}</span>
+                    <span>{Math.round(item.progress * 100)}% leído</span>
+                    <span>{formatDuration(item.seconds_read)} de lectura · {item.note_count} {item.note_count === 1 ? 'nota' : 'notas'}</span>
                   </div>
                 </button>
               ))}
