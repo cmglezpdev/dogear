@@ -3,6 +3,7 @@ import { BookOpen, Plus, ArrowLeft, PanelRight } from 'lucide-react'
 import type { Book } from '../../shared/contracts'
 import { Button } from './components/ui/button'
 import { PdfReader } from './readers/PdfReader'
+import { EpubReader } from './readers/EpubReader'
 export function App() {
   const [books, setBooks] = useState<Book[]>([])
   const [book, setBook] = useState<Book | null>(null)
@@ -25,7 +26,7 @@ export function App() {
       {book ? <Button variant="ghost" size="icon" aria-label="Mostrar panel" aria-expanded={panel} onClick={() => setPanel(!panel)}><PanelRight size={18} /></Button> : <Button disabled={busy} onClick={() => void importBooks()}><Plus size={17} />{busy ? 'Importando…' : 'Importar'}</Button>}
     </header>
     {error && <div role="alert" className="error">{error}<Button variant="ghost" onClick={() => setError('')}>Cerrar</Button></div>}
-    {book ? <div className="reader-layout"><div className="reader-area">{book.format === 'pdf' ? <PdfReader key={book.id} book={book} /> : <p>Preparando el lector de EPUB…</p>}</div>{panel && <aside className="side-panel"><h2>Notas</h2><p>Tus notas tendrán su lugar aquí.</p></aside>}</div> : <main className="library"><div className="library-heading"><div><p className="eyebrow">UN LIBRO A LA VEZ</p><h1>Tu biblioteca</h1></div><p>{books.length} {books.length === 1 ? 'libro' : 'libros'}</p></div>
+    {book ? <div className="reader-layout">{book.format === 'pdf' ? <><div className="reader-area"><PdfReader key={book.id} book={book} /></div>{panel && <aside className="side-panel"><h2>Notas</h2><p>Tus notas tendrán su lugar aquí.</p></aside>}</> : <EpubReader key={book.id} book={book} panel={panel} />}</div> : <main className="library"><div className="library-heading"><div><p className="eyebrow">UN LIBRO A LA VEZ</p><h1>Tu biblioteca</h1></div><p>{books.length} {books.length === 1 ? 'libro' : 'libros'}</p></div>
       {books.length ? <div className="book-grid">{books.map(item => <button className="book-card" key={item.id} onClick={() => { void window.dogear.openBook(item.id).then(setBook).catch(error => setError(String(error))) }}><div className={`book-cover ${item.format}`}><span>{item.format.toUpperCase()}</span><BookOpen size={42} strokeWidth={1} /><strong>{item.title}</strong></div><div className="book-info"><h2>{item.title}</h2><p>{item.author ?? 'Autor desconocido'}</p><div className="progress-track"><div style={{ width: `${item.progress * 100}%` }} /></div><span>{Math.round(item.progress * 100)}% leído</span></div></button>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={38} strokeWidth={1.2} /></div><h2>Tu próxima lectura empieza aquí</h2><p>Importa un PDF o EPUB, o arrástralo a esta ventana.<br />Guardaremos una copia y recordaremos dónde te quedaste.</p><Button variant="outline" disabled={busy} onClick={() => void importBooks()}><Plus size={16} /> Importar un libro</Button><span>Solo en tu equipo. Siempre a mano.</span></div>}
     </main>}
     {dragging && <div className="drop-overlay">Suelta tus libros aquí</div>}
