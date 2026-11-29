@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { RichText, RichTextEditor } from './RichText'
+import { RichText, RichTextEditor, bodyTooLong } from './RichText'
 import { ColorChoices, colorValues, type AnnotationStore } from './annotations'
 
 function position(item: Annotation): number {
@@ -157,7 +157,7 @@ function NoteItem({
       <ColorChoices
         label="Color de la nota"
         value={item.color}
-        onChange={(color) => void store.update({ ...item, color, body })}
+        onChange={(color) => void store.update({ ...item, color })}
       />
 
       {editing ? (
@@ -180,7 +180,11 @@ function NoteItem({
             onChange={setBody}
           />
           <div className="flex flex-wrap [&_button]:h-7 [&_button]:px-1.5 [&_button]:py-1 [&_button]:text-[10px]">
-            <Button variant="ghost" type="submit" disabled={body === item.body}>
+            <Button
+              variant="ghost"
+              type="submit"
+              disabled={body === item.body || bodyTooLong(body)}
+            >
               Guardar comentario
             </Button>
             <Button

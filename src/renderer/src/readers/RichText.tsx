@@ -1,34 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { Markdown } from '@tiptap/markdown'
 import { Bold, Italic, Code, List, ListOrdered, Quote, Heading3, Link } from 'lucide-react'
+import { maxAnnotationBody } from '@shared/contracts'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { extensions } from './richTextSchema'
 
-const linkProtocols = ['http:', 'https:', 'mailto:']
+export const bodyTooLong = (body: string): boolean => body.length > maxAnnotationBody
 
-const extensions = [
-  StarterKit.configure({
-    heading: { levels: [3] },
-    codeBlock: false,
-    horizontalRule: false,
-    strike: false,
-    underline: false,
-    link: {
-      openOnClick: false,
-      autolink: true,
-      defaultProtocol: 'https',
-      isAllowedUri: (url, { defaultValidate }) =>
-        defaultValidate(url) && URL.canParse(url) && linkProtocols.includes(new URL(url).protocol),
-    },
-  }),
-  Markdown,
-]
+// A scheme-less address such as `example.com` is read as https.
+const withScheme = (address: string): string =>
+  /^[a-z][a-z\d+.-]*:/i.test(address) ? address : `https://${address}`
 
 export function RichTextEditor({
   id,
@@ -49,6 +36,7 @@ export function RichTextEditor({
 }) {
   const [linkOpen, setLinkOpen] = useState(false)
   const [url, setUrl] = useState('')
+  const [linkInvalid, setLinkInvalid] = useState(false)
 
   const editor = useEditor({
     extensions,
@@ -67,6 +55,7 @@ export function RichTextEditor({
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
           event.preventDefault()
           setUrl(editor?.getAttributes('link').href ?? '')
+          setLinkInvalid(false)
           setLinkOpen(true)
 
           return true
@@ -145,9 +134,15 @@ export function RichTextEditor({
 
   const applyLink = (): void => {
     const chain = editor.chain().focus().extendMarkRange('link')
+    const address = url.trim()
 
-    if (url.trim()) chain.setLink({ href: url.trim() }).run()
-    else chain.unsetLink().run()
+    if (address && !chain.setLink({ href: withScheme(address) }).run()) {
+      setLinkInvalid(true)
+
+      return
+    }
+
+    if (!address) chain.unsetLink().run()
 
     setLinkOpen(false)
   }
@@ -178,6 +173,7 @@ export function RichTextEditor({
           onOpenChange={(open) => {
             if (open) setUrl(editor.getAttributes('link').href ?? '')
 
+            setLinkInvalid(false)
             setLinkOpen(open)
           }}
         >
@@ -202,7 +198,12 @@ export function RichTextEditor({
               id={`${id}-url`}
               value={url}
               placeholder="https://…"
-              onChange={(event) => setUrl(event.target.value)}
+              aria-invalid={linkInvalid}
+              aria-describedby={linkInvalid ? `${id}-url-error` : undefined}
+              onChange={(event) => {
+                setUrl(event.target.value)
+                setLinkInvalid(false)
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault()
@@ -210,6 +211,11 @@ export function RichTextEditor({
                 }
               }}
             />
+            {linkInvalid && (
+              <Alert variant="destructive" id={`${id}-url-error`} className="px-3 py-2 text-xs">
+                <AlertDescription>Usa una dirección http, https o mailto.</AlertDescription>
+              </Alert>
+            )}
             <Button type="button" onClick={applyLink}>
               Aplicar enlace
             </Button>
@@ -217,6 +223,11 @@ export function RichTextEditor({
         </Popover>
       </div>
       <EditorContent editor={editor} />
+      {bodyTooLong(value) && (
+        <Alert variant="destructive" className="px-3 py-2 text-xs">
+          <AlertDescription>El comentario es demasiado largo.</AlertDescription>
+        </Alert>
+      )}
     </div>
   )
 }
@@ -230,8 +241,14 @@ export function RichText({ value, className = '' }: { value: string; className?:
     editorProps: { attributes: { class: 'rich-text-content' } },
   })
 
+  // The editor starts with `value`, so only a later change needs parsing again.
+  const applied = useRef(value)
+
   useEffect(() => {
-    editor?.commands.setContent(value, { contentType: 'markdown', emitUpdate: false })
+    if (!editor || applied.current === value) return
+
+    applied.current = value
+    editor.commands.setContent(value, { contentType: 'markdown', emitUpdate: false })
   }, [editor, value])
 
   return <EditorContent className={className} editor={editor} />

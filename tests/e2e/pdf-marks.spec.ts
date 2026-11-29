@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -382,6 +382,109 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     await expect(page.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
     await page.screenshot({ path: 'tests/e2e/screenshots/pdf-rich-comments.png' })
     expect(relaunchedErrors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+// Fires a paste of plain text, which is how a large comment gets into the editor quickly.
+async function pasteText(editor: Locator, text: string): Promise<void> {
+  await editor.evaluate((element, pasted) => {
+    const data = new DataTransfer()
+
+    data.setData('text/plain', pasted)
+
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    )
+  }, text)
+}
+
+test('comment editors fix scheme-less links, refuse oversized comments and keep drafts apart from colours', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-comment-edges-'))
+  const app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    const phrase = page
+      .locator('[data-page="1"] .textLayer')
+      .getByText('Pagina 1: El jardin de las palabras', { exact: true })
+
+    await expect(phrase).toBeVisible()
+    await selectWithMouse(page, phrase)
+    const popover = page.getByRole('dialog', { name: 'Editar nota' })
+
+    await popover.getByRole('button', { name: 'Comentar', exact: true }).click()
+    const editor = popover.getByRole('textbox', { name: 'Comentario', exact: true })
+
+    // Clicking the label puts the caret back in the editor
+    await expect(editor).toBeFocused()
+    await popover.getByRole('button', { name: 'Cerrar', exact: true }).focus()
+    await expect(editor).not.toBeFocused()
+    await popover.locator('label').filter({ hasText: 'Comentario' }).click()
+    await expect(editor).toBeFocused()
+
+    // An address without a scheme becomes https
+    await editor.pressSequentially('Lectura')
+    await editor.press('ControlOrMeta+a')
+    await popover.getByRole('button', { name: 'Enlace', exact: true }).click()
+    const address = page.getByRole('textbox', { name: 'Dirección del enlace' })
+
+    await address.fill('example.com')
+    await address.press('Enter')
+    await expect(editor.locator('a')).toHaveAttribute('href', 'https://example.com')
+
+    // An address the schema refuses keeps the popover open and says why
+    await editor.press('ControlOrMeta+a')
+    await popover.getByRole('button', { name: 'Enlace', exact: true }).click()
+    await address.fill('javascript:alert(1)')
+    await address.press('Enter')
+    await expect(page.getByText('Usa una dirección http, https o mailto.')).toBeVisible()
+    await expect(address).toHaveAttribute('aria-invalid', 'true')
+    await address.fill('https://example.com/otra')
+    await expect(page.getByText('Usa una dirección http, https o mailto.')).toBeHidden()
+    await expect(address).toHaveAttribute('aria-invalid', 'false')
+    await address.press('Enter')
+    await expect(editor.locator('a')).toHaveAttribute('href', 'https://example.com/otra')
+
+    // A comment over the stored limit cannot be saved
+    const save = popover.getByRole('button', { name: 'Guardar', exact: true })
+
+    await editor.press('ControlOrMeta+a')
+    await pasteText(editor, 'a'.repeat(100001))
+    await expect(popover.getByText('El comentario es demasiado largo.')).toBeVisible()
+    await expect(save).toBeDisabled()
+    await editor.press('ControlOrMeta+a')
+    await editor.pressSequentially('Comentario original')
+    await expect(popover.getByText('El comentario es demasiado largo.')).toBeHidden()
+    await save.click()
+
+    // The notes panel applies the same limit, and a colour change leaves the draft alone
+    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    const note = page.locator('.note-item').first()
+
+    await note.getByRole('button', { name: 'Editar comentario' }).click()
+    const noteEditor = note.getByRole('textbox', { name: 'Comentario de la nota' })
+
+    await noteEditor.press('ControlOrMeta+End')
+    await noteEditor.pressSequentially(' borrador')
+    await note.getByRole('radio', { name: 'Rojo', exact: true }).click()
+    await expect(note.getByRole('radio', { name: 'Rojo', exact: true })).toBeChecked()
+    await note.getByRole('button', { name: 'Cancelar', exact: true }).click()
+    await expect(note).toContainText('Comentario original')
+    await expect(note).not.toContainText('borrador')
+
+    await note.getByRole('button', { name: 'Editar comentario' }).click()
+    await noteEditor.press('ControlOrMeta+a')
+    await pasteText(noteEditor, 'a'.repeat(100001))
+    await expect(note.getByText('El comentario es demasiado largo.')).toBeVisible()
+    await expect(note.getByRole('button', { name: 'Guardar comentario' })).toBeDisabled()
+    expect(errors).toEqual([])
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

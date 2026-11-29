@@ -96,11 +96,14 @@ const EpubMarkSchema = z.discriminatedUnion('type', [
 
 // Drafts and stored annotations
 
+// Longest stored comment, in characters of Markdown. The editors refuse to save a longer one.
+export const maxAnnotationBody = 100000
+
 const annotationFields = {
   book_id: BookIdSchema,
   color: AnnotationColorSchema,
   // Annotation comments are stored as Markdown.
-  body: z.string().max(100000),
+  body: z.string().max(maxAnnotationBody),
 }
 
 const PdfAnnotationDraftSchema = z

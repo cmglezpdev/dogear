@@ -3,7 +3,7 @@ import { Check } from 'lucide-react'
 import type { Annotation, AnnotationColor, AnnotationDraft, BookId } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { RichTextEditor } from './RichText'
+import { RichTextEditor, bodyTooLong } from './RichText'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -215,7 +215,10 @@ export function AnnotationPopover({
 
         {editing ? (
           <>
-            <Label htmlFor="annotation-comment" className="mt-3 text-xs text-muted-foreground">
+            <Label
+              className="mt-3 text-xs text-muted-foreground"
+              onClick={() => document.getElementById('annotation-comment')?.focus()}
+            >
               Comentario
             </Label>
             <RichTextEditor
@@ -227,7 +230,7 @@ export function AnnotationPopover({
               onChange={setBody}
             />
             <div className="mt-2 flex gap-1">
-              <Button disabled={busy} onClick={() => void save(color)}>
+              <Button disabled={busy || bodyTooLong(body)} onClick={() => void save(color)}>
                 Guardar
               </Button>
               {'id' in selection.value && (
