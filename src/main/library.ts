@@ -12,22 +12,27 @@ import { BookIdSchema, type Book, type BookId } from '@shared/contracts'
 import { LibraryDatabase } from './database'
 
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true })
+
 const ContainerSchema = z.object({
   container: z.object({
     rootfiles: z.object({ rootfile: z.object({ '@_full-path': z.string() }) }),
   }),
 })
+
 const PackageSchema = z.object({
   package: z.object({
     metadata: z.object({ title: z.unknown().optional(), creator: z.unknown().optional() }),
   }),
 })
+
 function metadataText(value: unknown): string | null {
   if (typeof value === 'string' && value.trim()) return value.trim()
   if (Array.isArray(value)) return value.map(metadataText).filter(Boolean).join(', ') || null
   const text = z.object({ '#text': z.union([z.string(), z.number()]) }).safeParse(value)
+
   return text.success ? String(text.data['#text']).trim() || null : null
 }
+
 export class Library {
   readonly folder: string
   constructor(
@@ -36,16 +41,21 @@ export class Library {
   ) {
     this.folder = join(userData, 'library')
   }
+
   path(id: BookId): string {
     const book = this.db.require(id)
+
     return join(this.folder, id, `book.${book.format}`)
   }
+
   async importFile(source: string): Promise<Book> {
     const format = z.enum(['pdf', 'epub']).safeParse(extname(source).slice(1).toLowerCase())
+
     if (!format.success) throw new Error('Elige un archivo PDF o EPUB.')
     await mkdir(this.folder, { recursive: true })
     const temporary = join(this.folder, `.import-${randomUUID()}`)
     const hash = createHash('sha256')
+
     try {
       await pipeline(
         createReadStream(source),
@@ -57,17 +67,21 @@ export class Library {
         }),
         createWriteStream(temporary, { flags: 'wx' }),
       )
+
       const id = BookIdSchema.parse(hash.digest('hex'))
       const existing = this.db.get(id)
+
       if (existing) return existing
       const bytes = await readFile(temporary)
       let title: string | null = null
       let author: string | null = null
       let totalPages: number | null = null
+
       // Metadata is best effort: protected PDFs and unusual EPUB packages still open in the reader.
       try {
         if (format.data === 'pdf') {
           const pdf = await PDFDocument.load(bytes, { updateMetadata: false })
+
           title = pdf.getTitle()?.trim() || null
           author = pdf.getAuthor()?.trim() || null
           totalPages = pdf.getPageCount()
@@ -75,21 +89,28 @@ export class Library {
           const archive = unzipSync(bytes, {
             filter: (file) => file.name === 'META-INF/container.xml' || file.name.endsWith('.opf'),
           })
+
           const container = archive['META-INF/container.xml']
+
           if (!container) throw new Error('missing container')
           const path = ContainerSchema.parse(xml.parse(strFromU8(container))).container.rootfiles
             .rootfile['@_full-path']
+
           const opf = archive[path]
+
           if (!opf) throw new Error('missing package')
           const metadata = PackageSchema.parse(xml.parse(strFromU8(opf))).package.metadata
+
           title = metadataText(metadata.title)
           author = metadataText(metadata.creator)
         }
       } catch {
         title = author = totalPages = null
       }
+
       await mkdir(join(this.folder, id), { recursive: true })
       await rename(temporary, join(this.folder, id, `book.${format.data}`))
+
       return this.db.insert({
         id,
         format: format.data,

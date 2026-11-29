@@ -1,0 +1,9 @@
+out
+pnpm-lock.yaml
+patches
+test-results
+playwright-report
+src/renderer/public/pdfjs
+# Vendored by `pnpm dlx shadcn@latest add`. Keep them as the CLI writes them.
+src/renderer/src/components/ui
+*.md

@@ -6,28 +6,38 @@ import {
 } from '@playwright/test'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { join, resolve } from 'node:path'
+
 // `now` starts the app's clock at that instant (DOGEAR_NOW), so a test can read on a chosen day.
 export async function launch(data: string, now?: string): Promise<ElectronApplication> {
   const env: Record<string, string> = { DOGEAR_USER_DATA: data }
+
   if (now) env.DOGEAR_NOW = now
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
+
   return electron.launch({ args: [resolve('.')], env })
 }
+
 export async function importThroughDialog(app: ElectronApplication, source: string): Promise<void> {
   await app.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
   }, source)
+
   await (await app.firstWindow()).getByRole('button', { name: 'Importar', exact: true }).click()
 }
+
 export function collectErrors(page: Page): string[] {
   const errors: string[] = []
+
   page.on('pageerror', (error) => errors.push(error.message))
+
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
+
   return errors
 }
+
 export async function expectEpubHeading(page: Page, heading: string): Promise<void> {
   // Foliate uses closed shadow roots. Playwright still exposes their real frames.
   await expect
@@ -42,31 +52,53 @@ export async function expectEpubHeading(page: Page, heading: string): Promise<vo
             .catch(() => false))
         )
           return true
+
       return false
     })
     .toBe(true)
 }
-export async function selectWithMouse(page: Page, target: import('@playwright/test').Locator): Promise<void> {
+
+export async function selectWithMouse(
+  page: Page,
+  target: import('@playwright/test').Locator,
+): Promise<void> {
   const box = await target.boundingBox()
+
   if (!box) throw new Error('El texto no está visible.')
   await page.mouse.move(box.x + 1, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 16 })
   await page.mouse.up()
 }
-export async function clickText(page: Page, target: import('@playwright/test').Locator): Promise<void> {
+
+export async function clickText(
+  page: Page,
+  target: import('@playwright/test').Locator,
+): Promise<void> {
   const box = await target.boundingBox()
+
   if (!box) throw new Error('El texto no está visible.')
-  const glyph = await target.evaluate(element => {
-    const range = document.createRange(); range.selectNodeContents(element)
-    const rect = range.getBoundingClientRect(); const box = element.getBoundingClientRect()
+  const glyph = await target.evaluate((element) => {
+    const range = document.createRange()
+
+    range.selectNodeContents(element)
+    const rect = range.getBoundingClientRect()
+    const box = element.getBoundingClientRect()
+
     return { x: rect.x - box.x + rect.width / 2, y: rect.y - box.y + rect.height / 2 }
   })
+
   await page.mouse.click(box.x + glyph.x, box.y + glyph.y)
 }
+
 // Reads the app's database directly. Safe while the app runs: SQLite WAL allows another reader.
-export function queryDb<T extends Record<string, unknown>>(data: string, sql: string, ...params: SQLInputValue[]): T[] {
+export function queryDb<T extends Record<string, unknown>>(
+  data: string,
+  sql: string,
+  ...params: SQLInputValue[]
+): T[] {
   const db = new DatabaseSync(join(data, 'dogear.db'), { readOnly: true })
+
   try {
     return db.prepare(sql).all(...params) as T[]
   } finally {

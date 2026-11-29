@@ -1,14 +1,19 @@
 import { z } from 'zod'
+
 export const BookIdSchema = z
   .string()
   .regex(/^[a-f0-9]{64}$/)
   .brand<'BookId'>()
+
 export type BookId = z.infer<typeof BookIdSchema>
+
 export const LocatorSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('pdf'), page: z.number().int().min(1) }),
   z.object({ kind: z.literal('epub'), cfi: z.string().min(1).max(8192) }),
 ])
+
 export type Locator = z.infer<typeof LocatorSchema>
+
 export const BookSchema = z.object({
   id: BookIdSchema,
   format: z.enum(['pdf', 'epub']),
@@ -23,110 +28,190 @@ export const BookSchema = z.object({
   note_count: z.number().int().nonnegative().default(0),
   seconds_read: z.number().int().nonnegative().default(0),
 })
+
 export type Book = z.infer<typeof BookSchema>
+
 export const ProgressSchema = z.object({
   id: BookIdSchema,
   locator: LocatorSchema,
   progress: z.number().min(0).max(1),
   totalPages: z.number().int().positive().optional(),
 })
+
 export type ReadingProgress = z.infer<typeof ProgressSchema>
 export const AnnotationColorSchema = z.enum(['yellow', 'red', 'green', 'blue'])
 export type AnnotationColor = z.infer<typeof AnnotationColorSchema>
-export const ColorLabelsSchema = z.object({
-  yellow: z.string().trim().min(1).max(60),
-  red: z.string().trim().min(1).max(60),
-  green: z.string().trim().min(1).max(60),
-  blue: z.string().trim().min(1).max(60),
-}).strict()
+
+export const ColorLabelsSchema = z
+  .object({
+    yellow: z.string().trim().min(1).max(60),
+    red: z.string().trim().min(1).max(60),
+    green: z.string().trim().min(1).max(60),
+    blue: z.string().trim().min(1).max(60),
+  })
+  .strict()
+
 export type ColorLabels = z.infer<typeof ColorLabelsSchema>
+
 export const defaultColorLabels: ColorLabels = {
-  yellow: 'Idea clave', red: 'Importante', green: 'Ejemplo o dato', blue: 'Para revisar',
+  yellow: 'Idea clave',
+  red: 'Importante',
+  green: 'Ejemplo o dato',
+  blue: 'Para revisar',
 }
-export const PointSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()
+
+export const PointSchema = z
+  .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+  .strict()
+
 export const RectSchema = PointSchema.extend({
-  width: z.number().positive().max(1), height: z.number().positive().max(1),
-}).refine(rect => rect.x + rect.width <= 1.000001 && rect.y + rect.height <= 1.000001)
-export const StrokeSchema = z.object({
-  points: z.array(PointSchema).min(2).max(20000),
-  width: z.number().positive().max(0.1),
-}).strict()
+  width: z.number().positive().max(1),
+  height: z.number().positive().max(1),
+}).refine((rect) => rect.x + rect.width <= 1.000001 && rect.y + rect.height <= 1.000001)
+
+export const StrokeSchema = z
+  .object({
+    points: z.array(PointSchema).min(2).max(20000),
+    width: z.number().positive().max(0.1),
+  })
+  .strict()
+
 const quote = z.string().trim().min(1).max(100000)
+
 const PdfMarkSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('highlight'), quote, rects: z.array(RectSchema).min(1).max(10000) }).strict(),
+  z
+    .object({ type: z.literal('highlight'), quote, rects: z.array(RectSchema).min(1).max(10000) })
+    .strict(),
   z.object({ type: z.literal('note'), point: PointSchema.optional() }).strict(),
   z.object({ type: z.literal('ink'), strokes: z.array(StrokeSchema).min(1).max(10000) }).strict(),
 ])
+
 const EpubMarkSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('highlight'), quote }).strict(),
   z.object({ type: z.literal('note') }).strict(),
 ])
+
 const annotationFields = {
   book_id: BookIdSchema,
   color: AnnotationColorSchema,
   body: z.string().max(100000),
 }
-const PdfAnnotationDraftSchema = z.object({
-  ...annotationFields, locator: LocatorSchema.options[0], mark: PdfMarkSchema,
-}).strict()
-const EpubAnnotationDraftSchema = z.object({
-  ...annotationFields, locator: LocatorSchema.options[1], mark: EpubMarkSchema,
-}).strict()
+
+const PdfAnnotationDraftSchema = z
+  .object({
+    ...annotationFields,
+    locator: LocatorSchema.options[0],
+    mark: PdfMarkSchema,
+  })
+  .strict()
+
+const EpubAnnotationDraftSchema = z
+  .object({
+    ...annotationFields,
+    locator: LocatorSchema.options[1],
+    mark: EpubMarkSchema,
+  })
+  .strict()
+
 export const AnnotationDraftSchema = z.union([PdfAnnotationDraftSchema, EpubAnnotationDraftSchema])
 export type AnnotationDraft = z.infer<typeof AnnotationDraftSchema>
+
 const annotationMetadata = {
-  id: z.uuid(), created_at: z.iso.datetime(), updated_at: z.iso.datetime(),
+  id: z.uuid(),
+  created_at: z.iso.datetime(),
+  updated_at: z.iso.datetime(),
 }
+
 export const AnnotationSchema = z.union([
-  PdfAnnotationDraftSchema.extend(annotationMetadata), EpubAnnotationDraftSchema.extend(annotationMetadata),
+  PdfAnnotationDraftSchema.extend(annotationMetadata),
+  EpubAnnotationDraftSchema.extend(annotationMetadata),
 ])
+
 export type Annotation = z.infer<typeof AnnotationSchema>
 export type PdfAnnotation = Extract<Annotation, { locator: { kind: 'pdf' } }>
 export type Point = z.infer<typeof PointSchema>
 export type Stroke = z.infer<typeof StrokeSchema>
 export const AnnotationKeySchema = z.object({ book_id: BookIdSchema, id: z.uuid() }).strict()
+
 // Reading facts. Main stores only these two tables and derives every statistic from them.
 // A local calendar day, `YYYY-MM-DD`. Main computes it from its clock; the renderer never sends one.
-export const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).brand<'Day'>()
+export const DaySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .brand<'Day'>()
+
 export type Day = z.infer<typeof DaySchema>
+
 // One row of page_visits: this page was current for long enough to count as read.
 // A PDF page is the real 1-based page. An EPUB has no fixed pages, so it is Foliate's
 // 1-based location number, which is approximate.
-export const PageVisitSchema = z.object({ book_id: BookIdSchema, page: z.number().int().min(1).max(1_000_000) }).strict()
+export const PageVisitSchema = z
+  .object({ book_id: BookIdSchema, page: z.number().int().min(1).max(1_000_000) })
+  .strict()
+
 export type PageVisit = z.infer<typeof PageVisitSchema>
 export const maxSessionSeconds = 24 * 60 * 60
+
 const sessionFields = {
   id: z.uuid(),
   book_id: BookIdSchema,
   // Active reading time. Pauses are excluded.
   seconds: z.number().int().min(1).max(maxSessionSeconds),
 }
+
 // A target belongs to a countdown only, so the other combinations cannot be built.
 export const ReadingSessionSchema = z.discriminatedUnion('mode', [
   z.object({ ...sessionFields, mode: z.literal('stopwatch') }).strict(),
-  z.object({ ...sessionFields, mode: z.literal('countdown'), target_seconds: z.number().int().min(1).max(maxSessionSeconds) }).strict()
-    .refine(session => session.seconds <= session.target_seconds, 'El tiempo supera la cuenta atrás.'),
+  z
+    .object({
+      ...sessionFields,
+      mode: z.literal('countdown'),
+      target_seconds: z.number().int().min(1).max(maxSessionSeconds),
+    })
+    .strict()
+    .refine(
+      (session) => session.seconds <= session.target_seconds,
+      'El tiempo supera la cuenta atrás.',
+    ),
 ])
+
 export type ReadingSession = z.infer<typeof ReadingSessionSchema>
-const TotalsSchema = z.object({ pages: z.number().int().nonnegative(), seconds: z.number().int().nonnegative() })
+
+const TotalsSchema = z.object({
+  pages: z.number().int().nonnegative(),
+  seconds: z.number().int().nonnegative(),
+})
+
 export type Totals = z.infer<typeof TotalsSchema>
 export const DayActivitySchema = TotalsSchema.extend({ day: DaySchema })
 export type DayActivity = z.infer<typeof DayActivitySchema>
+
 export const BookStatsSchema = z.object({
-  id: BookIdSchema, title: z.string(), format: z.enum(['pdf', 'epub']),
-  progress: z.number().min(0).max(1), pages_read: z.number().int().nonnegative(),
-  seconds: z.number().int().nonnegative(), last_read: DaySchema.nullable(),
+  id: BookIdSchema,
+  title: z.string(),
+  format: z.enum(['pdf', 'epub']),
+  progress: z.number().min(0).max(1),
+  pages_read: z.number().int().nonnegative(),
+  seconds: z.number().int().nonnegative(),
+  last_read: DaySchema.nullable(),
 })
+
 export type BookStats = z.infer<typeof BookStatsSchema>
+
 export const StatsSchema = z.object({
   today: DaySchema,
   // Days with activity inside the heatmap window, which starts at `heatmapStart(today)`.
   heatmap: z.array(DayActivitySchema),
-  streak: z.object({ current: z.number().int().nonnegative(), longest: z.number().int().nonnegative() }),
+  streak: z.object({
+    current: z.number().int().nonnegative(),
+    longest: z.number().int().nonnegative(),
+  }),
   totals: z.object({ today: TotalsSchema, week: TotalsSchema, all: TotalsSchema }),
   books: z.array(BookStatsSchema),
 })
+
 export type Stats = z.infer<typeof StatsSchema>
+
 export interface DogearAPI {
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
@@ -143,4 +228,5 @@ export interface DogearAPI {
   openBook(id: BookId): Promise<Book>
   saveProgress(progress: ReadingProgress): Promise<void>
 }
+
 export const bookUrl = (id: BookId): string => `dogear://book/${id}`

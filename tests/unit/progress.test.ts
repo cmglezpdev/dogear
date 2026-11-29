@@ -2,11 +2,15 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { LibraryDatabase } from '@main/database'
 import { ProgressWriter } from '@main/progress'
 import { BookIdSchema } from '@shared/contracts'
+
 const id = BookIdSchema.parse('a'.repeat(64))
+
 afterEach(() => vi.useRealTimers())
+
 test('progress writes debounce to the latest location and flush before quitting', () => {
   vi.useFakeTimers()
   const db = new LibraryDatabase(':memory:')
+
   try {
     db.insert({
       id,
@@ -20,7 +24,9 @@ test('progress writes debounce to the latest location and flush before quitting'
       progress: 0,
       total_pages: 10,
     })
+
     const writer = new ProgressWriter(db)
+
     writer.schedule({ id, locator: { kind: 'pdf', page: 2 }, progress: 0.1 })
     writer.schedule({ id, locator: { kind: 'pdf', page: 5 }, progress: 0.4 })
     expect(db.require(id).locator).toBeNull()

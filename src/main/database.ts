@@ -2,7 +2,18 @@ import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { systemClock, type Clock } from './clock'
 import { ReadingLog } from './reading'
-import { AnnotationSchema, ColorLabelsSchema, defaultColorLabels, BookSchema, type Annotation, type AnnotationDraft, type ColorLabels, type Book, type BookId, type ReadingProgress } from '@shared/contracts'
+import {
+  AnnotationSchema,
+  ColorLabelsSchema,
+  defaultColorLabels,
+  BookSchema,
+  type Annotation,
+  type AnnotationDraft,
+  type ColorLabels,
+  type Book,
+  type BookId,
+  type ReadingProgress,
+} from '@shared/contracts'
 
 export const migrations = [
   `CREATE TABLE books (
@@ -41,17 +52,24 @@ export const migrations = [
   CREATE INDEX reading_sessions_day ON reading_sessions(day);
   CREATE INDEX reading_sessions_book ON reading_sessions(book_id);`,
 ]
+
 export class LibraryDatabase {
   private readonly db: DatabaseSync
   readonly reading: ReadingLog
-  constructor(path: string, readonly clock: Clock = systemClock) {
+  constructor(
+    path: string,
+    readonly clock: Clock = systemClock,
+  ) {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
     const version = this.db.prepare('PRAGMA user_version').get()?.user_version
+
     if (typeof version !== 'number' || version > migrations.length)
       throw new Error('Versión de biblioteca no compatible.')
+
     for (let i = version; i < migrations.length; i++) {
       this.db.exec('BEGIN IMMEDIATE')
+
       try {
         this.db.exec(migrations[i])
         this.db.exec(`PRAGMA user_version = ${i + 1}`)
@@ -61,15 +79,29 @@ export class LibraryDatabase {
         throw error
       }
     }
+
     this.reading = new ReadingLog(this.db, clock)
   }
+
   list(): Book[] {
-    return this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count, (SELECT COALESCE(SUM(seconds), 0) FROM reading_sessions WHERE book_id = books.id) AS seconds_read FROM books ORDER BY added_at DESC, id').all().map(parseRow)
+    return this.db
+      .prepare(
+        'SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count, (SELECT COALESCE(SUM(seconds), 0) FROM reading_sessions WHERE book_id = books.id) AS seconds_read FROM books ORDER BY added_at DESC, id',
+      )
+      .all()
+      .map(parseRow)
   }
+
   get(id: BookId): Book | null {
-    const row = this.db.prepare('SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count, (SELECT COALESCE(SUM(seconds), 0) FROM reading_sessions WHERE book_id = books.id) AS seconds_read FROM books WHERE id = ?').get(id)
+    const row = this.db
+      .prepare(
+        'SELECT books.*, (SELECT count(*) FROM annotations WHERE book_id = books.id) AS note_count, (SELECT COALESCE(SUM(seconds), 0) FROM reading_sessions WHERE book_id = books.id) AS seconds_read FROM books WHERE id = ?',
+      )
+      .get(id)
+
     return row ? parseRow(row) : null
   }
+
   insert(book: Omit<Book, 'note_count' | 'seconds_read'>): Book {
     this.db
       .prepare(
@@ -87,82 +119,152 @@ export class LibraryDatabase {
         book.progress,
         book.total_pages,
       )
+
     return this.require(book.id)
   }
+
   require(id: BookId): Book {
     const book = this.get(id)
+
     if (!book) throw new Error('No se encontró el libro.')
+
     return book
   }
+
   open(id: BookId): Book {
     this.require(id)
+
     this.db
       .prepare('UPDATE books SET last_opened_at = ? WHERE id = ?')
       .run(this.clock.now().toISOString(), id)
+
     return this.require(id)
   }
+
   validateProgress(input: ReadingProgress): void {
     const book = this.require(input.id)
+
     if (book.format !== input.locator.kind)
       throw new Error('La posición no corresponde al formato del libro.')
     const total = input.totalPages ?? book.total_pages
+
     if (book.format === 'epub' && input.totalPages !== undefined)
       throw new Error('Un EPUB no tiene páginas fijas.')
     if (input.locator.kind === 'pdf' && total !== null && input.locator.page > total)
       throw new Error('Página fuera del libro.')
   }
+
   save(input: ReadingProgress): void {
     this.validateProgress(input)
     const total = input.totalPages ?? this.require(input.id).total_pages
+
     this.db
       .prepare('UPDATE books SET locator = ?, progress = ?, total_pages = ? WHERE id = ?')
       .run(JSON.stringify(input.locator), input.progress, total, input.id)
   }
+
   listAnnotations(bookId: BookId): Annotation[] {
     this.require(bookId)
-    return this.db.prepare('SELECT * FROM annotations WHERE book_id = ? ORDER BY created_at, id')
-      .all(bookId).map(row => AnnotationSchema.parse({
-        ...row, locator: JSON.parse(String(row.locator)), mark: JSON.parse(String(row.mark)),
-      }))
+
+    return this.db
+      .prepare('SELECT * FROM annotations WHERE book_id = ? ORDER BY created_at, id')
+      .all(bookId)
+      .map((row) =>
+        AnnotationSchema.parse({
+          ...row,
+          locator: JSON.parse(String(row.locator)),
+          mark: JSON.parse(String(row.mark)),
+        }),
+      )
   }
+
   createAnnotation(input: AnnotationDraft): Annotation {
     this.validateAnnotation(input)
     const now = this.clock.now().toISOString()
     const annotation: Annotation = { ...input, id: randomUUID(), created_at: now, updated_at: now }
-    this.db.prepare('INSERT INTO annotations (id,book_id,locator,color,body,mark,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(annotation.id, input.book_id, JSON.stringify(input.locator), input.color, input.body,
-        JSON.stringify(input.mark), now, now)
+
+    this.db
+      .prepare(
+        'INSERT INTO annotations (id,book_id,locator,color,body,mark,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)',
+      )
+      .run(
+        annotation.id,
+        input.book_id,
+        JSON.stringify(input.locator),
+        input.color,
+        input.body,
+        JSON.stringify(input.mark),
+        now,
+        now,
+      )
+
     return annotation
   }
+
   updateAnnotation(input: Annotation): Annotation {
     this.validateAnnotation(input)
-    const existing = this.listAnnotations(input.book_id).find(item => item.id === input.id)
+    const existing = this.listAnnotations(input.book_id).find((item) => item.id === input.id)
+
     if (!existing) throw new Error('No se encontró la nota.')
-    const annotation = { ...input, created_at: existing.created_at, updated_at: this.clock.now().toISOString() }
-    this.db.prepare('UPDATE annotations SET locator = ?, color = ?, body = ?, mark = ?, updated_at = ? WHERE id = ? AND book_id = ?')
-      .run(JSON.stringify(input.locator), input.color, input.body, JSON.stringify(input.mark), annotation.updated_at, input.id, input.book_id)
+    const annotation = {
+      ...input,
+      created_at: existing.created_at,
+      updated_at: this.clock.now().toISOString(),
+    }
+
+    this.db
+      .prepare(
+        'UPDATE annotations SET locator = ?, color = ?, body = ?, mark = ?, updated_at = ? WHERE id = ? AND book_id = ?',
+      )
+      .run(
+        JSON.stringify(input.locator),
+        input.color,
+        input.body,
+        JSON.stringify(input.mark),
+        annotation.updated_at,
+        input.id,
+        input.book_id,
+      )
+
     return annotation
   }
+
   deleteAnnotation(bookId: BookId, id: string): void {
     this.db.prepare('DELETE FROM annotations WHERE book_id = ? AND id = ?').run(bookId, id)
   }
+
   private validateAnnotation(input: AnnotationDraft): void {
     const book = this.require(input.book_id)
-    if (input.locator.kind !== book.format) throw new Error('La nota no corresponde al formato del libro.')
-    if (input.locator.kind === 'pdf' && book.total_pages !== null && input.locator.page > book.total_pages)
+
+    if (input.locator.kind !== book.format)
+      throw new Error('La nota no corresponde al formato del libro.')
+    if (
+      input.locator.kind === 'pdf' &&
+      book.total_pages !== null &&
+      input.locator.page > book.total_pages
+    )
       throw new Error('Página fuera del libro.')
   }
+
   getColorLabels(): ColorLabels {
-    return ColorLabelsSchema.parse(JSON.parse(String(this.db.prepare('SELECT labels FROM color_labels WHERE id = 1').get()?.labels)))
+    return ColorLabelsSchema.parse(
+      JSON.parse(
+        String(this.db.prepare('SELECT labels FROM color_labels WHERE id = 1').get()?.labels),
+      ),
+    )
   }
+
   saveColorLabels(labels: ColorLabels): ColorLabels {
     this.db.prepare('UPDATE color_labels SET labels = ? WHERE id = 1').run(JSON.stringify(labels))
+
     return labels
   }
+
   close(): void {
     this.db.close()
   }
 }
+
 function parseRow(row: Record<string, unknown>): Book {
   return BookSchema.parse({
     ...row,

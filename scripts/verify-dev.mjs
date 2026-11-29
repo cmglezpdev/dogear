@@ -5,14 +5,19 @@ import { join } from 'node:path'
 import { setTimeout, clearTimeout } from 'node:timers'
 import { createServer } from 'node:net'
 import { chromium, expect } from '@playwright/test'
+
 const data = await mkdtemp(join(tmpdir(), 'dogear-dev-'))
 const env = { ...process.env, DOGEAR_USER_DATA: data }
+
 delete env.ELECTRON_RUN_AS_NODE
 const server = createServer()
+
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const address = server.address()
+
 if (!address || typeof address === 'string') throw new Error('No local port available')
 const port = address.port
+
 await new Promise((resolve) => server.close(resolve))
 const child = spawn('pnpm', ['dev', '--remoteDebuggingPort', String(port)], {
   cwd: new URL('..', import.meta.url),
@@ -20,36 +25,46 @@ const child = spawn('pnpm', ['dev', '--remoteDebuggingPort', String(port)], {
   detached: true,
   stdio: ['ignore', 'pipe', 'pipe'],
 })
+
 let output = ''
+
 try {
   const endpoint = await new Promise((resolve, reject) => {
     const timeout = setTimeout(
       () => reject(new Error(`Development app did not start.\n${output}`)),
       30000,
     )
+
     const read = (chunk) => {
       output += String(chunk)
       const match = output.match(/DevTools listening on (ws:\/\/[^\s]+)/)
+
       if (match) {
         clearTimeout(timeout)
         resolve(match[1])
       }
     }
+
     child.stdout.on('data', read)
     child.stderr.on('data', read)
+
     child.on('exit', (code) => {
       clearTimeout(timeout)
       reject(new Error(`Development app exited ${code}.\n${output}`))
     })
   })
+
   const browser = await chromium.connectOverCDP(endpoint)
   const context = browser.contexts()[0]
   const page = context.pages()[0] ?? (await context.waitForEvent('page'))
   const errors = []
+
   page.on('pageerror', (error) => errors.push(error.message))
+
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
+
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible()
   expect(errors).toEqual([])
@@ -63,8 +78,10 @@ try {
       /* already stopped */
     }
   }
+
   await new Promise((resolve) =>
     child.exitCode === null ? child.once('exit', resolve) : resolve(),
   )
+
   await rm(data, { recursive: true, force: true })
 }

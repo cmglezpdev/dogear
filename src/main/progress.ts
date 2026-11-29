@@ -1,5 +1,6 @@
 import type { BookId, ReadingProgress } from '@shared/contracts'
 import type { LibraryDatabase } from './database'
+
 export class ProgressWriter {
   private pending = new Map<BookId, ReadingProgress>()
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -10,6 +11,7 @@ export class ProgressWriter {
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => this.flush(), 250)
   }
+
   flush(): void {
     if (this.timer) clearTimeout(this.timer)
     this.timer = undefined

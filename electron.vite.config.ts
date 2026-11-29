@@ -3,9 +3,11 @@ import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
+
 export default defineConfig(({ command }) => {
   const nonce = randomBytes(24).toString('base64')
   const shared = { '@shared': resolve('src/shared') }
+
   return {
     main: { resolve: { alias: shared }, plugins: [externalizeDepsPlugin()] },
     preload: {

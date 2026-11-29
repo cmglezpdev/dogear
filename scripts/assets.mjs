@@ -1,5 +1,7 @@
 import { cp, mkdir } from 'node:fs/promises'
+
 const target = new URL('../src/renderer/public/pdfjs/', import.meta.url)
+
 await mkdir(target, { recursive: true })
 for (const directory of ['cmaps', 'standard_fonts', 'wasm'])
   await cp(

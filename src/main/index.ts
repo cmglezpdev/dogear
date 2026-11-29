@@ -2,7 +2,16 @@ import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { AnnotationDraftSchema, AnnotationSchema, AnnotationKeySchema, ColorLabelsSchema, BookIdSchema, PageVisitSchema, ProgressSchema, ReadingSessionSchema } from '@shared/contracts'
+import {
+  AnnotationDraftSchema,
+  AnnotationSchema,
+  AnnotationKeySchema,
+  ColorLabelsSchema,
+  BookIdSchema,
+  PageVisitSchema,
+  ProgressSchema,
+  ReadingSessionSchema,
+} from '@shared/contracts'
 import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
@@ -10,6 +19,7 @@ import { serveBook } from './protocol'
 import { ProgressWriter } from './progress'
 
 if (process.env.DOGEAR_USER_DATA) app.setPath('userData', process.env.DOGEAR_USER_DATA)
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'dogear',
@@ -22,8 +32,10 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ])
+
 let db: LibraryDatabase
 let progress: ProgressWriter
+
 function createWindow(): void {
   const win = new BrowserWindow({
     title: 'Dogear',
@@ -39,68 +51,92 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   })
+
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
+
 void app.whenReady().then(() => {
   const data = app.getPath('userData')
+
   mkdirSync(data, { recursive: true })
   // DOGEAR_NOW starts the app's clock at a chosen instant. Automated tests use it to read on different days.
   db = new LibraryDatabase(join(data, 'dogear.db'), clockFromEnv(process.env.DOGEAR_NOW))
   const library = new Library(db, data)
+
   progress = new ProgressWriter(db)
   protocol.handle('dogear', (request) => serveBook(request, library))
+
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
     ipcMain.handle(channel, (event, input: unknown) => {
       if (event.senderFrame !== event.sender.mainFrame) throw new Error('Origen no permitido.')
+
       return handler(input)
     })
   }
+
   register('books:list', () => {
     progress.flush()
+
     return db.list()
   })
+
   register('books:import', async () => {
     const result = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Libros', extensions: ['pdf', 'epub'] }],
     })
+
     const books = []
+
     for (const path of result.canceled ? [] : result.filePaths)
       books.push(await library.importFile(path))
+
     return books
   })
+
   register('books:drop', async (input) => {
     const books = []
+
     for (const path of z.array(z.string().min(1)).max(100).parse(input))
       books.push(await library.importFile(path))
+
     return books
   })
+
   register('books:open', (input) => {
     progress.flush()
+
     return db.open(BookIdSchema.parse(input))
   })
+
   register('books:progress', (input) => progress.schedule(ProgressSchema.parse(input)))
-  register('annotations:list', input => db.listAnnotations(BookIdSchema.parse(input)))
-  register('annotations:create', input => db.createAnnotation(AnnotationDraftSchema.parse(input)))
-  register('annotations:update', input => db.updateAnnotation(AnnotationSchema.parse(input)))
-  register('annotations:delete', input => {
+  register('annotations:list', (input) => db.listAnnotations(BookIdSchema.parse(input)))
+  register('annotations:create', (input) => db.createAnnotation(AnnotationDraftSchema.parse(input)))
+  register('annotations:update', (input) => db.updateAnnotation(AnnotationSchema.parse(input)))
+
+  register('annotations:delete', (input) => {
     const key = AnnotationKeySchema.parse(input)
+
     db.deleteAnnotation(key.book_id, key.id)
   })
-  register('reading:visit', input => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
-  register('reading:session', input => db.reading.saveSession(ReadingSessionSchema.parse(input)))
+
+  register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
+  register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
   register('reading:stats', () => db.reading.stats())
   register('colors:get', () => db.getColorLabels())
-  register('colors:save', input => db.saveColorLabels(ColorLabelsSchema.parse(input)))
+  register('colors:save', (input) => db.saveColorLabels(ColorLabelsSchema.parse(input)))
   createWindow()
 })
+
 app.on('activate', () => {
   if (!BrowserWindow.getAllWindows().length) createWindow()
 })
+
 app.on('window-all-closed', () => app.quit())
+
 app.on('will-quit', () => {
   progress?.flush()
   db?.close()

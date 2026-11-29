@@ -3,23 +3,30 @@ import { mkdtemp, rm, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { launch, importThroughDialog, collectErrors } from './helpers'
+
 test('PDF import, selectable text, navigation, and progress survive source deletion and relaunch', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-pdf-'))
   const source = join(data, 'source.pdf')
+
   await copyFile(resolve('tests/fixtures/walk.pdf'), source)
   let app = await launch(data)
+
   try {
     let window = await app.firstWindow()
     const errors = collectErrors(window)
+
     await expect(window.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible()
     await importThroughDialog(app, source)
     const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
+
     await expect(card).toBeVisible()
     await rm(source)
     await card.click()
+
     await expect(
       window.locator('.textLayer').getByText('Pagina 1: El jardin de las palabras'),
     ).toBeVisible()
+
     await expect(window.locator('canvas[data-rendered=true]').first()).toBeVisible()
     const selected = await window
       .locator('.textLayer span')
@@ -27,19 +34,24 @@ test('PDF import, selectable text, navigation, and progress survive source delet
       .evaluate((element) => {
         const selection = globalThis.getSelection()
         const range = document.createRange()
+
         range.selectNodeContents(element)
         selection?.removeAllRanges()
         selection?.addRange(range)
+
         return selection?.toString()
       })
+
     expect(selected).toContain('Un paseo')
     expect(await window.locator('.pdf-page canvas').count()).toBeLessThan(8)
     await window.getByRole('spinbutton', { name: 'Ir a la página' }).fill('5')
     await window.getByRole('spinbutton', { name: 'Ir a la página' }).press('Enter')
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
+
     await expect(
       window.locator('[data-page="5"] .textLayer').getByText('Pagina 5: El jardin de las palabras'),
     ).toBeVisible()
+
     await window.locator('.pdf-scroll').focus()
     await window.keyboard.press('ArrowRight')
     await expect(window.locator('[data-current-page="6"]')).toBeVisible()
@@ -53,14 +65,18 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     app = await launch(data)
     window = await app.firstWindow()
     const reopenedErrors = collectErrors(window)
+
     await expect(window.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
       '57% leído',
     )
+
     await window.getByRole('button', { name: /Un paseo entre páginas/ }).click()
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
+
     await expect(
       window.locator('[data-page="5"] .textLayer').getByText('Pagina 5: El jardin de las palabras'),
     ).toBeVisible()
+
     expect(reopenedErrors).toEqual([])
   } finally {
     await app.close()
