@@ -203,7 +203,7 @@ test('migration 4 removes colour labels and preserves milestone 3 annotations', 
 
   // Restore the table and seed from migration 2 to reconstruct version 3.
   old.exec(migrations[1].slice(migrations[1].indexOf('CREATE TABLE color_labels')))
-  old.exec('PRAGMA user_version = 3')
+  old.exec('ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 3')
   expect(old.prepare('SELECT count(*) AS n FROM color_labels').get()?.n).toBe(1)
   old.close()
 
@@ -213,7 +213,7 @@ test('migration 4 removes colour labels and preserves milestone 3 annotations', 
   const raw = new DatabaseSync(path)
 
   try {
-    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(4)
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(5)
 
     expect(
       raw.prepare("SELECT name FROM sqlite_master WHERE name = 'color_labels'").get(),
