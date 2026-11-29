@@ -35,6 +35,14 @@ Keep changes working in Codex and Claude Code. Use English identifiers and commi
 - Main debounces progress writes and flushes on navigation and normal quit. PDF rendering mounts only pages near the viewport. Preserve PDF.js selectable text and Foliate's CFI navigation.
 - Keep the production CSP strict. EPUB scripts and external resources must not execute. Development uses a per-run nonce for Vite's React preamble.
 
+## Code style
+
+- Import through aliases: `@/` is the renderer source, `@shared/` is `src/shared`, `@main/` is `src/main`. Same-folder `./x` imports are fine. `pnpm lint` rejects `../` imports, `@/` outside the renderer, and `@main/` outside main and the tests.
+- Prettier owns line wrapping (`.prettierrc.json`, width 100). `pnpm lint` fails on unformatted files. Run `pnpm format` to apply Prettier and the ESLint autofixes.
+- ESLint requires a blank line after the imports, after declarations and `if` statements, before `return`, and around functions, multi-line blocks, multi-line expression statements and exports. Consecutive one-line declarations, and consecutive `if` guards, may stay together.
+- The linter cannot see logical groups, so add them yourself: group hooks by concern, separate guards from the main work and the steps of a long function, and put a blank line between large JSX regions. In a long file or component, a short section comment (`// Toolbar`, `{/* Notes panel */}`) names each region.
+- `components/ui` and Markdown files are outside Prettier and the blank-line rules.
+
 ## UI components
 
 Build renderer UI from shadcn/ui components in `src/renderer/src/components/ui`, imported from `@/components/ui/...`. `pnpm lint` rejects raw controls (`<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, ...), hand-made ARIA widgets (`role="dialog"`, `role="tab"`, `aria-pressed`, ...), `title` hints, `gap-*` on a `ToggleGroup` without `spacing` or on a `ButtonGroup` (both keep their children joined), and colour literals in `className` anywhere else in the renderer, and inline `eslint-disable` comments have no effect there. When a control is missing, add the shadcn component with `pnpm dlx shadcn@latest add <name>` (list: https://ui.shadcn.com/docs/components) instead of writing one. Files in `components/ui` come only from that command; change one by hand only to fix a real bug. Every colour is a token in a `:root` block of `style.css`: the shadcn tokens, plus app tokens such as `--progress` and `--cover-pdf`. `pnpm lint` also runs `scripts/check-css-tokens.mjs`, which rejects hex, `rgb()` and `hsl()` colours in renderer CSS outside `:root`.
