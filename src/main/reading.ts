@@ -46,6 +46,8 @@ export class ReadingLog {
 
   // The renderer saves a running session over and over. The first save fixes the start and the day;
   // later saves only move the seconds forward, so a repeated or late save cannot lose time.
+  // The start is this clock minus the time the renderer says has passed since it, pauses included.
+  // Subtracting the saved seconds instead would move the start past any pause or sleep.
   saveSession(input: ReadingSession): void {
     const target = input.mode === 'countdown' ? input.target_seconds : null
 
@@ -65,7 +67,7 @@ export class ReadingLog {
       throw new Error('No se encontró el libro.')
 
     const now = this.clock.now()
-    const startedAt = new Date(now.getTime() - input.seconds * 1000)
+    const startedAt = new Date(now.getTime() - input.started_ms_ago)
 
     this.db
       .prepare(

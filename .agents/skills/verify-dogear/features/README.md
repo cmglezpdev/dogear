@@ -1,0 +1,49 @@
+# Dogear verification map
+
+This folder is the maintained source for verifying what a reader can do in Dogear. Read this index before driving the app, then use the matching feature file as the recipe. Commands are explained in `../SKILL.md`.
+
+## Baseline preconditions
+
+- `pnpm build` ran after the last source change.
+- `dg launch` printed `ready: true`, and `dg doctor` exits 0 with no `problems`.
+- The session started on an empty data folder: `0 libros` and the empty state `Tu próxima lectura empieza aquí`.
+- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`) and `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`).
+- Every shell call starts with `dg() { node .agents/skills/verify-dogear/scripts/control-dogear.mjs "$@"; }`.
+- Never drive an app this run did not launch.
+
+## Driving conventions
+
+- Start each recipe from the baseline unless its preconditions say otherwise. A recipe that needs a book imports it first with `dg import`.
+- Prefer `--role` and `--name` to `--css`. Use `--css` for the state attributes the recipes name.
+- Treat every command as literal. Keep quotes, accents and flags unchanged. The PDF fixture's text has no accents (`Pagina`, `jardin`); the UI does (`Página`).
+- `Biblioteca` in the top bar returns to the library from a reader or from statistics.
+- Wait with `dg wait` on the state the step names. Sleep only for the two timed product rules: a page counts after about 3 s, and the timer saves about every 15 s.
+- One session holds one data folder. To start again from empty, `dg stop` and `dg launch`.
+
+## Proof and skip reporting
+
+- Capture the action and the resulting state, not only the final screen: `dg snapshot` or `dg screenshot` at each step that matters.
+- A mutation proof includes a second view of the stored value: `dg db`, and the same state after `dg relaunch`.
+- Finish with `dg errors` and require an empty list.
+- Save artifacts under the feature's name, such as `read-pdf/01-page-5.png`. `log.jsonl` records the commands and results by itself.
+- Report an entry point you could not reach with the command you tried and the reason. Do not report it as verified through another entry point.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph on what the reader sees. It then has exactly four H2 sections in this order.
+
+1. `Sub-features` lists short IDs, one line per behavior.
+2. `How to get to it (user POV)` lists every entry point a reader has.
+3. `Driving it with control-dogear` starts with `Preconditions:` and uses labeled bullets that pair each reader action with the exact command and the observable result.
+4. `Gotchas` lists what can waste or invalidate a run.
+
+Keep implementation details out. Name reader paths, stable handles, required state, commands and observable proof.
+
+## Features
+
+- [Import books](./import.md) covers the import button, the empty-state button, file drop, the stored copy and duplicate imports.
+- [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
+- [Read an EPUB](./read-epub.md) covers opening, previous and next, the table of contents, and the position that survives a relaunch.
+- [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour meanings.
+- [Reading timer](./timer.md) covers the stopwatch, the countdown, and the sessions they save.
+- [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.
