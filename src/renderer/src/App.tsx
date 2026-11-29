@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress, ReadingSession } from '../../shared/contracts'
+import type { Book, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -10,39 +10,52 @@ import { toast } from 'sonner'
 import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
 import { StatsView } from './stats/StatsView'
-import { formatDuration } from '../../shared/format'
+import { formatDuration } from '@shared/format'
 import { ReadingTimer } from './timer/ReadingTimer'
+
 export function App() {
+  // Library and navigation state
   const [books, setBooks] = useState<Book[]>([])
   const [book, setBook] = useState<Book | null>(null)
   const [stats, setStats] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
+
+  // Persistence callbacks
   const saveProgress = useCallback((progress: ReadingProgress) => {
     void window.dogear
       .saveProgress(progress)
       .catch((error) => toast.error(`No se pudo guardar la posición. ${String(error)}`))
   }, [])
+
   const recordVisit = useCallback((visit: PageVisit) => {
     void window.dogear
       .recordPageVisit(visit)
       .catch((error) => toast.error(`No se pudo registrar la lectura. ${String(error)}`))
   }, [])
+
   const saveSession = useCallback((session: ReadingSession) => {
     void window.dogear
       .saveReadingSession(session)
       .catch((error) => toast.error(`No se pudo guardar el tiempo de lectura. ${String(error)}`))
   }, [])
+
+  // Library list
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
+
   useEffect(() => {
     void refresh().catch((error) => toast.error(String(error)))
   }, [refresh])
+
+  // Import
   const importBooks = async (files?: File[]): Promise<void> => {
     setBusy(true)
+
     try {
       if (files) await window.dogear.importDrop(files)
       else await window.dogear.importBooks()
+
       await refresh()
     } catch (error) {
       toast.error(`No se pudo importar el libro. ${String(error)}`)
@@ -50,6 +63,7 @@ export function App() {
       setBusy(false)
     }
   }
+
   return (
     <div
       className="app"
@@ -71,6 +85,7 @@ export function App() {
         void importBooks(Array.from(event.dataTransfer.files))
       }}
     >
+      {/* Top bar */}
       <header className="topbar">
         {book || stats ? (
           <Button
@@ -89,6 +104,7 @@ export function App() {
             <span>dogear</span>
           </div>
         )}
+
         {book ? (
           <span className="reader-title">{book.title}</span>
         ) : stats ? (
@@ -96,18 +112,21 @@ export function App() {
         ) : (
           <span className="local-label">Tu espacio de lectura</span>
         )}
+
         {book ? (
           <Tooltip>
-          <TooltipTrigger asChild><Button
-            variant="ghost"
-            size="icon"
-            aria-label="Mostrar panel"
-            aria-expanded={panel}
-            onClick={() => setPanel(!panel)}
-          >
-            <PanelRight size={18} />
-          </Button></TooltipTrigger>
-          <TooltipContent>Mostrar panel</TooltipContent>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Mostrar panel"
+                aria-expanded={panel}
+                onClick={() => setPanel(!panel)}
+              >
+                <PanelRight size={18} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Mostrar panel</TooltipContent>
           </Tooltip>
         ) : stats ? (
           <span className="topbar-spacer" />
@@ -123,19 +142,35 @@ export function App() {
           </div>
         )}
       </header>
+
+      {/* Main view: reader, statistics or library */}
       {book ? (
         <div className="reader-layout">
           {book.format === 'pdf' ? (
-            <PdfReader key={book.id} book={book} panel={panel} onProgress={saveProgress} onVisit={recordVisit} />
+            <PdfReader
+              key={book.id}
+              book={book}
+              panel={panel}
+              onProgress={saveProgress}
+              onVisit={recordVisit}
+            />
           ) : (
-            <EpubReader key={book.id} book={book} panel={panel} onProgress={saveProgress} onVisit={recordVisit} />
+            <EpubReader
+              key={book.id}
+              book={book}
+              panel={panel}
+              onProgress={saveProgress}
+              onVisit={recordVisit}
+            />
           )}
+
           <ReadingTimer key={book.id} bookId={book.id} format={book.format} onSave={saveSession} />
         </div>
       ) : stats ? (
         <StatsView />
       ) : (
         <main className="library">
+          {/* Library */}
           <div className="library-heading">
             <div>
               <p className="eyebrow">UN LIBRO A LA VEZ</p>
@@ -145,6 +180,7 @@ export function App() {
               {books.length} {books.length === 1 ? 'libro' : 'libros'}
             </p>
           </div>
+
           {books.length ? (
             <div className="book-grid">
               {books.map((item) => (
@@ -160,16 +196,29 @@ export function App() {
                   }}
                 >
                   <div className={`book-cover ${item.format}`}>
-                    <Badge variant="outline" className="w-fit border-current/20 text-[10px] tracking-[2px] text-inherit">{item.format.toUpperCase()}</Badge>
+                    <Badge
+                      variant="outline"
+                      className="w-fit border-current/20 text-[10px] tracking-[2px] text-inherit"
+                    >
+                      {item.format.toUpperCase()}
+                    </Badge>
                     <BookOpen className="size-[42px]" strokeWidth={1} />
                     <strong>{item.title}</strong>
                   </div>
+
                   <div className="book-info">
                     <h2>{item.title}</h2>
                     <p>{item.author ?? 'Autor desconocido'}</p>
-                    <Progress value={item.progress * 100} aria-label={`Progreso de ${item.title}`} className="mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress" />
+                    <Progress
+                      value={item.progress * 100}
+                      aria-label={`Progreso de ${item.title}`}
+                      className="mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress"
+                    />
                     <span>{Math.round(item.progress * 100)}% leído</span>
-                    <span>{formatDuration(item.seconds_read)} de lectura · {item.note_count} {item.note_count === 1 ? 'nota' : 'notas'}</span>
+                    <span>
+                      {formatDuration(item.seconds_read)} de lectura · {item.note_count}{' '}
+                      {item.note_count === 1 ? 'nota' : 'notas'}
+                    </span>
                   </div>
                 </Button>
               ))}
@@ -179,7 +228,9 @@ export function App() {
               <EmptyMedia className="mb-[25px] size-[90px] rounded-full bg-empty-media text-empty-media-foreground">
                 <BookOpen size={38} strokeWidth={1.2} />
               </EmptyMedia>
-              <EmptyTitle className="font-serif text-[25px] font-normal">Tu próxima lectura empieza aquí</EmptyTitle>
+              <EmptyTitle className="font-serif text-[25px] font-normal">
+                Tu próxima lectura empieza aquí
+              </EmptyTitle>
               <EmptyDescription className="my-3.5 mb-[25px] text-sm leading-[1.9]">
                 Importa un PDF o EPUB, o arrástralo a esta ventana.
                 <br />
@@ -188,11 +239,15 @@ export function App() {
               <Button variant="outline" disabled={busy} onClick={() => void importBooks()}>
                 <Plus size={16} /> Importar un libro
               </Button>
-              <span className="mt-[35px] text-[11px] text-muted-foreground">Solo en tu equipo. Siempre a mano.</span>
+              <span className="mt-[35px] text-[11px] text-muted-foreground">
+                Solo en tu equipo. Siempre a mano.
+              </span>
             </Empty>
           )}
         </main>
       )}
+
+      {/* Drop overlay */}
       {dragging && <div className="drop-overlay">Suelta tus libros aquí</div>}
     </div>
   )

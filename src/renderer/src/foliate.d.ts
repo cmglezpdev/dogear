@@ -1,20 +1,32 @@
 declare module 'foliate-js/overlayer.js' {
-  export type Draw = (rects: { left: number; top: number; width: number; height: number }[], options?: { color?: string }) => SVGElement
+  export type Draw = (
+    rects: { left: number; top: number; width: number; height: number }[],
+    options?: { color?: string },
+  ) => SVGElement
+
   export class Overlayer {
     static highlight: Draw
     static outline: Draw
   }
 }
-declare module 'foliate-js/epubcfi.js' { export function compare(a: string, b: string): number; export function collapse(cfi: string): string }
+declare module 'foliate-js/epubcfi.js' {
+  export function compare(a: string, b: string): number
+  export function collapse(cfi: string): string
+}
 declare module 'foliate-js/view.js' {
   export interface TocItem {
     label: string
     href: string
     subitems?: TocItem[]
   }
+
   export class View extends HTMLElement {
     book: { toc?: TocItem[]; destroy?: () => void }
-    renderer: HTMLElement & { setStyles(css: string): void; getContents(): { doc: Document; index: number }[] }
+    renderer: HTMLElement & {
+      setStyles(css: string): void
+      getContents(): { doc: Document; index: number }[]
+    }
+
     lastLocation: { cfi: string; fraction: number } | null
     open(url: string): Promise<void>
     init(options: { lastLocation?: string; showTextStart?: boolean }): Promise<void>
@@ -22,7 +34,12 @@ declare module 'foliate-js/view.js' {
     prev(): Promise<void>
     next(): Promise<void>
     getCFI(index: number, range?: Range): string
-    addAnnotation(annotation: { value: string; color?: string; id?: string; note?: boolean }): Promise<{ index: number; label: string } | undefined>
+    addAnnotation(annotation: {
+      value: string
+      color?: string
+      id?: string
+      note?: boolean
+    }): Promise<{ index: number; label: string } | undefined>
     deleteAnnotation(annotation: { value: string }): Promise<unknown>
     resolveNavigation(value: string): Promise<{ index: number; anchor: (doc: Document) => Range }>
     close(): void

@@ -1,4 +1,5 @@
-import type { DogearAPI } from '../../shared/contracts'
+import type { DogearAPI } from '@shared/contracts'
+
 declare global {
   interface Window {
     dogear: DogearAPI

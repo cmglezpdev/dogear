@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { View, type TocItem } from 'foliate-js/view.js'
 import { collapse } from 'foliate-js/epubcfi.js'
 import { Overlayer, type Draw } from 'foliate-js/overlayer.js'
-import { useAnnotations, AnnotationPopover, colorValues, type PopoverSelection } from './annotations'
+import {
+  useAnnotations,
+  AnnotationPopover,
+  colorValues,
+  type PopoverSelection,
+} from './annotations'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
-import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '../../../shared/contracts'
+import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '@shared/contracts'
 import { useDwell } from './dwell'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '@/components/ui/button'
@@ -16,67 +21,125 @@ const RelocationSchema = z.object({
   cfi: z.string().min(1),
   fraction: z.number(),
   tocItem: z.object({ label: z.string() }).nullish(),
-  location: z.object({ current: z.number().int().min(0), total: z.number().int().positive() }).optional(),
+  location: z
+    .object({ current: z.number().int().min(0), total: z.number().int().positive() })
+    .optional(),
 })
-const LoadSchema = z.object({ doc: z.custom<Document>(value => value !== null && typeof value === 'object' && 'nodeType' in value && value.nodeType === 9), index: z.number().int() })
+
+const LoadSchema = z.object({
+  doc: z.custom<Document>(
+    (value) =>
+      value !== null && typeof value === 'object' && 'nodeType' in value && value.nodeType === 9,
+  ),
+  index: z.number().int(),
+})
+
 const DrawSchema = z.object({
-  annotation: z.object({ value: z.string(), color: z.string().optional(), id: z.string().optional(), note: z.boolean().optional() }),
-  draw: z.custom<(draw: Draw, options: { color: string }) => void>(value => typeof value === 'function'),
-  range: z.custom<Range>(value => value !== null && typeof value === 'object' && 'getClientRects' in value && typeof value.getClientRects === 'function'),
+  annotation: z.object({
+    value: z.string(),
+    color: z.string().optional(),
+    id: z.string().optional(),
+    note: z.boolean().optional(),
+  }),
+  draw: z.custom<(draw: Draw, options: { color: string }) => void>(
+    (value) => typeof value === 'function',
+  ),
+  range: z.custom<Range>(
+    (value) =>
+      value !== null &&
+      typeof value === 'object' &&
+      'getClientRects' in value &&
+      typeof value.getClientRects === 'function',
+  ),
 })
+
 // A collapsed range between elements has no client rects, so anchor to the node it points at.
 function anchorRect(range: Range): DOMRect {
   const direct = range.getClientRects()[0]
+
   if (direct) return direct
+
   const { startContainer, startOffset } = range
-  const node = startContainer.nodeType === Node.ELEMENT_NODE ? startContainer.childNodes[startOffset] ?? startContainer : startContainer
+
+  const node =
+    startContainer.nodeType === Node.ELEMENT_NODE
+      ? (startContainer.childNodes[startOffset] ?? startContainer)
+      : startContainer
+
   const element = node instanceof Element ? node : node.parentElement
+
   return element?.getBoundingClientRect() ?? range.getBoundingClientRect()
 }
+
 interface Props {
   book: Book
   panel: boolean
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
+
 export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
+  // Annotations and selection
   const marks = useAnnotations(book.id)
   const [flash, setFlash] = useState('')
   const flashRef = useRef(flash)
+
   flashRef.current = flash
+
   const [chapters, setChapters] = useState<Record<string, string>>({})
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
   useEffect(() => () => clearTimeout(flashTimer.current), [])
+
   const marksRef = useRef(marks)
+
   marksRef.current = marks
+
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
+
   const closeSelection = (): void => {
     setSelection(null)
-    for (const content of view.current?.renderer.getContents() ?? []) content.doc.getSelection()?.removeAllRanges()
+    for (const content of view.current?.renderer.getContents() ?? [])
+      content.doc.getSelection()?.removeAllRanges()
   }
+
+  // Reader state
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<View | null>(null)
   const callback = useRef(onProgress)
+
   callback.current = onProgress
+
   const [toc, setToc] = useState<TocItem[]>([])
   const [label, setLabel] = useState('')
   const [progress, setProgress] = useState(book.progress)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [navigating, setNavigating] = useState(false)
+
   const navigationBusy = useRef(false)
   const [cfi, setCfi] = useState('')
+
   // Foliate's location index stands in for a page, so an EPUB page is approximate. Stored 1-based.
   const [locationPage, setLocationPage] = useState<number | null>(null)
-  useDwell(locationPage, page => onVisit?.({ book_id: book.id, page }))
+
+  useDwell(locationPage, (page) => onVisit?.({ book_id: book.id, page }))
+
+  // Foliate view lifecycle
   useEffect(() => {
     const host = container.current
+
     if (!host) return
+
     const element = new View()
+
     view.current = element
     host.append(element)
+
     let cancelled = false
     const theme = window.matchMedia('(prefers-color-scheme: dark)')
+
+    // Theme
     const applyStyles = (): void =>
       element.renderer?.setStyles(`
       :root { color-scheme: ${theme.matches ? 'dark' : 'light'}; }
@@ -84,10 +147,14 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       body { font-family: Georgia, 'Times New Roman', serif; font-size: 19px; line-height: 1.85; }
       h1,h2,h3 { line-height: 1.35; font-weight: 400; } a { color: inherit; }
     `)
+
+    // Keyboard navigation
     const navigate = (direction: 'next' | 'prev'): void => {
       if (navigationBusy.current) return
+
       navigationBusy.current = true
       setNavigating(true)
+
       void element[direction]()
         .catch((error) => setError(String(error)))
         .finally(() => {
@@ -95,121 +162,244 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           if (!cancelled) setNavigating(false)
         })
     }
+
     const onKey = (event: KeyboardEvent): void => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLTextAreaElement)
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLButtonElement ||
+        event.target instanceof HTMLTextAreaElement
+      )
         return
+
       if (['ArrowRight', 'PageDown', ' '].includes(event.key)) {
         event.preventDefault()
         navigate('next')
       }
+
       if (['ArrowLeft', 'PageUp'].includes(event.key)) {
         event.preventDefault()
         navigate('prev')
       }
     }
+
+    // Text selection
     const onLoad = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
+
       const result = LoadSchema.safeParse(event.detail)
+
       if (!result.success) return
+
       const { doc, index } = result.data
+
       doc.addEventListener('keydown', onKey)
-      doc.addEventListener('mouseup', event => {
+
+      doc.addEventListener('mouseup', (event) => {
         const selected = doc.getSelection()
-        if (!selected || selected.isCollapsed || !selected.rangeCount || !selected.toString().trim()) return
+
+        if (
+          !selected ||
+          selected.isCollapsed ||
+          !selected.rangeCount ||
+          !selected.toString().trim()
+        )
+          return
+
         const cfi = element.getCFI(index, selected.getRangeAt(0))
         const frame = doc.defaultView?.frameElement?.getBoundingClientRect()
-        setSelection({ x: (frame?.left ?? host.getBoundingClientRect().left) + event.clientX, y: (frame?.top ?? host.getBoundingClientRect().top) + event.clientY + 12, value: {
-          book_id: book.id, locator: { kind: 'epub', cfi }, color: 'yellow', body: '',
-          mark: { type: 'highlight', quote: selected.toString().trim() },
-        } })
+
+        setSelection({
+          x: (frame?.left ?? host.getBoundingClientRect().left) + event.clientX,
+          y: (frame?.top ?? host.getBoundingClientRect().top) + event.clientY + 12,
+          value: {
+            book_id: book.id,
+            locator: { kind: 'epub', cfi },
+            color: 'yellow',
+            body: '',
+            mark: { type: 'highlight', quote: selected.toString().trim() },
+          },
+        })
       })
     }
+
+    // Draw annotations
     const drawAnnotation = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
+
       const result = DrawSchema.safeParse(event.detail)
+
       if (!result.success) return
+
       const { annotation, draw, range } = result.data
+
       if (annotation.note) {
-        draw((rects, options) => {
-          const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-          const rect = rects[0] ?? anchorRect(range)
-          const marker = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-          marker.setAttribute('x', String(rect.left - 22))
-          marker.setAttribute('y', String(rect.top))
-          marker.setAttribute('width', '18'); marker.setAttribute('height', '18'); marker.setAttribute('rx', '3')
-          marker.setAttribute('fill', options?.color ?? colorValues.yellow)
-          marker.setAttribute('stroke', flashRef.current === annotation.id ? '#ce8e38' : '#776633'); marker.setAttribute('stroke-width', flashRef.current === annotation.id ? '4' : '1'); marker.style.pointerEvents = 'all'; marker.style.cursor = 'pointer'
-          marker.setAttribute('role', 'button'); marker.setAttribute('tabindex', '0'); marker.setAttribute('aria-label', 'Abrir nota adhesiva')
-          const open = (): void => {
-            const item = marksRef.current.annotations.find(item => item.id === annotation.id)
-            if (item) setSelection({ value: item, x: host.getBoundingClientRect().left + host.clientWidth / 2, y: host.getBoundingClientRect().top + 80 })
-          }
-          marker.addEventListener('click', event => { event.stopPropagation(); open() })
-          marker.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } })
-          group.append(marker)
-          return group
-        }, { color: annotation.color ?? colorValues.yellow })
-      } else draw((rects, options) => {
-        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-        group.append(Overlayer.highlight(rects, options))
-        if (flashRef.current === annotation.id) group.append(Overlayer.outline(rects, { color: '#ce8e38' }))
-        return group
-      }, { color: annotation.color ?? colorValues.yellow })
+        draw(
+          (rects, options) => {
+            const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+            const rect = rects[0] ?? anchorRect(range)
+            const marker = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+
+            marker.setAttribute('x', String(rect.left - 22))
+            marker.setAttribute('y', String(rect.top))
+            marker.setAttribute('width', '18')
+            marker.setAttribute('height', '18')
+            marker.setAttribute('rx', '3')
+            marker.setAttribute('fill', options?.color ?? colorValues.yellow)
+
+            marker.setAttribute(
+              'stroke',
+              flashRef.current === annotation.id ? '#ce8e38' : '#776633',
+            )
+
+            marker.setAttribute('stroke-width', flashRef.current === annotation.id ? '4' : '1')
+
+            marker.style.pointerEvents = 'all'
+            marker.style.cursor = 'pointer'
+            marker.setAttribute('role', 'button')
+            marker.setAttribute('tabindex', '0')
+            marker.setAttribute('aria-label', 'Abrir nota adhesiva')
+
+            const open = (): void => {
+              const item = marksRef.current.annotations.find((item) => item.id === annotation.id)
+
+              if (item)
+                setSelection({
+                  value: item,
+                  x: host.getBoundingClientRect().left + host.clientWidth / 2,
+                  y: host.getBoundingClientRect().top + 80,
+                })
+            }
+
+            marker.addEventListener('click', (event) => {
+              event.stopPropagation()
+              open()
+            })
+
+            marker.addEventListener('keydown', (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                open()
+              }
+            })
+
+            group.append(marker)
+
+            return group
+          },
+          { color: annotation.color ?? colorValues.yellow },
+        )
+      } else
+        draw(
+          (rects, options) => {
+            const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+
+            group.append(Overlayer.highlight(rects, options))
+            if (flashRef.current === annotation.id)
+              group.append(Overlayer.outline(rects, { color: '#ce8e38' }))
+
+            return group
+          },
+          { color: annotation.color ?? colorValues.yellow },
+        )
     }
+
+    // Open an annotation
     const showAnnotation = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
+
       const result = z.object({ value: z.string() }).safeParse(event.detail)
+
       if (!result.success) return
-      const item = marksRef.current.annotations.find(item => item.locator.kind === 'epub' && item.locator.cfi === result.data.value)
-      if (item && !element.renderer.getContents().some(content => content.doc.getSelection()?.toString().trim()))
-        setSelection({ value: item, x: host.getBoundingClientRect().left + host.clientWidth / 2, y: host.getBoundingClientRect().top + 80 })
+
+      const item = marksRef.current.annotations.find(
+        (item) => item.locator.kind === 'epub' && item.locator.cfi === result.data.value,
+      )
+
+      if (
+        item &&
+        !element.renderer
+          .getContents()
+          .some((content) => content.doc.getSelection()?.toString().trim())
+      )
+        setSelection({
+          value: item,
+          x: host.getBoundingClientRect().left + host.clientWidth / 2,
+          y: host.getBoundingClientRect().top + 80,
+        })
     }
+
+    // Restore annotations
     const restoreAnnotations = (): void => {
       // create-overlay fires before Foliate installs the overlayer on its section.
       queueMicrotask(() => {
         if (cancelled) return
-        for (const item of marksRef.current.annotations) if (item.locator.kind === 'epub')
-          void element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id, note: item.mark.type === 'note' }).catch(error => setError(String(error)))
+
+        for (const item of marksRef.current.annotations)
+          if (item.locator.kind === 'epub')
+            void element
+              .addAnnotation({
+                value: item.locator.cfi,
+                color: colorValues[item.color],
+                id: item.id,
+                note: item.mark.type === 'note',
+              })
+              .catch((error) => setError(String(error)))
       })
     }
 
+    // Persist progress
     const relocate = (event: Event): void => {
       if (cancelled || !(event instanceof CustomEvent)) return
+
       const result = RelocationSchema.safeParse(event.detail)
+
       if (!result.success) return
+
       const location = result.data
       const fraction = Math.min(1, Math.max(0, location.fraction))
+
       setProgress(fraction)
       setCfi(location.cfi)
       setLocationPage(location.location ? location.location.current + 1 : null)
       setLabel(location.tocItem?.label ?? '')
+
       callback.current?.({
         id: book.id,
         locator: { kind: 'epub', cfi: location.cfi },
         progress: fraction,
       })
     }
+
+    // Event wiring
     element.addEventListener('draw-annotation', drawAnnotation)
     element.addEventListener('show-annotation', showAnnotation)
     element.addEventListener('create-overlay', restoreAnnotations)
     element.addEventListener('load', onLoad)
     element.addEventListener('relocate', relocate)
     element.addEventListener('external-link', (event) => event.preventDefault())
+
     host.addEventListener('keydown', onKey)
     theme.addEventListener('change', applyStyles)
+
+    // Open the book
     void element
       .open(bookUrl(book.id))
       .then(async () => {
         if (cancelled) return
+
         setToc(element.book.toc ?? [])
+
         element.renderer.setAttribute('max-column-count', '1')
         element.renderer.setAttribute('max-inline-size', '760px')
         element.renderer.setAttribute('gap', '7%')
+
         applyStyles()
+
         await element.init({
           lastLocation: book.locator?.kind === 'epub' ? book.locator.cfi : undefined,
           showTextStart: true,
         })
+
         if (!cancelled) {
           setReady(true)
           host.focus({ preventScroll: true })
@@ -218,8 +408,11 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       .catch((error) => {
         if (!cancelled) setError(String(error))
       })
+
+    // Cleanup
     return () => {
       cancelled = true
+
       host.removeEventListener('keydown', onKey)
       theme.removeEventListener('change', applyStyles)
       element.removeEventListener('draw-annotation', drawAnnotation)
@@ -227,33 +420,57 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       element.removeEventListener('create-overlay', restoreAnnotations)
       element.removeEventListener('load', onLoad)
       element.removeEventListener('relocate', relocate)
+
       element.close()
       element.book?.destroy?.()
       element.remove()
       view.current = null
     }
   }, [book.id, book.locator])
+
+  // Sync annotations into the view
   const rendered = useRef<string[]>([])
+
   useEffect(() => {
     const element = view.current
+
     if (!element || !ready) return
+
     const previous = rendered.current
-    const current = marks.annotations.flatMap(item => item.locator.kind === 'epub' ? [item.locator.cfi] : [])
+
+    const current = marks.annotations.flatMap((item) =>
+      item.locator.kind === 'epub' ? [item.locator.cfi] : [],
+    )
+
     rendered.current = current
+
     void (async () => {
-      for (const value of previous) if (!current.includes(value)) await element.deleteAnnotation({ value })
-      for (const item of marks.annotations) if (item.locator.kind === 'epub')
-        {
-          const result = await element.addAnnotation({ value: item.locator.cfi, color: colorValues[item.color], id: item.id, note: item.mark.type === 'note' })
-          if (result) setChapters(chapters => ({ ...chapters, [item.id]: result.label }))
+      for (const value of previous)
+        if (!current.includes(value)) await element.deleteAnnotation({ value })
+
+      for (const item of marks.annotations)
+        if (item.locator.kind === 'epub') {
+          const result = await element.addAnnotation({
+            value: item.locator.cfi,
+            color: colorValues[item.color],
+            id: item.id,
+            note: item.mark.type === 'note',
+          })
+
+          if (result) setChapters((chapters) => ({ ...chapters, [item.id]: result.label }))
         }
-    })().catch(error => setError(String(error)))
+    })().catch((error) => setError(String(error)))
   }, [marks.annotations, ready, flash])
+
+  // Navigation
   const navigate = (target: string | 'next' | 'prev'): void => {
     const element = view.current
+
     if (!element || !ready || navigationBusy.current) return
+
     navigationBusy.current = true
     setNavigating(true)
+
     void (target === 'next' || target === 'prev' ? element[target]() : element.goTo(target))
       .catch((error) => setError(String(error)))
       .finally(() => {
@@ -261,26 +478,70 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
         setNavigating(false)
       })
   }
+
   return (
     <>
-      {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)} selection={selection} store={marks} onClose={closeSelection} />}
+      {/* Annotation popover */}
+      {selection && (
+        <AnnotationPopover
+          key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)}
+          selection={selection}
+          store={marks}
+          onClose={closeSelection}
+        />
+      )}
+
+      {/* Reader */}
       <div className="epub-reader">
-        {marks.error && <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>{marks.error}</AlertDescription></Alert>}
+        {marks.error && (
+          <Alert variant="destructive" className="m-4 w-auto">
+            <AlertDescription>{marks.error}</AlertDescription>
+          </Alert>
+        )}
+
+        {/* Toolbar */}
         <div className="reader-toolbar">
           <span>{label || 'Lectura'}</span>
-          <Button variant="ghost" disabled={!ready || !cfi} onClick={() => {
-            closeSelection()
-            const box = container.current?.getBoundingClientRect()
-            setSelection({ x: (box?.left ?? 0) + (box?.width ?? 600) / 2, y: (box?.top ?? 100) + 60, value: { book_id: book.id, color: 'yellow', body: '', locator: { kind: 'epub', cfi: collapse(cfi) }, mark: { type: 'note' } } })
-          }}><StickyNote size={16} />Nota adhesiva</Button>
+          <Button
+            variant="ghost"
+            disabled={!ready || !cfi}
+            onClick={() => {
+              closeSelection()
+              const box = container.current?.getBoundingClientRect()
+
+              setSelection({
+                x: (box?.left ?? 0) + (box?.width ?? 600) / 2,
+                y: (box?.top ?? 100) + 60,
+                value: {
+                  book_id: book.id,
+                  color: 'yellow',
+                  body: '',
+                  locator: { kind: 'epub', cfi: collapse(cfi) },
+                  mark: { type: 'note' },
+                },
+              })
+            }}
+          >
+            <StickyNote size={16} />
+            Nota adhesiva
+          </Button>
           <span aria-label="Progreso de lectura">{Math.round(progress * 100)}% leído</span>
         </div>
+
+        {/* Load state */}
         {error && (
-          <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>
-            No se pudo abrir el EPUB. {error}
-          </AlertDescription></Alert>
+          <Alert variant="destructive" className="m-4 w-auto">
+            <AlertDescription>No se pudo abrir el EPUB. {error}</AlertDescription>
+          </Alert>
         )}
-        {!ready && !error && <p className="epub-loading flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner aria-hidden="true" />Abriendo el libro…</p>}
+        {!ready && !error && (
+          <p className="epub-loading flex items-center justify-center gap-2 p-12 text-muted-foreground">
+            <Spinner aria-hidden="true" />
+            Abriendo el libro…
+          </p>
+        )}
+
+        {/* Book content */}
         <div
           className="epub-content"
           ref={container}
@@ -288,6 +549,8 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           aria-label="Lectura del EPUB"
           data-cfi={cfi}
         />
+
+        {/* Page navigation */}
         <div className="epub-navigation">
           <Button variant="ghost" disabled={!ready || navigating} onClick={() => navigate('prev')}>
             <ChevronLeft size={17} /> Anterior
@@ -298,19 +561,43 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           </Button>
         </div>
       </div>
-      {panel && <NotesPanel store={marks} chapter={item => chapters[item.id] || ''} onJump={item => {
-        if (item.locator.kind !== 'epub' || !view.current) return
-        const element = view.current
-        const value = item.locator.cfi
-        setSelection(null)
-        clearTimeout(flashTimer.current)
-        void element.goTo(value).then(() => { setFlash(item.id); flashTimer.current = setTimeout(() => setFlash(''), 1600) }).catch(error => setError(String(error)))
-      }}>
-        {toc.length ? <nav aria-label="Tabla de contenidos"><Toc items={toc} onNavigate={navigate} disabled={navigating} /></nav> : <p>Este libro no tiene tabla de contenidos.</p>}
-      </NotesPanel>}
+
+      {/* Side panel */}
+      {panel && (
+        <NotesPanel
+          store={marks}
+          chapter={(item) => chapters[item.id] || ''}
+          onJump={(item) => {
+            if (item.locator.kind !== 'epub' || !view.current) return
+
+            const element = view.current
+            const value = item.locator.cfi
+
+            setSelection(null)
+            clearTimeout(flashTimer.current)
+
+            void element
+              .goTo(value)
+              .then(() => {
+                setFlash(item.id)
+                flashTimer.current = setTimeout(() => setFlash(''), 1600)
+              })
+              .catch((error) => setError(String(error)))
+          }}
+        >
+          {toc.length ? (
+            <nav aria-label="Tabla de contenidos">
+              <Toc items={toc} onNavigate={navigate} disabled={navigating} />
+            </nav>
+          ) : (
+            <p>Este libro no tiene tabla de contenidos.</p>
+          )}
+        </NotesPanel>
+      )}
     </>
   )
 }
+
 function Toc({
   items,
   onNavigate,
@@ -324,7 +611,12 @@ function Toc({
     <ul className="toc-list">
       {items.map((item, index) => (
         <li key={`${item.href}-${index}`}>
-          <Button variant="link" className="h-auto w-full justify-start whitespace-normal px-0 py-3 text-left text-[13px] leading-[1.6] text-muted-foreground" disabled={disabled} onClick={() => onNavigate(item.href)}>
+          <Button
+            variant="link"
+            className="h-auto w-full justify-start whitespace-normal px-0 py-3 text-left text-[13px] leading-[1.6] text-muted-foreground"
+            disabled={disabled}
+            onClick={() => onNavigate(item.href)}
+          >
             {item.label}
           </Button>
           {item.subitems?.length ? (

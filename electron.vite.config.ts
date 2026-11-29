@@ -3,16 +3,20 @@ import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
+
 export default defineConfig(({ command }) => {
   const nonce = randomBytes(24).toString('base64')
+  const shared = { '@shared': resolve('src/shared') }
+
   return {
-    main: { plugins: [externalizeDepsPlugin()] },
+    main: { resolve: { alias: shared }, plugins: [externalizeDepsPlugin()] },
     preload: {
+      resolve: { alias: shared },
       plugins: [externalizeDepsPlugin()],
       build: { rollupOptions: { output: { format: 'cjs', entryFileNames: 'index.cjs' } } },
     },
     renderer: {
-      resolve: { alias: { '@': resolve('src/renderer/src') } },
+      resolve: { alias: { ...shared, '@': resolve('src/renderer/src') } },
       plugins: [
         react(),
         tailwind(),
