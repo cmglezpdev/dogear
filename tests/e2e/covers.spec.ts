@@ -59,13 +59,13 @@ test('PDF and EPUB covers persist without their sources and older books receive 
     await page.screenshot({ path: 'tests/e2e/screenshots/library-covers.png' })
     expect(reopenedErrors).toEqual([])
 
-    // Reconstruct milestone 3 to exercise backfill from the stored books alone.
+    // Reconstruct the database before covers to exercise backfill from the stored books alone.
     const books = await page.evaluate(() => window.dogear.listBooks())
 
     await app.close()
     const old = new DatabaseSync(join(data, 'dogear.db'))
 
-    old.exec('ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 3;')
+    old.exec('ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 4;')
     old.close()
 
     for (const book of books) await rm(join(data, 'library', book.id, 'cover.jpg'), { force: true })

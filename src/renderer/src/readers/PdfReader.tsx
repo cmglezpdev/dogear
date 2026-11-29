@@ -18,8 +18,7 @@ import {
   useAnnotations,
   AnnotationPopover,
   colorValues,
-  colors,
-  colorNames,
+  ColorChoices,
   type PopoverSelection,
 } from './annotations'
 import { PdfInk, type InkTool } from './PdfInk'
@@ -33,13 +32,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 const GAP = 24
 
@@ -464,29 +456,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             </div>
 
             {tool === 'pen' && (
-              <Select
-                value={inkColor}
-                onValueChange={(value) => {
-                  const color = colors.find((color) => color === value)
-
-                  if (color) setInkColor(color)
-                }}
-              >
-                <SelectTrigger aria-label="Color de tinta" className="max-w-[210px] text-[11px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {colors.map((color) => (
-                    <SelectItem key={color} value={color}>
-                      <span
-                        className="size-3 shrink-0 rounded-full"
-                        style={{ background: colorValues[color] }}
-                      />
-                      {colorNames[color]}: {marks.labels[color]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ColorChoices label="Color de tinta" value={inkColor} onChange={setInkColor} />
             )}
 
             <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />

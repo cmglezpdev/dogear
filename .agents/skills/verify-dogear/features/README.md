@@ -44,6 +44,6 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 - [Import books](./import.md) covers the import button, the empty-state button, file drop, the stored copy and duplicate imports.
 - [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
 - [Read an EPUB](./read-epub.md) covers opening, previous and next, the table of contents, and the position that survives a relaunch.
-- [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour meanings.
+- [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.
 - [Reading timer](./timer.md) covers the stopwatch, the countdown, and the sessions they save.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.

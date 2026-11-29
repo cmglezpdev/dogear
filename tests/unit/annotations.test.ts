@@ -3,9 +3,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { LibraryDatabase } from '@main/database'
+import { LibraryDatabase, migrations } from '@main/database'
 import { Library } from '@main/library'
-import { AnnotationDraftSchema, type AnnotationDraft, defaultColorLabels } from '@shared/contracts'
+import { AnnotationDraftSchema, type AnnotationDraft } from '@shared/contracts'
 
 let directory: string
 let db: LibraryDatabase
@@ -176,7 +176,7 @@ test('migration 2 preserves an existing milestone 1 book and progress', async ()
   const old = new DatabaseSync(join(directory, 'dogear.db'))
 
   old.exec(
-    'ALTER TABLE books DROP COLUMN cover; DROP TABLE reading_sessions; DROP TABLE page_visits; DROP TABLE annotations; DROP TABLE color_labels; PRAGMA user_version = 1;',
+    'ALTER TABLE books DROP COLUMN cover; DROP TABLE reading_sessions; DROP TABLE page_visits; DROP TABLE annotations; PRAGMA user_version = 1;',
   )
 
   old.close()
@@ -184,10 +184,41 @@ test('migration 2 preserves an existing milestone 1 book and progress', async ()
 
   expect(db.require(book.id)).toEqual(saved)
   expect(db.listAnnotations(book.id)).toEqual([])
-  expect(db.getColorLabels()).toEqual(defaultColorLabels)
+})
 
-  db.saveColorLabels({ ...defaultColorLabels, yellow: 'Mi idea' })
+test('migration 4 removes colour labels and preserves milestone 3 annotations', async () => {
+  const book = await new Library(db, directory).importFile(resolve('tests/fixtures/walk.pdf'))
+
+  const annotation = db.createAnnotation({
+    book_id: book.id,
+    locator: { kind: 'pdf', page: 1 },
+    color: 'green',
+    body: 'Conservar esta nota',
+    mark: { type: 'note' },
+  })
+
   db.close()
-  db = new LibraryDatabase(join(directory, 'dogear.db'))
-  expect(db.getColorLabels().yellow).toBe('Mi idea')
+  const path = join(directory, 'dogear.db')
+  const old = new DatabaseSync(path)
+
+  // Restore the table and seed from migration 2 to reconstruct version 3.
+  old.exec(migrations[1].slice(migrations[1].indexOf('CREATE TABLE color_labels')))
+  old.exec('PRAGMA user_version = 3')
+  expect(old.prepare('SELECT count(*) AS n FROM color_labels').get()?.n).toBe(1)
+  old.close()
+
+  db = new LibraryDatabase(path)
+  expect(db.listAnnotations(book.id)).toEqual([annotation])
+
+  const raw = new DatabaseSync(path)
+
+  try {
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(4)
+
+    expect(
+      raw.prepare("SELECT name FROM sqlite_master WHERE name = 'color_labels'").get(),
+    ).toBeUndefined()
+  } finally {
+    raw.close()
+  }
 })

@@ -24,13 +24,13 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true })
 })
 
-test('migration 4 preserves milestone 3 books and marks their covers pending', () => {
+test('migration 5 preserves milestone 4 books and marks their covers pending', () => {
   const path = join(directory, 'm3.db')
   const old = new DatabaseSync(path)
   const id = BookIdSchema.parse('a'.repeat(64))
 
-  for (const migration of migrations.slice(0, 3)) old.exec(migration)
-  old.exec('PRAGMA user_version = 3')
+  for (const migration of migrations.slice(0, 4)) old.exec(migration)
+  old.exec('PRAGMA user_version = 4')
 
   old
     .prepare(
@@ -54,7 +54,7 @@ test('migration 4 preserves milestone 3 books and marks their covers pending', (
   const raw = new DatabaseSync(path)
 
   try {
-    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(4)
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(5)
     expect(() => raw.prepare("UPDATE books SET cover = 'invalid'").run()).toThrow()
   } finally {
     raw.close()

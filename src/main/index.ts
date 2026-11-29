@@ -6,7 +6,6 @@ import {
   AnnotationDraftSchema,
   AnnotationSchema,
   AnnotationKeySchema,
-  ColorLabelsSchema,
   CoverSchema,
   BookIdSchema,
   PageVisitSchema,
@@ -148,9 +147,6 @@ void app.whenReady().then(() => {
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
   register('reading:stats', () => db.reading.stats())
-
-  register('colors:get', () => db.getColorLabels())
-  register('colors:save', (input) => db.saveColorLabels(ColorLabelsSchema.parse(input)))
 
   createWindow()
 })

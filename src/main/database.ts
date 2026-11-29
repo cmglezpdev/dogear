@@ -4,12 +4,9 @@ import { systemClock, type Clock } from './clock'
 import { ReadingLog } from './reading'
 import {
   AnnotationSchema,
-  ColorLabelsSchema,
-  defaultColorLabels,
   BookSchema,
   type Annotation,
   type AnnotationDraft,
-  type ColorLabels,
   type Book,
   type BookId,
   type ReadingProgress,
@@ -29,7 +26,7 @@ export const migrations = [
   );
   CREATE INDEX annotations_book ON annotations(book_id);
   CREATE TABLE color_labels (id INTEGER PRIMARY KEY CHECK(id = 1), labels TEXT NOT NULL);
-  INSERT INTO color_labels VALUES (1, '${JSON.stringify(defaultColorLabels)}');`,
+  INSERT INTO color_labels VALUES (1, '{"yellow":"Idea clave","red":"Importante","green":"Ejemplo o dato","blue":"Para revisar"}');`,
   // Raw reading facts. Totals, streaks and heatmaps are queries over these two tables.
   `CREATE TABLE page_visits (
     book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
@@ -51,6 +48,7 @@ export const migrations = [
   );
   CREATE INDEX reading_sessions_day ON reading_sessions(day);
   CREATE INDEX reading_sessions_book ON reading_sessions(book_id);`,
+  `DROP TABLE color_labels;`,
   `ALTER TABLE books ADD COLUMN cover TEXT NOT NULL DEFAULT 'pending' CHECK(cover IN ('pending','ready','none'));`,
 ]
 
@@ -264,22 +262,6 @@ export class LibraryDatabase {
       input.locator.page > book.total_pages
     )
       throw new Error('Página fuera del libro.')
-  }
-
-  // Color labels
-
-  getColorLabels(): ColorLabels {
-    return ColorLabelsSchema.parse(
-      JSON.parse(
-        String(this.db.prepare('SELECT labels FROM color_labels WHERE id = 1').get()?.labels),
-      ),
-    )
-  }
-
-  saveColorLabels(labels: ColorLabels): ColorLabels {
-    this.db.prepare('UPDATE color_labels SET labels = ? WHERE id = 1').run(JSON.stringify(labels))
-
-    return labels
   }
 
   // Lifecycle
