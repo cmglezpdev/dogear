@@ -18,12 +18,18 @@
     "verify:reading-time": "vitest run --config tests/formal/reading-time/vitest.config.ts"
   },
   "dependencies": {
+    "@tiptap/core": "3.35.1",
+    "@tiptap/markdown": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
     "foliate-js": "1.0.1",
     "lucide-react": "^1.82.0",
+    "marked": "^17.0.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.8.1",

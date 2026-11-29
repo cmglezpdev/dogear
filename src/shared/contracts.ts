@@ -105,6 +105,7 @@ const EpubMarkSchema = z.discriminatedUnion('type', [
 const annotationFields = {
   book_id: BookIdSchema,
   color: AnnotationColorSchema,
+  // Annotation comments are stored as Markdown.
   body: z.string().max(100000),
 }
 
