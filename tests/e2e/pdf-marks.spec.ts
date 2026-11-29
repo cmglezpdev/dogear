@@ -113,15 +113,13 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
 
     await note.getByRole('textbox', { name: 'Comentario de la nota' }).focus()
 
-    await expect(noteColors.getByRole('radio', { name: 'Verde', exact: true })).not.toHaveCSS(
-      'box-shadow',
-      'none',
-    )
+    await expect(
+      noteColors.getByRole('radio', { name: 'Verde', exact: true }).locator('svg'),
+    ).toBeVisible()
 
-    await expect(noteColors.getByRole('radio', { name: 'Amarillo', exact: true })).toHaveCSS(
-      'box-shadow',
-      'none',
-    )
+    await expect(
+      noteColors.getByRole('radio', { name: 'Amarillo', exact: true }).locator('svg'),
+    ).toHaveCount(0)
 
     await expect(page.locator('.pdf-highlight')).toHaveCSS('background-color', 'rgb(128, 188, 121)')
     await note.getByRole('textbox', { name: 'Comentario de la nota' }).fill('Comentario revisado')

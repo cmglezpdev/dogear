@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import type { Annotation, AnnotationColor, AnnotationDraft, BookId } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -140,13 +141,11 @@ export function ColorChoices(props: ColorChoicesProps) {
           <TooltipTrigger asChild>
             <ToggleGroupItem
               value={color}
-              className="size-7 rounded-full p-1.5 aria-checked:ring-2 aria-checked:ring-foreground aria-checked:ring-offset-2 aria-checked:ring-offset-background"
+              className="size-5 min-w-5 rounded-full p-0 text-(--note-foreground) hover:text-(--note-foreground)"
+              style={{ background: colorValues[color] }}
               aria-label={colorNames[color]}
             >
-              <span
-                className="size-4 shrink-0 rounded-full"
-                style={{ background: colorValues[color] }}
-              />
+              {props.value === color && <Check className="size-3" strokeWidth={3} />}
             </ToggleGroupItem>
           </TooltipTrigger>
           <TooltipContent>{colorNames[color]}</TooltipContent>
