@@ -281,31 +281,6 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.toolbar-group {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.toolbar-group form {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.toolbar-group input {
-  width: 48px;
-  margin-left: 8px;
-  height: 28px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  text-align: center;
-  color: inherit;
-}
-.zoom-value {
-  width: 44px;
-  text-align: center;
-  font-size: 11px;
-}
 .pdf-scroll {
   overflow: auto;
   flex: 1;
@@ -336,10 +311,6 @@
   text-align: center;
   padding: 48px;
   color: var(--muted-foreground);
-}
-.reader-error {
-  padding: 24px;
-  color: #b85c46;
 }
 .textLayer {
   color-scheme: only light;
@@ -428,21 +399,6 @@ foliate-view {
 .toc-list .toc-list {
   padding-left: 14px;
 }
-.toc-list button {
-  text-align: left;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  padding: 12px 0;
-  line-height: 1.6;
-  font-size: 13px;
-  width: 100%;
-  color: var(--muted-foreground);
-}
-.toc-list button:hover {
-  color: inherit;
-  text-decoration: underline;
-}
 
 .pdf-highlights { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .pdf-highlight { position: absolute; opacity: .36; mix-blend-mode: multiply; }
@@ -479,11 +435,9 @@ textarea { font: inherit; color: inherit; }
 @media (max-width: 1000px) { .reader-toolbar { padding: 0 10px; gap: 4px; } .side-panel { width: 280px; } }
 .pdf-note-marker { position: absolute; z-index: 3; border: 1px solid #77663388; border-radius: 3px 3px 8px 3px; width: 26px; height: 26px; padding: 3px; transform: translate(-50%, -50%); color: #493e20; cursor: pointer; box-shadow: 1px 2px 3px #0002; }
 .pdf-note-target { position: absolute; inset: 0; z-index: 4; cursor: crosshair; background: #f1cc4305; }
-.reader-toolbar button[aria-pressed=true] { background: var(--reader); color: inherit; }
 .pdf-ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 .pdf-ink.ink-active { z-index: 5; pointer-events: all; touch-action: none; user-select: none; }
 .reader-toolbar { min-height: 54px; height: auto; padding-top: 7px; padding-bottom: 7px; flex-wrap: wrap; }
-.ink-color { background: var(--card); border: 1px solid var(--border); color: inherit; border-radius: 5px; padding: 7px; font-size: 11px; max-width: 210px; }
 @media (max-width: 1100px) { .mark-tools .tool-label { display: none; } .mark-tools button { padding: 8px; } }
 .reader-layout { position: relative; }
 .reading-timer { position: absolute; left: 20px; bottom: 20px; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 12px; }

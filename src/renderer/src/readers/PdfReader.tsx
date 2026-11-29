@@ -14,7 +14,15 @@ import { useAnnotations, AnnotationPopover, colorValues, colors, colorNames, typ
 import { PdfInk, type InkTool } from './PdfInk'
 import { NotesPanel } from './NotesPanel'
 import type { Annotation, AnnotationColor } from '../../../shared/contracts'
-import { Button } from '../components/ui/button'
+import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Spinner } from '@/components/ui/spinner'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 GlobalWorkerOptions.workerSrc = workerUrl
 const GAP = 24
 interface Props {
@@ -212,8 +220,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
       }}
     >
       <div className="reader-toolbar">
-        <div className="toolbar-group">
-          <Button
+        <ButtonGroup className="shrink-0 items-center gap-1">
+          <Tooltip><TooltipTrigger asChild><Button
             variant="ghost"
             size="icon"
             aria-label="Página anterior"
@@ -221,17 +229,17 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             onClick={() => goToPage(page - 1)}
           >
             <ChevronLeft size={17} />
-          </Button>
-          <form
+          </Button></TooltipTrigger><TooltipContent>Página anterior</TooltipContent></Tooltip>
+          <form className="flex items-center gap-[5px]"
             onSubmit={(event) => {
               event.preventDefault()
               const value = Number(pageInput)
               if (Number.isInteger(value)) goToPage(value)
             }}
           >
-            <label>
+            <label className="flex items-center">
               Página{' '}
-              <input
+              <Input className="ml-2 h-7 w-12 text-center text-xs"
                 aria-label="Ir a la página"
                 type="number"
                 min={1}
@@ -242,7 +250,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             </label>
             <span> / {pdf?.numPages ?? '…'}</span>
           </form>
-          <Button
+          <Tooltip><TooltipTrigger asChild><Button
             variant="ghost"
             size="icon"
             aria-label="Página siguiente"
@@ -250,49 +258,53 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             onClick={() => goToPage(page + 1)}
           >
             <ChevronRight size={17} />
-          </Button>
-        </div>
-        <div className="toolbar-group mark-tools">
-          <Button variant="ghost" aria-label="Nota adhesiva" aria-pressed={tool === 'note'} onClick={() => { closeSelection(); setTool(tool === 'note' ? 'read' : 'note') }} title="Colocar una nota en la página"><StickyNote size={16} /><span className="tool-label">Nota adhesiva</span></Button>
-          <Button variant="ghost" aria-label="Lápiz" aria-pressed={tool === 'pen'} onClick={() => { closeSelection(); setTool(tool === 'pen' ? 'read' : 'pen') }} title="Dibujar a mano"><PenLine size={16} /><span className="tool-label">Lápiz</span></Button>
-          <Button variant="ghost" aria-label="Borrador" aria-pressed={tool === 'eraser'} onClick={() => { closeSelection(); setTool(tool === 'eraser' ? 'read' : 'eraser') }} title="Borrar trazos completos"><Eraser size={16} /><span className="tool-label">Borrador</span></Button>
-          <Button variant="ghost" size="icon" aria-label="Deshacer último trazo" disabled={!undo.some(id => marks.annotations.some(item => item.id === id))} onClick={() => {
+          </Button></TooltipTrigger><TooltipContent>Página siguiente</TooltipContent></Tooltip>
+        </ButtonGroup>
+        <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+        <ButtonGroup className="mark-tools shrink-0 items-center gap-1">
+          <ToggleGroup type="single" value={tool === 'read' ? '' : tool} onValueChange={value => { closeSelection(); if (value === '' || value === 'note' || value === 'pen' || value === 'eraser') setTool(value || 'read') }}>
+          <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="note" aria-label="Nota adhesiva"><StickyNote size={16} /><span className="tool-label">Nota adhesiva</span></ToggleGroupItem></TooltipTrigger><TooltipContent>Colocar una nota en la página</TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="pen" aria-label="Lápiz"><PenLine size={16} /><span className="tool-label">Lápiz</span></ToggleGroupItem></TooltipTrigger><TooltipContent>Dibujar a mano</TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="eraser" aria-label="Borrador"><Eraser size={16} /><span className="tool-label">Borrador</span></ToggleGroupItem></TooltipTrigger><TooltipContent>Borrar trazos completos</TooltipContent></Tooltip>
+          </ToggleGroup>
+          <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" aria-label="Deshacer último trazo" disabled={!undo.some(id => marks.annotations.some(item => item.id === id))} onClick={() => {
             const id = [...undo].reverse().find(id => marks.annotations.some(item => item.id === id))
             const item = marks.annotations.find(item => item.id === id)
             if (item) void marks.remove(item).then(removed => { if (removed) setUndo(ids => ids.filter(id => id !== item.id)) })
-          }}><Undo2 size={16} /></Button>
-        </div>
-        {tool === 'pen' && <select className="ink-color" aria-label="Color de tinta" value={inkColor} onChange={event => { const color = colors.find(color => color === event.target.value); if (color) setInkColor(color) }}>{colors.map(color => <option key={color} value={color}>{colorNames[color]}: {marks.labels[color]}</option>)}</select>}
-        <div className="toolbar-group">
-          <Button
+          }}><Undo2 size={16} /></Button></TooltipTrigger><TooltipContent>Deshacer último trazo</TooltipContent></Tooltip>
+        </ButtonGroup>
+        {tool === 'pen' && <Select value={inkColor} onValueChange={value => { const color = colors.find(color => color === value); if (color) setInkColor(color) }}><SelectTrigger aria-label="Color de tinta" className="max-w-[210px] text-[11px]"><SelectValue /></SelectTrigger><SelectContent>{colors.map(color => <SelectItem key={color} value={color}><span className="size-3 shrink-0 rounded-full" style={{ background: colorValues[color] }} />{colorNames[color]}: {marks.labels[color]}</SelectItem>)}</SelectContent></Select>}
+        <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+        <ButtonGroup className="shrink-0 items-center gap-1">
+          <Tooltip><TooltipTrigger asChild><Button
             variant="ghost"
             size="icon"
             aria-label="Reducir zoom"
             onClick={() => changeZoom(-1)}
           >
             <Minus size={16} />
-          </Button>
-          <span className="zoom-value">{Math.round(scale * 100)}%</span>
-          <Button
+          </Button></TooltipTrigger><TooltipContent>Reducir zoom</TooltipContent></Tooltip>
+          <span className="w-11 text-center text-[11px]">{Math.round(scale * 100)}%</span>
+          <Tooltip><TooltipTrigger asChild><Button
             variant="ghost"
             size="icon"
             aria-label="Aumentar zoom"
             onClick={() => changeZoom(1)}
           >
             <Plus size={16} />
-          </Button>
-          <Button variant="ghost" aria-label="Ajustar al ancho" onClick={() => setZoom('fit')}>
+          </Button></TooltipTrigger><TooltipContent>Aumentar zoom</TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><Button variant="ghost" aria-label="Ajustar al ancho" onClick={() => setZoom('fit')}>
             <Maximize size={15} />
             <span>Ajustar</span>
-          </Button>
-        </div>
+          </Button></TooltipTrigger><TooltipContent>Ajustar al ancho</TooltipContent></Tooltip>
+        </ButtonGroup>
       </div>
-      {marks.error && <p role="alert" className="reader-error">{marks.error}</p>}
+      {marks.error && <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>{marks.error}</AlertDescription></Alert>}
       {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)} selection={selection} store={marks} onClose={closeSelection} />}
       {error && (
-        <p role="alert" className="reader-error">
+        <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>
           No se pudo abrir el PDF. {error}
-        </p>
+        </AlertDescription></Alert>
       )}
       <div
         className="pdf-scroll"
@@ -302,7 +314,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
         data-current-page={page}
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
       >
-        {!pdf && !error && <p className="loading">Abriendo el libro…</p>}
+        {!pdf && !error && <p className="flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner />Abriendo el libro…</p>}
         <div
           className="pdf-pages"
           onMouseUp={selectText}
@@ -330,7 +342,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 <div className="pdf-highlights" aria-hidden="true">
                   {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className={`pdf-highlight ${flash === annotation.id ? 'mark-flash' : ''}`} style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
                 </div>
-                {marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page && annotation.mark.type === 'note').map(annotation => <button key={annotation.id} className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`} aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`} title={annotation.body || 'Nota adhesiva'} style={{ left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? .94) * 100 : 94}%`, top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? .04) * 100 : 4}%`, background: colorValues[annotation.color] }} onClick={event => { event.stopPropagation(); setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 }) }}><StickyNote size={17} /></button>)}
+                {marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page && annotation.mark.type === 'note').map(annotation => <Tooltip key={annotation.id}><TooltipTrigger asChild><button className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`} aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`} style={{ left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? .94) * 100 : 94}%`, top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? .04) * 100 : 4}%`, background: colorValues[annotation.color] }} onClick={event => { event.stopPropagation(); setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 }) }}><StickyNote size={17} /></button></TooltipTrigger><TooltipContent>{annotation.body || 'Nota adhesiva'}</TooltipContent></Tooltip>)}
                 {tool === 'note' && <div className="pdf-note-target" aria-label="Colocar nota adhesiva" onClick={event => {
                   event.stopPropagation()
                   const bounds = event.currentTarget.getBoundingClientRect()
