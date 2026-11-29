@@ -161,6 +161,7 @@ export function RichTextEditor({
               <Toggle
                 type="button"
                 size="sm"
+                className="aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 aria-label={label}
                 pressed={active}
                 onMouseDown={(event) => event.preventDefault()}

@@ -67,9 +67,10 @@ function createWindow(): void {
     const target = URL.canParse(url) ? new URL(url) : null
 
     const external =
-      target !== null &&
-      ['http:', 'https:', 'mailto:'].includes(target.protocol) &&
-      target.origin !== new URL(win.webContents.getURL()).origin
+      target?.protocol === 'mailto:' ||
+      (target !== null &&
+        ['http:', 'https:'].includes(target.protocol) &&
+        target.origin !== new URL(win.webContents.getURL()).origin)
 
     if (external) void shell.openExternal(url).catch(() => undefined)
 

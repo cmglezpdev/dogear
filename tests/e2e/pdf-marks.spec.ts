@@ -304,7 +304,7 @@ test('rich comments persist formatting and reject unsafe links', async () => {
         locator: { kind: 'pdf', page: 1 },
         color: 'yellow',
         mark: { type: 'note', point: { x: 0.8, y: 0.4 } },
-        body: '[x](javascript:alert(1))',
+        body: '[x](javascript:alert(1)) [correo](mailto:lector@example.com)',
       })
     })
 
@@ -321,14 +321,28 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     await expect(page.locator('.note-item').filter({ hasText: 'Nota adhesiva' })).toContainText('x')
     const appUrl = page.url()
 
-    await page
-      .locator('.note-item')
-      .filter({ hasText: 'Nota adhesiva' })
-      .getByText('x', { exact: true })
-      .click()
+    await app.evaluate(({ shell }) => {
+      const opened: string[] = []
 
+      Object.assign(globalThis, { opened })
+
+      shell.openExternal = async (url) => {
+        opened.push(url)
+      }
+    })
+
+    const stickyNote = page.locator('.note-item').filter({ hasText: 'Nota adhesiva' })
+
+    await stickyNote.getByText('x', { exact: true }).click()
+    await stickyNote.getByRole('link', { name: 'correo', exact: true }).click()
+    await link.click()
     await expect(page).toHaveURL(appUrl)
     expect(app.windows()).toHaveLength(1)
+
+    await expect
+      .poll(() => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
+      .toEqual(['mailto:lector@example.com', 'https://example.com/lectura'])
+
     await expect(page.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
     await page.screenshot({ path: 'tests/e2e/screenshots/pdf-rich-comments.png' })
     expect(relaunchedErrors).toEqual([])
