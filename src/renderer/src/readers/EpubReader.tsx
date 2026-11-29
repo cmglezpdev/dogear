@@ -8,7 +8,10 @@ import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
 import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '../../../shared/contracts'
 import { useDwell } from './dwell'
 import { NotesPanel } from './NotesPanel'
-import { Button } from '../components/ui/button'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Spinner } from '@/components/ui/spinner'
+
 const RelocationSchema = z.object({
   cfi: z.string().min(1),
   fraction: z.number(),
@@ -262,7 +265,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
     <>
       {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)} selection={selection} store={marks} onClose={closeSelection} />}
       <div className="epub-reader">
-        {marks.error && <p role="alert" className="reader-error">{marks.error}</p>}
+        {marks.error && <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>{marks.error}</AlertDescription></Alert>}
         <div className="reader-toolbar">
           <span>{label || 'Lectura'}</span>
           <Button variant="ghost" disabled={!ready || !cfi} onClick={() => {
@@ -273,11 +276,11 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           <span aria-label="Progreso de lectura">{Math.round(progress * 100)}% leído</span>
         </div>
         {error && (
-          <p className="reader-error" role="alert">
+          <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>
             No se pudo abrir el EPUB. {error}
-          </p>
+          </AlertDescription></Alert>
         )}
-        {!ready && !error && <p className="loading epub-loading">Abriendo el libro…</p>}
+        {!ready && !error && <p className="epub-loading flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner aria-hidden="true" />Abriendo el libro…</p>}
         <div
           className="epub-content"
           ref={container}
@@ -321,9 +324,9 @@ function Toc({
     <ul className="toc-list">
       {items.map((item, index) => (
         <li key={`${item.href}-${index}`}>
-          <button disabled={disabled} onClick={() => onNavigate(item.href)}>
+          <Button variant="link" className="h-auto w-full justify-start whitespace-normal px-0 py-3 text-left text-[13px] leading-[1.6] text-muted-foreground" disabled={disabled} onClick={() => onNavigate(item.href)}>
             {item.label}
-          </button>
+          </Button>
           {item.subitems?.length ? (
             <Toc items={item.subitems} onNavigate={onNavigate} disabled={disabled} />
           ) : null}
