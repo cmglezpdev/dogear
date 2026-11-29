@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -15,6 +15,7 @@ import {
 import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
+import { isExternalLink } from './links'
 import { serveBook } from './protocol'
 import { background, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
@@ -62,7 +63,14 @@ function createWindow(): void {
   })
 
   win.once('ready-to-show', () => showWindow(win))
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isExternalLink(url, win.webContents.getURL()))
+      void shell.openExternal(url).catch(() => undefined)
+
+    return { action: 'deny' }
+  })
+
   win.webContents.on('will-navigate', (event) => event.preventDefault())
 
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)

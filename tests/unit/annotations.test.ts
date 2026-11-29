@@ -24,7 +24,11 @@ test('every mark round-trips, updates and deletes with its book', async () => {
   const library = new Library(db, directory)
   const pdf = await library.importFile(resolve('tests/fixtures/walk.pdf'))
   const epub = await library.importFile(resolve('tests/fixtures/garden.epub'))
-  const common = { color: 'yellow', body: 'Mi comentario' } as const
+
+  const common = {
+    color: 'yellow',
+    body: '**Mi comentario** con [enlace](https://example.com)',
+  } as const
 
   const drafts: AnnotationDraft[] = [
     {

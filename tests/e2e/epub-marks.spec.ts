@@ -86,7 +86,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       })
       .toBe(true)
 
-    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveValue(
+    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveText(
       'La entrada al jardín',
     )
 
@@ -102,9 +102,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       /Idea clave|Importante|Ejemplo o dato|Para revisar|Significado/i,
     )
 
-    await expect(
-      page.locator('.note-item').getByRole('textbox', { name: 'Comentario de la nota' }),
-    ).toHaveValue('La entrada al jardín')
+    await expect(page.locator('.note-item .rich-text-content')).toHaveText('La entrada al jardín')
 
     await page.getByRole('tab', { name: 'Contenido' }).click()
 
@@ -159,18 +157,15 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       })
       .toBe(true)
 
-    await expect(page.getByRole('textbox', { name: 'Comentario', exact: true })).toHaveValue(
+    await expect(page.getByRole('textbox', { name: 'Comentario', exact: true })).toHaveText(
       'Una nota al margen',
     )
 
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
 
     await expect(
-      page
-        .locator('.note-item')
-        .filter({ hasText: 'Nota adhesiva' })
-        .getByRole('textbox', { name: 'Comentario de la nota' }),
-    ).toHaveValue('Una nota al margen')
+      page.locator('.note-item').filter({ hasText: 'Nota adhesiva' }).locator('.rich-text-content'),
+    ).toHaveText('Una nota al margen')
 
     await page.screenshot({ path: 'tests/e2e/screenshots/epub-marks.png' })
     expect(errors).toEqual([])
@@ -202,7 +197,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       })
       .toBe(true)
 
-    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveValue(
+    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveText(
       'La entrada al jardín',
     )
 

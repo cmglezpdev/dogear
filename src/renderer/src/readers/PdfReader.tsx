@@ -1,3 +1,4 @@
+import { plainText } from '@shared/markdown'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
 import {
@@ -157,6 +158,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
     if (!element) return
 
+    // Measure before the first paint. The observer reports after it, and a book that loads first
+    // would render at the wrong zoom and then rebuild its text layer, dropping a selection.
+    setBounds({ width: element.clientWidth, height: element.clientHeight })
+
     const observer = new ResizeObserver(([entry]) =>
       setBounds({ width: entry.contentRect.width, height: entry.contentRect.height }),
     )
@@ -294,7 +299,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             if (
               event.target instanceof HTMLInputElement ||
               event.target instanceof HTMLButtonElement ||
-              event.target instanceof HTMLTextAreaElement
+              event.target instanceof HTMLTextAreaElement ||
+              (event.target instanceof HTMLElement && event.target.isContentEditable)
             )
               return
 
@@ -628,7 +634,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                               variant="ghost"
                               size="icon"
                               className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`}
-                              aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`}
+                              aria-label={`Abrir nota adhesiva: ${plainText(annotation.body) || 'Sin comentario'}`}
                               style={{
                                 left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? 0.94) * 100 : 94}%`,
                                 top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? 0.04) * 100 : 4}%`,
@@ -647,7 +653,9 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                               <StickyNote size={17} />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>{annotation.body || 'Nota adhesiva'}</TooltipContent>
+                          <TooltipContent>
+                            {plainText(annotation.body) || 'Nota adhesiva'}
+                          </TooltipContent>
                         </Tooltip>
                       ))}
 

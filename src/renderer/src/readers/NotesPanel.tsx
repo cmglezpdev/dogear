@@ -3,10 +3,9 @@ import { compare } from 'foliate-js/epubcfi.js'
 import type { Annotation, AnnotationColor } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
+import { RichText, RichTextEditor, bodyTooLong } from './RichText'
 import { ColorChoices, colorValues, type AnnotationStore } from './annotations'
 
 function position(item: Annotation): number {
@@ -124,6 +123,7 @@ function NoteItem({
   onJump: (item: Annotation) => void
   location: string
 }) {
+  const [editing, setEditing] = useState(false)
   const [body, setBody] = useState(item.body)
   const [savedBody, setSavedBody] = useState(item.body)
 
@@ -157,36 +157,71 @@ function NoteItem({
       <ColorChoices
         label="Color de la nota"
         value={item.color}
-        onChange={(color) => void store.update({ ...item, color, body })}
+        onChange={(color) => void store.update({ ...item, color })}
       />
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          void store.update({ ...item, body })
-        }}
+      {editing ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+
+            void store.update({ ...item, body }).then((saved) => {
+              if (saved) setEditing(false)
+            })
+          }}
+        >
+          <RichTextEditor
+            id={`note-comment-${item.id}`}
+            className="mt-2.5"
+            label="Comentario de la nota"
+            autoFocus
+            placeholder="Añadir comentario…"
+            value={body}
+            onChange={setBody}
+          />
+          <div className="flex flex-wrap [&_button]:h-7 [&_button]:px-1.5 [&_button]:py-1 [&_button]:text-[10px]">
+            <Button
+              variant="ghost"
+              type="submit"
+              disabled={body === item.body || bodyTooLong(body)}
+            >
+              Guardar comentario
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => {
+                setBody(item.body)
+                setEditing(false)
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {item.body ? (
+            <RichText value={item.body} className="mt-2.5" />
+          ) : (
+            <p className="mt-2.5 text-muted-foreground">Sin comentario</p>
+          )}
+          <Button
+            variant="ghost"
+            className="h-7 px-1.5 text-[10px]"
+            onClick={() => setEditing(true)}
+          >
+            Editar comentario
+          </Button>
+        </>
+      )}
+      <Button
+        variant="ghost"
+        className="h-7 px-1.5 text-[10px]"
+        onClick={() => void store.remove(item)}
       >
-        <Label htmlFor={`note-comment-${item.id}`} className="sr-only">
-          Comentario de la nota
-        </Label>
-        <Textarea
-          id={`note-comment-${item.id}`}
-          className="mt-2.5 min-h-[62px] resize-y text-xs md:text-xs"
-          aria-label="Comentario de la nota"
-          placeholder="Añadir comentario…"
-          maxLength={100000}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-        />
-        <div className="flex flex-wrap [&_button]:h-7 [&_button]:px-1.5 [&_button]:py-1 [&_button]:text-[10px]">
-          <Button variant="ghost" type="submit" disabled={body === item.body}>
-            Guardar comentario
-          </Button>
-          <Button variant="ghost" type="button" onClick={() => void store.remove(item)}>
-            Eliminar nota
-          </Button>
-        </div>
-      </form>
+        Eliminar nota
+      </Button>
     </article>
   )
 }

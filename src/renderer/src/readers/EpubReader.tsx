@@ -167,7 +167,8 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLButtonElement ||
-        event.target instanceof HTMLTextAreaElement
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable)
       )
         return
 
