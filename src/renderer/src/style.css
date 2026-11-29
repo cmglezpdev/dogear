@@ -301,6 +301,8 @@
 }
 .pdf-scroll {
   overflow: auto;
+  /* Fit-width zoom reads this width. Reserve the scrollbar so it cannot change the zoom. */
+  scrollbar-gutter: stable;
   flex: 1;
   min-height: 0;
   background: var(--reader);
