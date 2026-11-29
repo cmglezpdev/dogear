@@ -158,6 +158,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
     if (!element) return
 
+    // Measure before the first paint. The observer reports after it, and a book that loads first
+    // would render at the wrong zoom and then rebuild its text layer, dropping a selection.
+    setBounds({ width: element.clientWidth, height: element.clientHeight })
+
     const observer = new ResizeObserver(([entry]) =>
       setBounds({ width: entry.contentRect.width, height: entry.contentRect.height }),
     )
