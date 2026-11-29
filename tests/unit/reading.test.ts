@@ -126,6 +126,7 @@ test('a page visit is idempotent for a book, day and page, and a new day adds a 
   db.reading.recordPageVisit({ book_id: pdf, page: 3 })
   db.reading.recordPageVisit({ book_id: epub, page: 2 })
   expect(db.reading.stats().totals.today.pages).toBe(3)
+
   clock.set(2026, 3, 21)
   db.reading.recordPageVisit({ book_id: pdf, page: 2 })
   const stats = db.reading.stats()
@@ -164,6 +165,7 @@ test('saving a session again converges on one row and never loses seconds', () =
   db.reading.saveSession({ ...session, seconds: 30 })
   db.reading.saveSession({ ...session, seconds: 20 })
   db.reading.saveSession({ ...session, seconds: 45 })
+
   const raw = new DatabaseSync(join(directory, 'dogear.db'))
 
   expect(
@@ -171,6 +173,7 @@ test('saving a session again converges on one row and never loses seconds', () =
   ).toMatchObject({ n: 1, seconds: 45 })
 
   raw.close()
+
   expect(db.reading.stats().totals.all.seconds).toBe(45)
   expect(db.require(pdf).seconds_read).toBe(45)
 
@@ -194,6 +197,7 @@ test('a session belongs to the day it started even when saved after midnight', (
   const id = randomUUID()
 
   db.reading.saveSession({ id, book_id: pdf, mode: 'stopwatch', seconds: 600 })
+
   clock.set(2026, 3, 21, 0)
   db.reading.saveSession({ id, book_id: pdf, mode: 'stopwatch', seconds: 4000 })
   expect(db.reading.stats().heatmap).toEqual([{ day: '2026-03-20', pages: 0, seconds: 4000 }])
@@ -283,9 +287,11 @@ test('deleting a book deletes its visits and sessions', () => {
 
 test('streaks over a seeded history with a gap, a run ending yesterday and a run ending two days ago', () => {
   for (const date of [1, 2, 3, 4]) readOn(3, date, { pages: [1] })
+
   readOn(3, 10, { seconds: 90 })
   readOn(3, 11, { seconds: 90 })
   for (const date of [15, 16, 17, 18, 19]) readOn(3, date, { pages: [(date % 8) + 1] })
+
   clock.set(2026, 3, 20)
   expect(db.reading.stats().streak).toEqual({ current: 5, longest: 5 })
   readOn(3, 20, { pages: [4] })
@@ -300,6 +306,7 @@ test('a streak ending two days ago is over, and a longer earlier run still count
   for (const date of [1, 2, 3, 4, 5]) readOn(3, date, { pages: [1] })
   readOn(3, 8, { seconds: 60 })
   readOn(3, 9, { pages: [2] })
+
   clock.set(2026, 3, 10)
   expect(db.reading.stats().streak).toEqual({ current: 2, longest: 5 })
   clock.set(2026, 3, 11)
@@ -342,10 +349,12 @@ test('totals, heatmap window and per-book rows are derived from the facts', () =
 test('the heatmap window starts on the Monday 52 weeks before this week and drops older days', () => {
   expect(heatmapStart(day('2026-03-20'))).toBe('2025-03-17')
   readOn(3, 20)
+
   clock.set(2025, 3, 16)
   db.reading.recordPageVisit({ book_id: pdf, page: 1 })
   clock.set(2025, 3, 17)
   db.reading.recordPageVisit({ book_id: pdf, page: 2 })
+
   clock.set(2026, 3, 20)
   expect(db.reading.stats().heatmap).toEqual([{ day: '2025-03-17', pages: 1, seconds: 0 }])
   expect(db.reading.stats().totals.all.pages).toBe(2)
@@ -357,6 +366,7 @@ test('the app clock can start at a chosen instant and keeps moving', async () =>
 
   expect(localDay(started.now())).toBe('2026-01-02')
   expect(started.now().getHours()).toBe(9)
+
   real.set(2026, 5, 1, 10)
   expect(started.now().getHours()).toBe(11)
   expect(clockFromEnv(undefined, real)).toBe(real)

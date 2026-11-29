@@ -2,14 +2,18 @@ import { open, stat } from 'node:fs/promises'
 import { BookIdSchema } from '@shared/contracts'
 import type { Library } from './library'
 
+// HTTP Range parsing
+
 export function parseRange(
   header: string | null,
   size: number,
 ): { start: number; end: number } | null {
   if (!header) return { start: 0, end: size - 1 }
+
   const match = /^bytes=(\d*)-(\d*)$/.exec(header)
 
   if (!match || (!match[1] && !match[2])) return null
+
   const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
   const end = match[1] ? (match[2] ? Math.min(Number(match[2]), size - 1) : size - 1) : size - 1
 
@@ -21,6 +25,8 @@ export function parseRange(
     ? { start, end }
     : null
 }
+
+// Serve books over dogear://book/<id>
 
 export async function serveBook(request: Request, library: Library): Promise<Response> {
   const url = new URL(request.url)
@@ -37,6 +43,7 @@ export async function serveBook(request: Request, library: Library): Promise<Res
 
     if (!range)
       return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
+
     const book = library.db.require(id.data)
 
     const headers: Record<string, string> = {
@@ -48,6 +55,7 @@ export async function serveBook(request: Request, library: Library): Promise<Res
     }
 
     if (rangeHeader) headers['Content-Range'] = `bytes ${range.start}-${range.end}/${size}`
+
     const handle = request.method === 'HEAD' ? null : await open(path, 'r')
     let position = range.start
     let closed = false
@@ -59,6 +67,7 @@ export async function serveBook(request: Request, library: Library): Promise<Res
       }
     }
 
+    // Stream the requested bytes in chunks
     const body = handle
       ? new ReadableStream<Uint8Array>({
           async pull(controller) {

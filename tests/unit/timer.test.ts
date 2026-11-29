@@ -29,6 +29,7 @@ test('a stopwatch counts the time between timestamps, not the number of ticks', 
   expect(running).toMatchObject({ status: 'running', id: 'one', plan: stopwatch })
   expect(elapsedMs(running, 6500)).toBe(5500)
   expect(displaySeconds(running, 6500)).toBe(5)
+
   // A background window that wakes once, ten minutes later, still reports ten minutes.
   expect(elapsedMs(timerReducer(running, { type: 'tick', at: 601_000 }), 601_000)).toBe(600_000)
   expect(timerReducer(running, { type: 'tick', at: 1500 })).toBe(running)
@@ -39,6 +40,7 @@ test('pausing freezes the time and the pause itself is not counted', () => {
 
   expect(state).toEqual({ status: 'paused', id: 'one', plan: stopwatch, elapsedMs: 4000 })
   expect(elapsedMs(state, 999_999)).toBe(4000)
+
   const resumed = timerReducer(state, { type: 'resume', at: 100_000 })
 
   expect(resumed.status).toBe('running')
@@ -62,12 +64,15 @@ test('events that make no sense in a state leave it unchanged', () => {
     { type: 'keepReading', id: 'x', at: 1 },
   ] as const)
     expect(timerReducer(idle, event)).toBe(idle)
+
   expect(timerReducer(running, { type: 'resume', at: 20 })).toBe(running)
   expect(timerReducer(running, start(countdown(5), 20, 'two'))).toBe(running)
   expect(timerReducer(running, { type: 'keepReading', id: 'x', at: 20 })).toBe(running)
+
   expect(timerReducer(paused, { type: 'pause', at: 20 })).toBe(paused)
   expect(timerReducer(paused, start(stopwatch, 20, 'two'))).toBe(paused)
   expect(timerReducer(paused, { type: 'keepReading', id: 'x', at: 20 })).toBe(paused)
+
   expect(timerReducer(finished, { type: 'pause', at: 6000 })).toBe(finished)
   expect(timerReducer(finished, { type: 'resume', at: 6000 })).toBe(finished)
   expect(timerReducer(finished, start(stopwatch, 6000, 'two'))).toBe(finished)
@@ -94,6 +99,7 @@ test('a countdown shows what is left and finishes by itself at its target', () =
   expect(displaySeconds(running, 2000)).toBe(1498)
   expect(displaySeconds(running, 1_499_999)).toBe(1)
   expect(timerReducer(running, { type: 'tick', at: 1_499_999 }).status).toBe('running')
+
   const finished = timerReducer(running, { type: 'tick', at: 1_500_000 })
 
   expect(finished).toEqual({
@@ -165,6 +171,7 @@ test('the session to save matches the schema, is capped at the target, and is em
   })
 
   expect(toSession(timed, 500_000, book)).toMatchObject({ seconds: 60, target_seconds: 60 })
+
   for (const state of [running, timed, run([{ type: 'pause', at: 5000 }], timed)])
     expect(ReadingSessionSchema.safeParse(toSession(state, 5000, book)).success).toBe(true)
 })

@@ -10,9 +10,11 @@ export const systemClock: Clock = { now: () => new Date() }
 // starts at. Time still passes from there, so one launch can cross a midnight.
 export function clockFromEnv(value: string | undefined, real: Clock = systemClock): Clock {
   if (!value) return real
+
   const start = new Date(value)
 
   if (Number.isNaN(start.getTime())) throw new Error(`DOGEAR_NOW no es una fecha válida: ${value}`)
+
   const offset = start.getTime() - real.now().getTime()
 
   return { now: () => new Date(real.now().getTime() + offset) }

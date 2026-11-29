@@ -29,9 +29,11 @@ test('progress writes debounce to the latest location and flush before quitting'
 
     writer.schedule({ id, locator: { kind: 'pdf', page: 2 }, progress: 0.1 })
     writer.schedule({ id, locator: { kind: 'pdf', page: 5 }, progress: 0.4 })
+
     expect(db.require(id).locator).toBeNull()
     vi.advanceTimersByTime(250)
     expect(db.require(id).locator).toEqual({ kind: 'pdf', page: 5 })
+
     writer.schedule({ id, locator: { kind: 'pdf', page: 7 }, progress: 0.6 })
     writer.flush()
     expect(db.require(id)).toMatchObject({ locator: { kind: 'pdf', page: 7 }, progress: 0.6 })

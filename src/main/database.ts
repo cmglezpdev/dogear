@@ -56,12 +56,14 @@ export const migrations = [
 export class LibraryDatabase {
   private readonly db: DatabaseSync
   readonly reading: ReadingLog
+
   constructor(
     path: string,
     readonly clock: Clock = systemClock,
   ) {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+
     const version = this.db.prepare('PRAGMA user_version').get()?.user_version
 
     if (typeof version !== 'number' || version > migrations.length)
@@ -82,6 +84,8 @@ export class LibraryDatabase {
 
     this.reading = new ReadingLog(this.db, clock)
   }
+
+  // Books
 
   list(): Book[] {
     return this.db
@@ -141,11 +145,14 @@ export class LibraryDatabase {
     return this.require(id)
   }
 
+  // Progress
+
   validateProgress(input: ReadingProgress): void {
     const book = this.require(input.id)
 
     if (book.format !== input.locator.kind)
       throw new Error('La posición no corresponde al formato del libro.')
+
     const total = input.totalPages ?? book.total_pages
 
     if (book.format === 'epub' && input.totalPages !== undefined)
@@ -156,12 +163,15 @@ export class LibraryDatabase {
 
   save(input: ReadingProgress): void {
     this.validateProgress(input)
+
     const total = input.totalPages ?? this.require(input.id).total_pages
 
     this.db
       .prepare('UPDATE books SET locator = ?, progress = ?, total_pages = ? WHERE id = ?')
       .run(JSON.stringify(input.locator), input.progress, total, input.id)
   }
+
+  // Annotations
 
   listAnnotations(bookId: BookId): Annotation[] {
     this.require(bookId)
@@ -180,6 +190,7 @@ export class LibraryDatabase {
 
   createAnnotation(input: AnnotationDraft): Annotation {
     this.validateAnnotation(input)
+
     const now = this.clock.now().toISOString()
     const annotation: Annotation = { ...input, id: randomUUID(), created_at: now, updated_at: now }
 
@@ -203,9 +214,11 @@ export class LibraryDatabase {
 
   updateAnnotation(input: Annotation): Annotation {
     this.validateAnnotation(input)
+
     const existing = this.listAnnotations(input.book_id).find((item) => item.id === input.id)
 
     if (!existing) throw new Error('No se encontró la nota.')
+
     const annotation = {
       ...input,
       created_at: existing.created_at,
@@ -246,6 +259,8 @@ export class LibraryDatabase {
       throw new Error('Página fuera del libro.')
   }
 
+  // Color labels
+
   getColorLabels(): ColorLabels {
     return ColorLabelsSchema.parse(
       JSON.parse(
@@ -259,6 +274,8 @@ export class LibraryDatabase {
 
     return labels
   }
+
+  // Lifecycle
 
   close(): void {
     this.db.close()

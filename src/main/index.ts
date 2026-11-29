@@ -20,6 +20,8 @@ import { ProgressWriter } from './progress'
 
 if (process.env.DOGEAR_USER_DATA) app.setPath('userData', process.env.DOGEAR_USER_DATA)
 
+// Privileged book protocol
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'dogear',
@@ -35,6 +37,8 @@ protocol.registerSchemesAsPrivileged([
 
 let db: LibraryDatabase
 let progress: ProgressWriter
+
+// Window
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -54,9 +58,12 @@ function createWindow(): void {
 
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
+
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
+
+// App startup
 
 void app.whenReady().then(() => {
   const data = app.getPath('userData')
@@ -69,6 +76,7 @@ void app.whenReady().then(() => {
   progress = new ProgressWriter(db)
   protocol.handle('dogear', (request) => serveBook(request, library))
 
+  // IPC handlers
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
     ipcMain.handle(channel, (event, input: unknown) => {
       if (event.senderFrame !== event.sender.mainFrame) throw new Error('Origen no permitido.')
@@ -113,6 +121,7 @@ void app.whenReady().then(() => {
   })
 
   register('books:progress', (input) => progress.schedule(ProgressSchema.parse(input)))
+
   register('annotations:list', (input) => db.listAnnotations(BookIdSchema.parse(input)))
   register('annotations:create', (input) => db.createAnnotation(AnnotationDraftSchema.parse(input)))
   register('annotations:update', (input) => db.updateAnnotation(AnnotationSchema.parse(input)))
@@ -126,10 +135,14 @@ void app.whenReady().then(() => {
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
   register('reading:stats', () => db.reading.stats())
+
   register('colors:get', () => db.getColorLabels())
   register('colors:save', (input) => db.saveColorLabels(ColorLabelsSchema.parse(input)))
+
   createWindow()
 })
+
+// App lifecycle
 
 app.on('activate', () => {
   if (!BrowserWindow.getAllWindows().length) createWindow()

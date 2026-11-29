@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+// Books and locators
+
 export const BookIdSchema = z
   .string()
   .regex(/^[a-f0-9]{64}$/)
@@ -39,6 +41,9 @@ export const ProgressSchema = z.object({
 })
 
 export type ReadingProgress = z.infer<typeof ProgressSchema>
+
+// Annotations
+
 export const AnnotationColorSchema = z.enum(['yellow', 'red', 'green', 'blue'])
 export type AnnotationColor = z.infer<typeof AnnotationColorSchema>
 
@@ -60,6 +65,8 @@ export const defaultColorLabels: ColorLabels = {
   blue: 'Para revisar',
 }
 
+// Geometry (PDF values are normalised to 0..1)
+
 export const PointSchema = z
   .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
   .strict()
@@ -76,6 +83,8 @@ export const StrokeSchema = z
   })
   .strict()
 
+// Marks per format
+
 const quote = z.string().trim().min(1).max(100000)
 
 const PdfMarkSchema = z.discriminatedUnion('type', [
@@ -90,6 +99,8 @@ const EpubMarkSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('highlight'), quote }).strict(),
   z.object({ type: z.literal('note') }).strict(),
 ])
+
+// Drafts and stored annotations
 
 const annotationFields = {
   book_id: BookIdSchema,
@@ -131,6 +142,7 @@ export type Annotation = z.infer<typeof AnnotationSchema>
 export type PdfAnnotation = Extract<Annotation, { locator: { kind: 'pdf' } }>
 export type Point = z.infer<typeof PointSchema>
 export type Stroke = z.infer<typeof StrokeSchema>
+
 export const AnnotationKeySchema = z.object({ book_id: BookIdSchema, id: z.uuid() }).strict()
 
 // Reading facts. Main stores only these two tables and derives every statistic from them.
@@ -150,6 +162,7 @@ export const PageVisitSchema = z
   .strict()
 
 export type PageVisit = z.infer<typeof PageVisitSchema>
+
 export const maxSessionSeconds = 24 * 60 * 60
 
 const sessionFields = {
@@ -183,8 +196,11 @@ const TotalsSchema = z.object({
 })
 
 export type Totals = z.infer<typeof TotalsSchema>
+
 export const DayActivitySchema = TotalsSchema.extend({ day: DaySchema })
 export type DayActivity = z.infer<typeof DayActivitySchema>
+
+// Statistics
 
 export const BookStatsSchema = z.object({
   id: BookIdSchema,
@@ -212,16 +228,20 @@ export const StatsSchema = z.object({
 
 export type Stats = z.infer<typeof StatsSchema>
 
+// IPC API exposed through preload
+
 export interface DogearAPI {
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
   getStats(): Promise<Stats>
+
   listAnnotations(bookId: BookId): Promise<Annotation[]>
   createAnnotation(input: AnnotationDraft): Promise<Annotation>
   updateAnnotation(input: Annotation): Promise<Annotation>
   deleteAnnotation(input: z.infer<typeof AnnotationKeySchema>): Promise<void>
   getColorLabels(): Promise<ColorLabels>
   saveColorLabels(labels: ColorLabels): Promise<ColorLabels>
+
   listBooks(): Promise<Book[]>
   importBooks(): Promise<Book[]>
   importDrop(files: File[]): Promise<Book[]>

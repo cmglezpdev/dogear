@@ -42,6 +42,7 @@ export function elapsedMs(state: TimerState, at: number): number {
 // What the display shows: a stopwatch counts up, a countdown counts what is left.
 export function displaySeconds(state: TimerState, at: number): number {
   if (state.status === 'idle') return 0
+
   const elapsed = elapsedMs(state, at)
 
   return state.plan.mode === 'countdown'
@@ -106,9 +107,11 @@ export function timerReducer(previous: TimerState, event: TimerEvent): TimerStat
 // The session to save for this state at this moment, or null when there is nothing to keep yet.
 export function toSession(state: TimerState, at: number, bookId: BookId): ReadingSession | null {
   if (state.status === 'idle') return null
+
   const seconds = Math.floor(elapsedMs(state, at) / 1000)
 
   if (seconds < 1) return null
+
   const base = { id: state.id, book_id: bookId, seconds }
 
   return state.plan.mode === 'countdown'

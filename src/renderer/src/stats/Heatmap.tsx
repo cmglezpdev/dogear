@@ -45,6 +45,7 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
+
       <ScrollArea className="heat-scroll">
         <div className="heat-frame">
           <div className="heat-months" aria-hidden="true">
@@ -91,6 +92,7 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
+
       <div className="heat-legend" aria-hidden="true">
         Menos{' '}
         {[0, 1, 2, 3, 4].map((level) => (

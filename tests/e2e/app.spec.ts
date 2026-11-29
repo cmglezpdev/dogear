@@ -16,10 +16,12 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     const errors = collectErrors(window)
 
     await expect(window.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible()
+
     await importThroughDialog(app, source)
     const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
 
     await expect(card).toBeVisible()
+
     await rm(source)
     await card.click()
 
@@ -28,6 +30,7 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     ).toBeVisible()
 
     await expect(window.locator('canvas[data-rendered=true]').first()).toBeVisible()
+
     const selected = await window
       .locator('.textLayer span')
       .first()
@@ -44,6 +47,7 @@ test('PDF import, selectable text, navigation, and progress survive source delet
 
     expect(selected).toContain('Un paseo')
     expect(await window.locator('.pdf-page canvas').count()).toBeLessThan(8)
+
     await window.getByRole('spinbutton', { name: 'Ir a la página' }).fill('5')
     await window.getByRole('spinbutton', { name: 'Ir a la página' }).press('Enter')
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
@@ -57,9 +61,11 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     await expect(window.locator('[data-current-page="6"]')).toBeVisible()
     await window.keyboard.press('ArrowLeft')
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
+
     await window.getByRole('button', { name: 'Aumentar zoom' }).click()
     await window.getByRole('button', { name: 'Ajustar al ancho' }).click()
     await window.screenshot({ path: 'tests/e2e/screenshots/pdf-reader.png' })
+
     expect(errors).toEqual([])
     await app.close()
     app = await launch(data)

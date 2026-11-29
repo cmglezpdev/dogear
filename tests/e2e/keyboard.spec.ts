@@ -19,6 +19,7 @@ test('reader controls support keyboard tabs, selects, tool choices and popover d
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
 
     await expect(phrase).toBeVisible()
+
     await page.getByRole('button', { name: 'Mostrar panel' }).click()
     const notes = page.getByRole('tab', { name: /^Notas/ })
 
@@ -32,6 +33,7 @@ test('reader controls support keyboard tabs, selects, tool choices and popover d
 
     await page.keyboard.press('ArrowLeft')
     await expect(notes).toHaveAttribute('aria-selected', 'true')
+
     const filter = page.getByRole('combobox', { name: 'Filtrar por color' })
 
     await filter.focus()
@@ -46,6 +48,7 @@ test('reader controls support keyboard tabs, selects, tool choices and popover d
 
     await page.keyboard.press('Enter')
     await expect(filter).toContainText('Azul: Para revisar')
+
     const note = page.getByRole('radio', { name: 'Nota adhesiva', exact: true })
     const pen = page.getByRole('radio', { name: 'Lápiz', exact: true })
     const eraser = page.getByRole('radio', { name: 'Borrador', exact: true })
@@ -62,6 +65,7 @@ test('reader controls support keyboard tabs, selects, tool choices and popover d
     await eraser.press('Space')
     await expect(eraser).toHaveAttribute('aria-checked', 'false')
     await expect(page.locator('.pdf-scroll')).toHaveAttribute('data-current-page', '1')
+
     await selectWithMouse(page, phrase)
     const popover = page.getByRole('dialog', { name: 'Editar nota' })
 
@@ -69,6 +73,7 @@ test('reader controls support keyboard tabs, selects, tool choices and popover d
     await popover.getByRole('button', { name: 'Comentar', exact: true }).focus()
     await page.keyboard.press('Escape')
     await expect(popover).toHaveCount(0)
+
     expect(errors).toEqual([])
   } finally {
     await app.close()

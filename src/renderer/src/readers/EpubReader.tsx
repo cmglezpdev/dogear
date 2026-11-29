@@ -58,6 +58,7 @@ function anchorRect(range: Range): DOMRect {
   const direct = range.getClientRects()[0]
 
   if (direct) return direct
+
   const { startContainer, startOffset } = range
 
   const node =
@@ -78,18 +79,22 @@ interface Props {
 }
 
 export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
+  // Annotations and selection
   const marks = useAnnotations(book.id)
   const [flash, setFlash] = useState('')
   const flashRef = useRef(flash)
 
   flashRef.current = flash
+
   const [chapters, setChapters] = useState<Record<string, string>>({})
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => () => clearTimeout(flashTimer.current), [])
+
   const marksRef = useRef(marks)
 
   marksRef.current = marks
+
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
 
   const closeSelection = (): void => {
@@ -98,35 +103,43 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       content.doc.getSelection()?.removeAllRanges()
   }
 
+  // Reader state
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<View | null>(null)
   const callback = useRef(onProgress)
 
   callback.current = onProgress
+
   const [toc, setToc] = useState<TocItem[]>([])
   const [label, setLabel] = useState('')
   const [progress, setProgress] = useState(book.progress)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [navigating, setNavigating] = useState(false)
+
   const navigationBusy = useRef(false)
   const [cfi, setCfi] = useState('')
+
   // Foliate's location index stands in for a page, so an EPUB page is approximate. Stored 1-based.
   const [locationPage, setLocationPage] = useState<number | null>(null)
 
   useDwell(locationPage, (page) => onVisit?.({ book_id: book.id, page }))
 
+  // Foliate view lifecycle
   useEffect(() => {
     const host = container.current
 
     if (!host) return
+
     const element = new View()
 
     view.current = element
     host.append(element)
+
     let cancelled = false
     const theme = window.matchMedia('(prefers-color-scheme: dark)')
 
+    // Theme
     const applyStyles = (): void =>
       element.renderer?.setStyles(`
       :root { color-scheme: ${theme.matches ? 'dark' : 'light'}; }
@@ -135,8 +148,10 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       h1,h2,h3 { line-height: 1.35; font-weight: 400; } a { color: inherit; }
     `)
 
+    // Keyboard navigation
     const navigate = (direction: 'next' | 'prev'): void => {
       if (navigationBusy.current) return
+
       navigationBusy.current = true
       setNavigating(true)
 
@@ -167,11 +182,14 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       }
     }
 
+    // Text selection
     const onLoad = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
+
       const result = LoadSchema.safeParse(event.detail)
 
       if (!result.success) return
+
       const { doc, index } = result.data
 
       doc.addEventListener('keydown', onKey)
@@ -186,6 +204,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           !selected.toString().trim()
         )
           return
+
         const cfi = element.getCFI(index, selected.getRangeAt(0))
         const frame = doc.defaultView?.frameElement?.getBoundingClientRect()
 
@@ -203,11 +222,14 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       })
     }
 
+    // Draw annotations
     const drawAnnotation = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
+
       const result = DrawSchema.safeParse(event.detail)
 
       if (!result.success) return
+
       const { annotation, draw, range } = result.data
 
       if (annotation.note) {
@@ -230,6 +252,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
             )
 
             marker.setAttribute('stroke-width', flashRef.current === annotation.id ? '4' : '1')
+
             marker.style.pointerEvents = 'all'
             marker.style.cursor = 'pointer'
             marker.setAttribute('role', 'button')
@@ -280,11 +303,14 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
         )
     }
 
+    // Open an annotation
     const showAnnotation = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
+
       const result = z.object({ value: z.string() }).safeParse(event.detail)
 
       if (!result.success) return
+
       const item = marksRef.current.annotations.find(
         (item) => item.locator.kind === 'epub' && item.locator.cfi === result.data.value,
       )
@@ -302,10 +328,12 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
         })
     }
 
+    // Restore annotations
     const restoreAnnotations = (): void => {
       // create-overlay fires before Foliate installs the overlayer on its section.
       queueMicrotask(() => {
         if (cancelled) return
+
         for (const item of marksRef.current.annotations)
           if (item.locator.kind === 'epub')
             void element
@@ -319,11 +347,14 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       })
     }
 
+    // Persist progress
     const relocate = (event: Event): void => {
       if (cancelled || !(event instanceof CustomEvent)) return
+
       const result = RelocationSchema.safeParse(event.detail)
 
       if (!result.success) return
+
       const location = result.data
       const fraction = Math.min(1, Math.max(0, location.fraction))
 
@@ -339,23 +370,29 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       })
     }
 
+    // Event wiring
     element.addEventListener('draw-annotation', drawAnnotation)
     element.addEventListener('show-annotation', showAnnotation)
     element.addEventListener('create-overlay', restoreAnnotations)
     element.addEventListener('load', onLoad)
     element.addEventListener('relocate', relocate)
     element.addEventListener('external-link', (event) => event.preventDefault())
+
     host.addEventListener('keydown', onKey)
     theme.addEventListener('change', applyStyles)
 
+    // Open the book
     void element
       .open(bookUrl(book.id))
       .then(async () => {
         if (cancelled) return
+
         setToc(element.book.toc ?? [])
+
         element.renderer.setAttribute('max-column-count', '1')
         element.renderer.setAttribute('max-inline-size', '760px')
         element.renderer.setAttribute('gap', '7%')
+
         applyStyles()
 
         await element.init({
@@ -372,8 +409,10 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
         if (!cancelled) setError(String(error))
       })
 
+    // Cleanup
     return () => {
       cancelled = true
+
       host.removeEventListener('keydown', onKey)
       theme.removeEventListener('change', applyStyles)
       element.removeEventListener('draw-annotation', drawAnnotation)
@@ -381,6 +420,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       element.removeEventListener('create-overlay', restoreAnnotations)
       element.removeEventListener('load', onLoad)
       element.removeEventListener('relocate', relocate)
+
       element.close()
       element.book?.destroy?.()
       element.remove()
@@ -388,12 +428,14 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
     }
   }, [book.id, book.locator])
 
+  // Sync annotations into the view
   const rendered = useRef<string[]>([])
 
   useEffect(() => {
     const element = view.current
 
     if (!element || !ready) return
+
     const previous = rendered.current
 
     const current = marks.annotations.flatMap((item) =>
@@ -420,10 +462,12 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
     })().catch((error) => setError(String(error)))
   }, [marks.annotations, ready, flash])
 
+  // Navigation
   const navigate = (target: string | 'next' | 'prev'): void => {
     const element = view.current
 
     if (!element || !ready || navigationBusy.current) return
+
     navigationBusy.current = true
     setNavigating(true)
 
@@ -437,6 +481,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
 
   return (
     <>
+      {/* Annotation popover */}
       {selection && (
         <AnnotationPopover
           key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)}
@@ -445,12 +490,16 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           onClose={closeSelection}
         />
       )}
+
+      {/* Reader */}
       <div className="epub-reader">
         {marks.error && (
           <Alert variant="destructive" className="m-4 w-auto">
             <AlertDescription>{marks.error}</AlertDescription>
           </Alert>
         )}
+
+        {/* Toolbar */}
         <div className="reader-toolbar">
           <span>{label || 'Lectura'}</span>
           <Button
@@ -478,6 +527,8 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           </Button>
           <span aria-label="Progreso de lectura">{Math.round(progress * 100)}% leído</span>
         </div>
+
+        {/* Load state */}
         {error && (
           <Alert variant="destructive" className="m-4 w-auto">
             <AlertDescription>No se pudo abrir el EPUB. {error}</AlertDescription>
@@ -489,6 +540,8 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
             Abriendo el libro…
           </p>
         )}
+
+        {/* Book content */}
         <div
           className="epub-content"
           ref={container}
@@ -496,6 +549,8 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           aria-label="Lectura del EPUB"
           data-cfi={cfi}
         />
+
+        {/* Page navigation */}
         <div className="epub-navigation">
           <Button variant="ghost" disabled={!ready || navigating} onClick={() => navigate('prev')}>
             <ChevronLeft size={17} /> Anterior
@@ -506,12 +561,15 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           </Button>
         </div>
       </div>
+
+      {/* Side panel */}
       {panel && (
         <NotesPanel
           store={marks}
           chapter={(item) => chapters[item.id] || ''}
           onJump={(item) => {
             if (item.locator.kind !== 'epub' || !view.current) return
+
             const element = view.current
             const value = item.locator.cfi
 

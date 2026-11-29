@@ -77,14 +77,17 @@ export function NotesPanel({
             Contenido
           </TabsTrigger>
         </TabsList>
+
         <ScrollArea className="min-h-0 flex-1">
           <TabsContent value="contents">
             {children ?? <p>Usa el número de página para moverte por este PDF.</p>}
           </TabsContent>
+
           <TabsContent value="notes">
             <Label htmlFor="note-filter" className="text-[11px] text-muted-foreground">
               Color
             </Label>
+
             <Select
               value={filter || 'all'}
               onValueChange={(value) => setFilter(colors.find((color) => color === value) ?? '')}
@@ -105,6 +108,7 @@ export function NotesPanel({
                 ))}
               </SelectContent>
             </Select>
+
             <Collapsible open={settings} onOpenChange={setSettings}>
               <CollapsibleTrigger asChild>
                 <Button
@@ -124,6 +128,7 @@ export function NotesPanel({
                 />
               </CollapsibleContent>
             </Collapsible>
+
             {!items.length && (
               <p>
                 {filter
@@ -131,6 +136,7 @@ export function NotesPanel({
                   : 'Selecciona un pasaje para subrayarlo y comentar.'}
               </p>
             )}
+
             <div className="grid gap-[18px] pt-2">
               {items.map((item) => (
                 <NoteItem
@@ -233,6 +239,7 @@ function NoteItem({
           <span>{item.mark.type === 'ink' ? '〰 Trazo a mano' : '▣ Nota adhesiva'}</span>
         )}
       </Button>
+
       <Label htmlFor={`note-color-${item.id}`} className="text-[11px] text-muted-foreground">
         Color
       </Label>
@@ -259,6 +266,7 @@ function NoteItem({
           ))}
         </SelectContent>
       </Select>
+
       <form
         onSubmit={(event) => {
           event.preventDefault()

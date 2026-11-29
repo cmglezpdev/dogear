@@ -34,8 +34,10 @@ export function useAnnotations(bookId: BookId) {
   const [labels, setLabels] = useState(defaultColorLabels)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
+
   const alive = useRef(true)
 
+  // Load annotations
   useEffect(() => {
     alive.current = true
 
@@ -56,6 +58,7 @@ export function useAnnotations(bookId: BookId) {
     }
   }, [bookId])
 
+  // Mutations
   const create = useCallback(async (draft: AnnotationDraft) => {
     try {
       const item = await window.dogear.createAnnotation(draft)
@@ -186,6 +189,7 @@ export function AnnotationPopover({
       <PopoverAnchor asChild>
         <span className="fixed size-0" style={{ left: selection.x, top: selection.y }} />
       </PopoverAnchor>
+
       <PopoverContent
         aria-label="Editar nota"
         className="w-80 rounded-[10px] p-3 text-xs"
@@ -205,6 +209,7 @@ export function AnnotationPopover({
             if (!editing && !busy) void save(chosen)
           }}
         />
+
         {editing ? (
           <>
             <Label htmlFor="annotation-comment" className="mt-3 text-xs text-muted-foreground">

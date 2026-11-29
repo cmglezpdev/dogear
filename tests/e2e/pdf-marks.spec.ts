@@ -30,6 +30,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
 
     await expect(phrase).toBeVisible()
+
     await selectWithMouse(page, phrase)
     await expect(page.getByRole('dialog', { name: 'Editar nota' })).toBeVisible()
     await page.getByRole('radio', { name: 'Amarillo: Idea clave', exact: true }).click()
@@ -51,6 +52,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
       expect(text).not.toBeNull()
       expect(highlight).not.toBeNull()
       if (!text || !highlight) return
+
       expect(Math.abs(text.x - highlight.x)).toBeLessThan(3)
       expect(Math.abs(text.y - highlight.y)).toBeLessThan(3)
       expect(Math.abs(text.width - highlight.width)).toBeLessThan(4)
@@ -63,6 +65,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await page.getByRole('button', { name: 'Aumentar zoom' }).click()
     await expect(page.locator('canvas[data-rendered=true]').first()).toBeVisible()
     await verifyCoverage()
+
     await page.getByRole('button', { name: 'Mostrar panel' }).click()
     const note = page.locator('.note-item').first()
 
@@ -79,16 +82,19 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await note.getByRole('button', { name: /^Ir a/ }).click()
     await expect(page.locator('[data-current-page="1"]')).toBeVisible()
     await expect(page.locator('.pdf-highlight.mark-flash')).toBeVisible()
+
     await page.getByRole('combobox', { name: 'Filtrar por color' }).click()
     await page.getByRole('option', { name: 'Azul: Para revisar', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(0)
     await page.getByRole('combobox', { name: 'Filtrar por color' }).click()
     await page.getByRole('option', { name: 'Todos los colores', exact: true }).click()
+
     await note.getByRole('combobox', { name: 'Color de la nota' }).click()
     await page.getByRole('option', { name: 'Verde: Ejemplo o dato', exact: true }).click()
     await expect(page.locator('.pdf-highlight')).toHaveCSS('background-color', 'rgb(128, 188, 121)')
     await note.getByRole('textbox', { name: 'Comentario de la nota' }).fill('Comentario revisado')
     await note.getByRole('button', { name: 'Guardar comentario' }).click()
+
     await page.getByRole('button', { name: 'Significado de los colores' }).click()
     await page.getByRole('textbox', { name: 'Significado de verde' }).fill('Datos útiles')
     await page.getByRole('button', { name: 'Guardar colores' }).click()
@@ -98,10 +104,12 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     )
 
     await page.getByRole('button', { name: 'Ajustar al ancho' }).click()
+
     await page.getByRole('radio', { name: 'Nota adhesiva', exact: true }).click()
     const paper = await page.locator('[data-page="1"]').boundingBox()
 
     if (!paper) throw new Error('Página no visible')
+
     await page.mouse.click(paper.x + paper.width * 0.78, paper.y + paper.height * 0.36)
     await page.getByRole('textbox', { name: 'Comentario', exact: true }).fill('Volver a esta idea')
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
@@ -113,12 +121,15 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     )
 
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+
     await page.getByRole('radio', { name: 'Lápiz', exact: true }).click()
     await page.getByRole('combobox', { name: 'Color de tinta' }).click()
     await page.getByRole('option', { name: 'Azul: Para revisar' }).click()
+
     const inkPage = await page.locator('[data-page="1"]').boundingBox()
 
     if (!inkPage) throw new Error('Página no visible')
+
     const point = (x: number, y: number) => ({
       x: inkPage.x + inkPage.width * x,
       y: inkPage.y + inkPage.height * y,
@@ -132,6 +143,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
     await draw(page, point(0.25, 0.5), point(0.55, 0.55))
     await expect(page.locator('.ink-stroke')).toHaveCount(2)
+
     await page.getByRole('radio', { name: 'Borrador', exact: true }).click()
     const eraserPage = await page.locator('[data-page="1"]').boundingBox()
 
@@ -144,13 +156,16 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     )
 
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
+
     await page.getByRole('radio', { name: 'Borrador', exact: true }).click()
     await selectWithMouse(page, phrase)
     await expect(page.getByRole('dialog', { name: 'Editar nota' })).toBeVisible()
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(3)
+
     await page.screenshot({ path: 'tests/e2e/screenshots/pdf-marks.png' })
     expect(errors).toEqual([])
+
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
@@ -193,6 +208,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
       .click()
 
     await expect(page.locator('.pdf-highlight')).toHaveCount(0)
+
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
@@ -200,6 +216,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await expect(page.locator('.pdf-highlight')).toHaveCount(0)
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
     await expect(page.locator('.pdf-note-marker')).toHaveCount(1)
+
     await page.getByRole('button', { name: 'Mostrar panel' }).click()
     await expect(page.locator('.note-item')).toHaveCount(2)
   } finally {

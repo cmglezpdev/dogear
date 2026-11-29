@@ -40,6 +40,7 @@ test.each(['walk.pdf', 'garden.epub'])(
 
     expect(await readFile(library.path(book.id))).toEqual(await readFile(source))
     expect(await library.importFile(source)).toEqual(book)
+
     await rm(source)
     expect((await readFile(library.path(book.id))).byteLength).toBeGreaterThan(0)
     expect(db.list()).toHaveLength(1)
@@ -55,6 +56,7 @@ test('PDF and EPUB progress round-trip through a database restart', async () => 
 
   db.save({ id: pdf.id, locator: { kind: 'pdf', page: 5 }, progress: 0.5, totalPages: 8 })
   db.save({ id: epub.id, locator: { kind: 'epub', cfi: 'epubcfi(/6/4!/4/2)' }, progress: 0.4 })
+
   db.close()
   db = new LibraryDatabase(join(directory, 'dogear.db'))
 

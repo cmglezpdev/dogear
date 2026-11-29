@@ -16,6 +16,7 @@ async function selectHeading(page: Page): Promise<void> {
     .poll(async () => {
       for (const frame of page.frames()) {
         if (!frame.url().startsWith('blob:')) continue
+
         const heading = frame.getByRole('heading', { name: 'El umbral', exact: true })
 
         if (!(await heading.isVisible().catch(() => false))) continue
@@ -46,6 +47,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
     await expectEpubHeading(page, 'El umbral')
     await expect(page.getByRole('radio', { name: 'Lápiz', exact: true })).toHaveCount(0)
+
     await selectHeading(page)
     await page.getByRole('button', { name: 'Comentar', exact: true }).click()
     await page.getByRole('textbox', { name: 'Comentario' }).fill('La entrada al jardín')
@@ -98,9 +100,11 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       .click()
 
     await expectEpubHeading(page, 'El jardín')
+
     await page.getByRole('tab', { name: /^Notas/ }).click()
     await page.locator('.note-item').getByRole('button', { name: /^Ir a/ }).click()
     await expectEpubHeading(page, 'El umbral')
+
     await page.getByRole('button', { name: 'Nota adhesiva', exact: true }).click()
     await page.getByRole('textbox', { name: 'Comentario', exact: true }).fill('Una nota al margen')
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
@@ -118,6 +122,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
             const box = await heading.boundingBox()
 
             if (!box) continue
+
             const offset = await heading.evaluate((element) => {
               const range = document.createRange()
 
@@ -155,9 +160,11 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
 
     await page.screenshot({ path: 'tests/e2e/screenshots/epub-marks.png' })
     expect(errors).toEqual([])
+
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
+
     await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
     await expectEpubHeading(page, 'El umbral')
 
@@ -196,6 +203,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       .click()
 
     await expect(page.locator('.note-item')).toHaveCount(1)
+
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()

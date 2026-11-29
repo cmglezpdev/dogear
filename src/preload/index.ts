@@ -5,12 +5,14 @@ const api: DogearAPI = {
   recordPageVisit: (input) => ipcRenderer.invoke('reading:visit', input),
   saveReadingSession: (input) => ipcRenderer.invoke('reading:session', input),
   getStats: () => ipcRenderer.invoke('reading:stats'),
+
   listAnnotations: (id) => ipcRenderer.invoke('annotations:list', id),
   createAnnotation: (input) => ipcRenderer.invoke('annotations:create', input),
   updateAnnotation: (input) => ipcRenderer.invoke('annotations:update', input),
   deleteAnnotation: (input) => ipcRenderer.invoke('annotations:delete', input),
   getColorLabels: () => ipcRenderer.invoke('colors:get'),
   saveColorLabels: (labels) => ipcRenderer.invoke('colors:save', labels),
+
   listBooks: () => ipcRenderer.invoke('books:list'),
   importBooks: () => ipcRenderer.invoke('books:import'),
   importDrop: (files) =>

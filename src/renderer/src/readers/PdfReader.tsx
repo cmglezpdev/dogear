@@ -59,6 +59,8 @@ interface Props {
 
 export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
+
+  // Tool, ink and selection state
   const [tool, setTool] = useState<InkTool>('read')
   const [inkColor, setInkColor] = useState<AnnotationColor>('blue')
   const [undo, setUndo] = useState<string[]>([])
@@ -66,6 +68,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => () => clearTimeout(flashTimer.current), [])
+
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
 
   const closeSelection = (): void => {
@@ -75,14 +78,17 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
   const selectText = (event: React.MouseEvent<HTMLDivElement>): void => {
     if (tool !== 'read') return
+
     const selected = window.getSelection()
 
     if (!selected || selected.isCollapsed || !selected.rangeCount) return
+
     const range = selected.getRangeAt(0)
     const start = range.startContainer.parentElement?.closest<HTMLElement>('[data-page]')
     const end = range.endContainer.parentElement?.closest<HTMLElement>('[data-page]')
 
     if (!start || start !== end) return
+
     const bounds = start.getBoundingClientRect()
 
     const rects = Array.from(range.getClientRects())
@@ -115,6 +121,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
     })
   }
 
+  // Document, layout and scroll state
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [base, setBase] = useState({ width: 612, height: 792 })
   const [sizes, setSizes] = useState<Record<number, { width: number; height: number }>>({})
@@ -122,15 +129,18 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
   const viewport = useRef<HTMLDivElement>(null)
   const [bounds, setBounds] = useState({ width: 900, height: 700 })
   const [scrollTop, setScrollTop] = useState(0)
+
   const initialPage = book.locator?.kind === 'pdf' ? book.locator.page : 1
   const [page, setPage] = useState(initialPage)
   const pageRef = useRef(initialPage)
   const [pageInput, setPageInput] = useState(String(initialPage))
   const [zoom, setZoom] = useState<number | 'fit'>('fit')
+
   const progressCallback = useRef(onProgress)
 
   progressCallback.current = onProgress
 
+  // Load the document
   useEffect(() => {
     const task = getDocument({
       url: bookUrl(book.id),
@@ -162,10 +172,12 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
     }
   }, [book.id])
 
+  // Track viewport size
   useLayoutEffect(() => {
     const element = viewport.current
 
     if (!element) return
+
     const observer = new ResizeObserver(([entry]) =>
       setBounds({ width: entry.contentRect.width, height: entry.contentRect.height }),
     )
@@ -175,6 +187,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
     return () => observer.disconnect()
   }, [])
 
+  // Layout and navigation
   const scale =
     zoom === 'fit' ? Math.max(0.2, Math.min(1100, bounds.width - 64) / base.width) : zoom
 
@@ -213,6 +226,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
   useLayoutEffect(() => {
     if (previousLayout.current?.pdf === pdf && previousLayout.current.scale === scale) return
+
     previousLayout.current = { pdf, scale }
     goToPage(pageRef.current)
   }, [pdf, scale, goToPage])
@@ -225,8 +239,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
     )
   }, [])
 
+  // Progress and reading visits
   useEffect(() => {
     if (!pdf) return
+
     const current =
       layout.find((item) => item.top + item.height > scrollTop + GAP + 1)?.page ?? pdf.numPages
 
@@ -244,10 +260,12 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
   useDwell(pdf ? page : null, (number) => onVisit?.({ book_id: book.id, page: number }))
 
+  // Focus the viewport once the document is ready
   useEffect(() => {
     if (pdf) viewport.current?.focus({ preventScroll: true })
   }, [pdf])
 
+  // Visible pages and handlers
   const visible = layout.filter(
     (item) =>
       item.top + item.height >= scrollTop - bounds.height &&
@@ -263,6 +281,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
   const jumpToAnnotation = (item: Annotation): void => {
     if (item.locator.kind !== 'pdf') return
+
     setSelection(null)
     const target = layout[item.locator.page - 1]
 
@@ -329,7 +348,9 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             if (event.key === '-') changeZoom(-1)
           }}
         >
+          {/* Toolbar */}
           <div className="reader-toolbar">
+            {/* Page navigation */}
             <div className="flex shrink-0 items-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -345,6 +366,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 </TooltipTrigger>
                 <TooltipContent>Página anterior</TooltipContent>
               </Tooltip>
+
               <form
                 className="flex items-center gap-[5px]"
                 onSubmit={(event) => {
@@ -368,6 +390,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 </Label>
                 <span> / {pdf?.numPages ?? '…'}</span>
               </form>
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -383,7 +406,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 <TooltipContent>Página siguiente</TooltipContent>
               </Tooltip>
             </div>
+
             <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+
+            {/* Annotation tools */}
             <div className="mark-tools flex shrink-0 items-center gap-1">
               <ToggleGroup
                 type="single"
@@ -422,6 +448,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                   <TooltipContent>Borrar trazos completos</TooltipContent>
                 </Tooltip>
               </ToggleGroup>
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -448,6 +475,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 <TooltipContent>Deshacer último trazo</TooltipContent>
               </Tooltip>
             </div>
+
             {tool === 'pen' && (
               <Select
                 value={inkColor}
@@ -473,7 +501,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 </SelectContent>
               </Select>
             )}
+
             <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+
+            {/* Zoom */}
             <div className="flex shrink-0 items-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -488,6 +519,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 </TooltipTrigger>
                 <TooltipContent>Reducir zoom</TooltipContent>
               </Tooltip>
+
               <span className="w-11 text-center text-[11px]">{Math.round(scale * 100)}%</span>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -517,11 +549,14 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
               </Tooltip>
             </div>
           </div>
+
+          {/* Messages and annotation popover */}
           {marks.error && (
             <Alert variant="destructive" className="m-4 w-auto">
               <AlertDescription>{marks.error}</AlertDescription>
             </Alert>
           )}
+
           {selection && (
             <AnnotationPopover
               key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)}
@@ -530,11 +565,14 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
               onClose={closeSelection}
             />
           )}
+
           {error && (
             <Alert variant="destructive" className="m-4 w-auto">
               <AlertDescription>No se pudo abrir el PDF. {error}</AlertDescription>
             </Alert>
           )}
+
+          {/* Scrolling page list */}
           <div
             className="pdf-scroll"
             ref={viewport}
@@ -549,6 +587,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 Abriendo el libro…
               </p>
             )}
+
             <div
               className="pdf-pages"
               onMouseUp={selectText}
@@ -565,6 +604,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                     style={{ top: item.top, width: item.width, height: item.height }}
                     onClick={(event) => {
                       if (tool !== 'read' || window.getSelection()?.toString().trim()) return
+
                       const box = event.currentTarget.getBoundingClientRect()
                       const x = (event.clientX - box.left) / box.width
                       const y = (event.clientY - box.top) / box.height
@@ -589,6 +629,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                       else setSelection(null)
                     }}
                   >
+                    {/* Highlights */}
                     <div className="pdf-highlights" aria-hidden="true">
                       {marks.annotations
                         .filter(
@@ -614,6 +655,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                             )),
                         )}
                     </div>
+
+                    {/* Sticky notes */}
                     {marks.annotations
                       .filter(
                         (annotation) =>
@@ -650,6 +693,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                           <TooltipContent>{annotation.body || 'Nota adhesiva'}</TooltipContent>
                         </Tooltip>
                       ))}
+
                     {tool === 'note' && (
                       <div
                         className="pdf-note-target"
@@ -680,6 +724,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                         }}
                       />
                     )}
+
+                    {/* Ink */}
                     <PdfInk
                       width={item.width}
                       height={item.height}
@@ -714,6 +760,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                           })
                       }}
                     />
+
+                    {/* Page canvas and text layer */}
                     <PdfPage
                       pdf={pdf}
                       number={item.page}
@@ -727,6 +775,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Notes panel */}
       {panel && <NotesPanel store={marks} onJump={jumpToAnnotation} />}
     </>
   )
@@ -748,10 +798,12 @@ function PdfPage({
   const canvas = useRef<HTMLCanvasElement>(null)
   const text = useRef<HTMLDivElement>(null)
 
+  // Render canvas and text layer
   useEffect(() => {
     let cancelled = false
     let render: RenderTask | undefined
     let layer: TextLayer | undefined
+
     const element = canvas.current
     const container = text.current
 
@@ -761,9 +813,11 @@ function PdfPage({
       .getPage(number)
       .then(async (page) => {
         if (cancelled) return
+
         const original = page.getViewport({ scale: 1 })
 
         onSize(number, original.width, original.height)
+
         const view = page.getViewport({ scale })
         const ratio = Math.min(window.devicePixelRatio || 1, 2)
 
@@ -771,6 +825,7 @@ function PdfPage({
         element.height = Math.floor(view.height * ratio)
         element.style.width = `${view.width}px`
         element.style.height = `${view.height}px`
+
         container.replaceChildren()
         container.style.setProperty('--total-scale-factor', String(scale))
 

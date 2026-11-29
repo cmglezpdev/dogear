@@ -31,6 +31,7 @@ export class ReadingLog {
       .get(input.book_id)
 
     if (!book) throw new Error('No se encontró el libro.')
+
     if (
       book.format === 'pdf' &&
       typeof book.total_pages === 'number' &&
@@ -59,8 +60,10 @@ export class ReadingLog {
         existing.target_seconds !== target)
     )
       throw new Error('La sesión no coincide con la guardada.')
+
     if (!this.db.prepare('SELECT 1 FROM books WHERE id = ?').get(input.book_id))
       throw new Error('No se encontró el libro.')
+
     const now = this.clock.now()
     const startedAt = new Date(now.getTime() - input.seconds * 1000)
 
@@ -80,6 +83,8 @@ export class ReadingLog {
         target,
       )
   }
+
+  // Statistics
 
   stats(): Stats {
     const today = this.today()

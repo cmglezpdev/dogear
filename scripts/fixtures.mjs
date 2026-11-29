@@ -5,6 +5,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 const directory = new URL('../tests/fixtures/', import.meta.url)
 
 await mkdir(directory, { recursive: true })
+
+// PDF fixture
 const pdf = await PDFDocument.create()
 
 pdf.setTitle('Un paseo entre páginas')
@@ -16,6 +18,7 @@ for (let i = 1; i <= 8; i++) {
 
   page.drawText(`Un paseo entre paginas`, { x: 48, y: 560, size: 23, font })
   page.drawText(`Pagina ${i}: El jardin de las palabras`, { x: 48, y: 510, size: 15, font })
+
   for (let line = 0; line < 13; line++)
     page.drawText('Leer es detenerse y mirar el mundo con otros ojos.', {
       x: 48,
@@ -23,10 +26,13 @@ for (let i = 1; i <= 8; i++) {
       size: 12,
       font,
     })
+
   page.drawText(String(i), { x: 235, y: 35, size: 12, font })
 }
 
 await writeFile(new URL('walk.pdf', directory), await pdf.save())
+
+// EPUB fixture
 const chapters = ['El umbral', 'El jardín', 'La vuelta']
 
 const files = {
@@ -48,5 +54,6 @@ for (const [i, name] of chapters.entries())
   files[`EPUB/chapter${i}.xhtml`] = strToU8(
     `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${name}</title><link rel="stylesheet" type="text/css" href="book.css"/></head><body><h1>${name}</h1>${Array.from({ length: 12 }, (_, j) => `<p>Capítulo ${i + 1}, párrafo ${j + 1}. En el jardín de las palabras cada libro abre una puerta. La tarde invita a leer con calma y a escuchar el sonido de las hojas. Este texto es una creación original para probar Dogear.</p>`).join('')}</body></html>`,
   )
+
 await writeFile(new URL('garden.epub', directory), zipSync(files, { level: 0 }))
 console.log('Generated original PDF and EPUB fixtures, CC0.')

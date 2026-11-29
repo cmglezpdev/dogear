@@ -17,6 +17,7 @@ export function useDwell(
 
   useEffect(() => {
     if (page === null) return
+
     let timer: ReturnType<typeof setTimeout> | undefined
 
     const wait = (): void => {

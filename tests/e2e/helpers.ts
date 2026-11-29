@@ -12,6 +12,7 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   const env: Record<string, string> = { DOGEAR_USER_DATA: data }
 
   if (now) env.DOGEAR_NOW = now
+
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
 
@@ -65,6 +66,7 @@ export async function selectWithMouse(
   const box = await target.boundingBox()
 
   if (!box) throw new Error('El texto no está visible.')
+
   await page.mouse.move(box.x + 1, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 16 })
@@ -78,6 +80,7 @@ export async function clickText(
   const box = await target.boundingBox()
 
   if (!box) throw new Error('El texto no está visible.')
+
   const glyph = await target.evaluate((element) => {
     const range = document.createRange()
 

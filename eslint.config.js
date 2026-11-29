@@ -125,6 +125,8 @@ const blankLines = [
   { blankLine: 'always', prev: '*', next: 'export' },
   { blankLine: 'always', prev: 'export', next: '*' },
   { blankLine: 'any', prev: 'singleline-export', next: 'singleline-export' },
+  { blankLine: 'always', prev: 'if', next: '*' },
+  { blankLine: 'any', prev: 'if', next: 'if' },
   { blankLine: 'always', prev: '*', next: 'return' },
 ]
 

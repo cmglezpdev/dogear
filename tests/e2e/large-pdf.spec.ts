@@ -20,6 +20,7 @@ test('a 500-page PDF keeps a bounded number of canvases while jumping and scroll
   }
 
   await writeFile(source, await pdf.save())
+
   const app = await launch(data)
 
   try {
@@ -30,6 +31,7 @@ test('a 500-page PDF keeps a bounded number of canvases while jumping and scroll
     await window.getByRole('button', { name: /Quinientas páginas/ }).click()
     await expect(window.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
     expect(await window.locator('.pdf-page canvas').count()).toBeLessThan(10)
+
     await window.getByRole('spinbutton', { name: 'Ir a la página' }).fill('450')
     await window.getByRole('spinbutton', { name: 'Ir a la página' }).press('Enter')
 

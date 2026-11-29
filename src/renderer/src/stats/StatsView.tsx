@@ -69,6 +69,7 @@ export function StatsView() {
         </p>
       </main>
     )
+
   const hasEpub = stats.books.some((book) => book.format === 'epub')
 
   return (
@@ -79,6 +80,7 @@ export function StatsView() {
           <h1>Estadísticas</h1>
         </div>
       </div>
+
       <div className="stat-cards">
         <StatCard label="Racha actual">{plural(stats.streak.current, 'día', 'días')}</StatCard>
         <StatCard label="Mejor racha">{plural(stats.streak.longest, 'día', 'días')}</StatCard>
@@ -86,7 +88,9 @@ export function StatsView() {
         <StatCard label="Últimos 7 días">{amount(stats.totals.week)}</StatCard>
         <StatCard label="Total">{amount(stats.totals.all)}</StatCard>
       </div>
+
       <Heatmap today={stats.today} activity={stats.heatmap} />
+
       <section className="stats-section" aria-label="Libros">
         <h2>Por libro</h2>
         {stats.books.length ? (
@@ -120,6 +124,7 @@ export function StatsView() {
         ) : (
           <p className="stats-note">Aún no hay libros en tu biblioteca.</p>
         )}
+
         <p className="stats-note">
           Una página cuenta cuando te quedas en ella unos 3 segundos.{' '}
           {hasEpub &&

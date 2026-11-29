@@ -89,8 +89,10 @@ test('every mark round-trips, updates and deletes with its book', async () => {
   expect(updated.created_at).toBe(created[0].created_at)
   expect(db.listAnnotations(pdf.id).find((item) => item.id === updated.id)).toEqual(updated)
   expect(db.require(pdf.id).note_count).toBe(4)
+
   db.deleteAnnotation(pdf.id, created[1].id)
   expect(db.require(pdf.id).note_count).toBe(3)
+
   const raw = new DatabaseSync(join(directory, 'dogear.db'))
 
   raw.exec('PRAGMA foreign_keys = ON')
@@ -101,6 +103,7 @@ test('every mark round-trips, updates and deletes with its book', async () => {
   ).toBe(0)
 
   raw.close()
+
   expect(db.listAnnotations(epub.id)).toHaveLength(2)
   expect(() => db.createAnnotation({ ...drafts[5], book_id: pdf.id })).toThrow()
 })
@@ -133,6 +136,7 @@ test('schemas reject EPUB ink or geometry, blank quotes, and unnormalised geomet
     { type: 'highlight' },
   ])
     expect(AnnotationDraftSchema.safeParse({ ...base, mark }).success).toBe(false)
+
   for (const rects of [
     [],
     [{ x: 1.1, y: 0, width: 0.1, height: 0.1 }],
@@ -167,6 +171,7 @@ test('migration 2 preserves an existing milestone 1 book and progress', async ()
   const saved = db.require(book.id)
 
   db.close()
+
   // Reconstruct the exact milestone 1 database state, retaining its books table.
   const old = new DatabaseSync(join(directory, 'dogear.db'))
 
@@ -176,9 +181,11 @@ test('migration 2 preserves an existing milestone 1 book and progress', async ()
 
   old.close()
   db = new LibraryDatabase(join(directory, 'dogear.db'))
+
   expect(db.require(book.id)).toEqual(saved)
   expect(db.listAnnotations(book.id)).toEqual([])
   expect(db.getColorLabels()).toEqual(defaultColorLabels)
+
   db.saveColorLabels({ ...defaultColorLabels, yellow: 'Mi idea' })
   db.close()
   db = new LibraryDatabase(join(directory, 'dogear.db'))

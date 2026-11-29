@@ -6,19 +6,25 @@ import { setTimeout, clearTimeout } from 'node:timers'
 import { createServer } from 'node:net'
 import { chromium, expect } from '@playwright/test'
 
+// Temporary data folder
 const data = await mkdtemp(join(tmpdir(), 'dogear-dev-'))
 const env = { ...process.env, DOGEAR_USER_DATA: data }
 
 delete env.ELECTRON_RUN_AS_NODE
+
+// Find a free debugging port
 const server = createServer()
 
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const address = server.address()
 
 if (!address || typeof address === 'string') throw new Error('No local port available')
+
 const port = address.port
 
 await new Promise((resolve) => server.close(resolve))
+
+// Launch the development app
 const child = spawn('pnpm', ['dev', '--remoteDebuggingPort', String(port)], {
   cwd: new URL('..', import.meta.url),
   env,
@@ -54,6 +60,7 @@ try {
     })
   })
 
+  // Attach and check the renderer
   const browser = await chromium.connectOverCDP(endpoint)
   const context = browser.contexts()[0]
   const page = context.pages()[0] ?? (await context.waitForEvent('page'))
@@ -71,6 +78,7 @@ try {
   console.log('pnpm dev: library visible; no renderer console errors or uncaught exceptions.')
   await browser.close()
 } finally {
+  // Stop the app and remove temporary data
   if (child.pid) {
     try {
       process.kill(-child.pid, 'SIGTERM')

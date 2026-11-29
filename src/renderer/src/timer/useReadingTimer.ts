@@ -29,11 +29,13 @@ export function useReadingTimer(
   now: () => number = Date.now,
 ) {
   const [state, setState] = useState<TimerState>(idle)
+
   const [at, setAt] = useState(now)
   const current = useRef(state)
   const save = useRef(onSave)
 
   save.current = onSave
+
   const persist = useCallback(
     (from: TimerState, when: number): void => {
       const session = toSession(from, when, bookId)
@@ -51,9 +53,12 @@ export function useReadingTimer(
       const next = timerReducer(previous, event)
 
       setAt(when)
+
       if (next === previous) return
+
       current.current = next
       setState(next)
+
       if (previous.status === 'running' && next.status !== 'running') persist(previous, when)
     },
     [now, persist],
@@ -61,8 +66,10 @@ export function useReadingTimer(
 
   const running = state.status === 'running'
 
+  // Tick and heartbeat while running
   useEffect(() => {
     if (!running) return
+
     const tick = setInterval(() => send({ type: 'tick' }), TICK_MS)
     const heartbeat = setInterval(() => persist(current.current, now()), HEARTBEAT_MS)
 
@@ -72,6 +79,7 @@ export function useReadingTimer(
     }
   }, [running, send, persist, now])
 
+  // Save when the reader closes
   useEffect(() => {
     const leave = (): void => {
       if (current.current.status === 'running') persist(current.current, now())

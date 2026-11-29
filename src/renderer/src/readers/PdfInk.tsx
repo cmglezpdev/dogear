@@ -37,9 +37,11 @@ export function PdfInk({
   onErase: (item: Annotation, strokes: Stroke[]) => Promise<void>
 }) {
   const [draft, setDraft] = useState<Point[]>([])
+
   const drawing = useRef<{ pointerId: number; points: Point[] } | null>(null)
   const erasing = useRef<{ pointerId: number; point: Point } | null>(null)
   const pending = useRef(new Set<string>())
+
   const active = tool === 'pen' || tool === 'eraser'
 
   const pointAt = (event: PointerEvent<SVGSVGElement>): Point => {
@@ -64,11 +66,13 @@ export function PdfInk({
 
     for (const item of annotations) {
       if (item.mark.type !== 'ink' || pending.current.has(item.id)) continue
+
       const strokes = item.mark.strokes.filter(
         (stroke) =>
           !samples.some((point) =>
             stroke.points.some((end, index, points) => {
               if (!index) return false
+
               const start = points[index - 1]
 
               return (
@@ -84,6 +88,7 @@ export function PdfInk({
       )
 
       if (strokes.length === item.mark.strokes.length) continue
+
       pending.current.add(item.id)
       void onErase(item, strokes).finally(() => pending.current.delete(item.id))
     }
@@ -101,6 +106,7 @@ export function PdfInk({
       style={{ cursor: tool === 'eraser' ? 'cell' : 'crosshair' }}
       onPointerDown={(event) => {
         if (!active || event.button !== 0) return
+
         event.preventDefault()
         event.stopPropagation()
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -151,6 +157,7 @@ export function PdfInk({
         setDraft([])
       }}
     >
+      {/* Saved strokes */}
       {annotations.map(
         (item) =>
           item.mark.type === 'ink' &&
@@ -168,6 +175,8 @@ export function PdfInk({
             />
           )),
       )}
+
+      {/* Stroke in progress */}
       {draft.length > 0 && (
         <polyline
           points={pointsAttribute(draft)}

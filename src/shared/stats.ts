@@ -1,5 +1,7 @@
 import { DaySchema, type Day, type DayActivity } from './contracts'
 
+// Date maths
+
 export const HEATMAP_WEEKS = 53
 
 const DAY_MS = 86_400_000
@@ -25,6 +27,8 @@ export function heatmapStart(today: Day): Day {
   return addDays(today, -weekdayIndex(today) - (HEATMAP_WEEKS - 1) * 7)
 }
 
+// Streaks
+
 // `days` holds every day with a page visit or a saved session. Days after `today` are ignored.
 // The current streak stays alive while the last counted day is today or yesterday.
 export function computeStreaks(
@@ -49,6 +53,8 @@ export function computeStreaks(
 
   return { current: alive ? run : 0, longest }
 }
+
+// Heatmap
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 

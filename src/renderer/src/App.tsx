@@ -14,6 +14,7 @@ import { formatDuration } from '@shared/format'
 import { ReadingTimer } from './timer/ReadingTimer'
 
 export function App() {
+  // Library and navigation state
   const [books, setBooks] = useState<Book[]>([])
   const [book, setBook] = useState<Book | null>(null)
   const [stats, setStats] = useState(false)
@@ -21,6 +22,7 @@ export function App() {
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
 
+  // Persistence callbacks
   const saveProgress = useCallback((progress: ReadingProgress) => {
     void window.dogear
       .saveProgress(progress)
@@ -39,18 +41,21 @@ export function App() {
       .catch((error) => toast.error(`No se pudo guardar el tiempo de lectura. ${String(error)}`))
   }, [])
 
+  // Library list
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
 
   useEffect(() => {
     void refresh().catch((error) => toast.error(String(error)))
   }, [refresh])
 
+  // Import
   const importBooks = async (files?: File[]): Promise<void> => {
     setBusy(true)
 
     try {
       if (files) await window.dogear.importDrop(files)
       else await window.dogear.importBooks()
+
       await refresh()
     } catch (error) {
       toast.error(`No se pudo importar el libro. ${String(error)}`)
@@ -80,6 +85,7 @@ export function App() {
         void importBooks(Array.from(event.dataTransfer.files))
       }}
     >
+      {/* Top bar */}
       <header className="topbar">
         {book || stats ? (
           <Button
@@ -98,6 +104,7 @@ export function App() {
             <span>dogear</span>
           </div>
         )}
+
         {book ? (
           <span className="reader-title">{book.title}</span>
         ) : stats ? (
@@ -105,6 +112,7 @@ export function App() {
         ) : (
           <span className="local-label">Tu espacio de lectura</span>
         )}
+
         {book ? (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -134,6 +142,8 @@ export function App() {
           </div>
         )}
       </header>
+
+      {/* Main view: reader, statistics or library */}
       {book ? (
         <div className="reader-layout">
           {book.format === 'pdf' ? (
@@ -153,12 +163,14 @@ export function App() {
               onVisit={recordVisit}
             />
           )}
+
           <ReadingTimer key={book.id} bookId={book.id} format={book.format} onSave={saveSession} />
         </div>
       ) : stats ? (
         <StatsView />
       ) : (
         <main className="library">
+          {/* Library */}
           <div className="library-heading">
             <div>
               <p className="eyebrow">UN LIBRO A LA VEZ</p>
@@ -168,6 +180,7 @@ export function App() {
               {books.length} {books.length === 1 ? 'libro' : 'libros'}
             </p>
           </div>
+
           {books.length ? (
             <div className="book-grid">
               {books.map((item) => (
@@ -192,6 +205,7 @@ export function App() {
                     <BookOpen className="size-[42px]" strokeWidth={1} />
                     <strong>{item.title}</strong>
                   </div>
+
                   <div className="book-info">
                     <h2>{item.title}</h2>
                     <p>{item.author ?? 'Autor desconocido'}</p>
@@ -232,6 +246,8 @@ export function App() {
           )}
         </main>
       )}
+
+      {/* Drop overlay */}
       {dragging && <div className="drop-overlay">Suelta tus libros aquí</div>}
     </div>
   )

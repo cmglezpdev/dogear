@@ -17,16 +17,19 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
 
     await importThroughDialog(app, source)
     await expect(window.getByRole('heading', { name: 'El jardín de las palabras' })).toBeVisible()
+
     await rm(source)
     await window.getByRole('button', { name: /El jardín de las palabras/ }).click()
     await expect(window.getByRole('button', { name: 'Siguiente' })).toBeEnabled()
     await expectEpubHeading(window, 'El umbral')
+
     const firstCfi = await window.locator('.epub-content').getAttribute('data-cfi')
 
     await window.getByRole('button', { name: 'Siguiente' }).click()
     await expect(window.locator('.epub-content')).not.toHaveAttribute('data-cfi', firstCfi ?? '')
     await window.getByRole('button', { name: 'Anterior' }).click()
     await expect(window.locator('.epub-content')).toHaveAttribute('data-cfi', firstCfi ?? '')
+
     await window.getByRole('button', { name: 'Mostrar panel' }).click()
     await window.getByRole('tab', { name: 'Contenido' }).click()
 
@@ -37,6 +40,7 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
 
     await expectEpubHeading(window, 'El jardín')
     await window.screenshot({ path: 'tests/e2e/screenshots/epub-reader.png' })
+
     await window.getByRole('button', { name: 'Mostrar panel' }).click()
     await window.getByRole('button', { name: 'Siguiente' }).click()
 
@@ -48,6 +52,7 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
 
     expect(savedCfi).toMatch(/^epubcfi/)
     expect(errors).toEqual([])
+
     await app.close()
     app = await launch(data)
     window = await app.firstWindow()
