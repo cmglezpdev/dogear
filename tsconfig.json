@@ -10,7 +10,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node", "vite/client"],
-    "allowJs": true
+    "allowJs": true,
+    "paths": { "@/*": ["./src/renderer/src/*"] }
   },
   "include": ["src", "tests", "*.ts"]
 }
