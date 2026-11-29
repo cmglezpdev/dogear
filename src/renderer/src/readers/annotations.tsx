@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { defaultColorLabels, type Annotation, type AnnotationColor, type AnnotationDraft, type BookId, type ColorLabels } from '../../../shared/contracts'
+import { defaultColorLabels, type Annotation, type AnnotationColor, type AnnotationDraft, type BookId, type ColorLabels } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'

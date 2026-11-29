@@ -1,4 +1,4 @@
-import type { BookId, ReadingProgress } from '../shared/contracts'
+import type { BookId, ReadingProgress } from '@shared/contracts'
 import type { LibraryDatabase } from './database'
 export class ProgressWriter {
   private pending = new Map<BookId, ReadingProgress>()

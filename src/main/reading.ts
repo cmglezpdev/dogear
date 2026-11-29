@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { BookStatsSchema, DayActivitySchema, DaySchema, type Day, type DayActivity, type PageVisit, type ReadingSession, type Stats, type Totals } from '../shared/contracts'
-import { addDays, computeStreaks, heatmapStart } from '../shared/stats'
+import { BookStatsSchema, DayActivitySchema, DaySchema, type Day, type DayActivity, type PageVisit, type ReadingSession, type Stats, type Totals } from '@shared/contracts'
+import { addDays, computeStreaks, heatmapStart } from '@shared/stats'
 import { localDay, type Clock } from './clock'
 // Raw reading facts and every statistic derived from them. Nothing here is stored as a total.
 export class ReadingLog {

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { launch, importThroughDialog, collectErrors, queryDb } from './helpers'
-import { formatDuration } from '../../src/shared/format'
+import { formatDuration } from '@shared/format'
 const at = (date: number): string => `2026-03-${String(date).padStart(2, '0')}T09:00:00`
 const visitedOn = (data: string, day: string): number => queryDb(data, 'SELECT page FROM page_visits WHERE day = ?', day).length
 const card = (page: Page, name: string) => page.getByRole('group', { name, exact: true })

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { mkdtemp, readFile, rm, copyFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { LibraryDatabase } from '../../src/main/database'
-import { Library } from '../../src/main/library'
-import { serveBook } from '../../src/main/protocol'
+import { LibraryDatabase } from '@main/database'
+import { Library } from '@main/library'
+import { serveBook } from '@main/protocol'
 let directory: string
 let db: LibraryDatabase
 let library: Library

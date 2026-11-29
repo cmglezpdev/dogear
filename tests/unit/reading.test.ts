@@ -4,12 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { clockFromEnv, localDay, type Clock } from '../../src/main/clock'
-import { LibraryDatabase, migrations } from '../../src/main/database'
-import { Library } from '../../src/main/library'
-import { DaySchema, PageVisitSchema, ReadingSessionSchema, type BookId, type Day } from '../../src/shared/contracts'
-import { formatDuration } from '../../src/shared/format'
-import { addDays, buildHeatmap, computeStreaks, heatLevel, heatmapStart } from '../../src/shared/stats'
+import { clockFromEnv, localDay, type Clock } from '@main/clock'
+import { LibraryDatabase, migrations } from '@main/database'
+import { Library } from '@main/library'
+import { DaySchema, PageVisitSchema, ReadingSessionSchema, type BookId, type Day } from '@shared/contracts'
+import { formatDuration } from '@shared/format'
+import { addDays, buildHeatmap, computeStreaks, heatLevel, heatmapStart } from '@shared/stats'
 const day = (value: string): Day => DaySchema.parse(value)
 // A clock the test moves by hand. Months are 1-based here.
 function manualClock(year: number, month: number, date: number, hour = 12): Clock & { set(year: number, month: number, date: number, hour?: number): void } {

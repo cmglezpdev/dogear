@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { LibraryDatabase } from '../../src/main/database'
-import { ProgressWriter } from '../../src/main/progress'
-import { BookIdSchema } from '../../src/shared/contracts'
+import { LibraryDatabase } from '@main/database'
+import { ProgressWriter } from '@main/progress'
+import { BookIdSchema } from '@shared/contracts'
 const id = BookIdSchema.parse('a'.repeat(64))
 afterEach(() => vi.useRealTimers())
 test('progress writes debounce to the latest location and flush before quitting', () => {

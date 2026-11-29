@@ -11,7 +11,11 @@
     "noEmit": true,
     "types": ["node", "vite/client"],
     "allowJs": true,
-    "paths": { "@/*": ["./src/renderer/src/*"] }
+    "paths": {
+      "@/*": ["./src/renderer/src/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@main/*": ["./src/main/*"]
+    }
   },
   "include": ["src", "tests", "*.ts"]
 }

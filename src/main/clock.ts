@@ -1,4 +1,4 @@
-import { DaySchema, type Day } from '../shared/contracts'
+import { DaySchema, type Day } from '@shared/contracts'
 export interface Clock {
   now(): Date
 }

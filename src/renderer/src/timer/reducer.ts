@@ -1,4 +1,4 @@
-import type { BookId, ReadingSession } from '../../../shared/contracts'
+import type { BookId, ReadingSession } from '@shared/contracts'
 // The reading timer as one state machine. Every event carries its own timestamp (`at`, in ms),
 // and elapsed time is always computed from timestamps. A throttled background window that wakes
 // late therefore still reports the right time, and tests pick the time instead of waiting.

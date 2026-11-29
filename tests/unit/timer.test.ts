@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import { BookIdSchema, ReadingSessionSchema } from '../../src/shared/contracts'
-import { clockText, customSeconds, displaySeconds, elapsedMs, idle, timerReducer, toSession, type Plan, type TimerEvent, type TimerState } from '../../src/renderer/src/timer/reducer'
+import { BookIdSchema, ReadingSessionSchema } from '@shared/contracts'
+import { clockText, customSeconds, displaySeconds, elapsedMs, idle, timerReducer, toSession, type Plan, type TimerEvent, type TimerState } from '@/timer/reducer'
 const book = BookIdSchema.parse('a'.repeat(64))
 const stopwatch: Plan = { mode: 'stopwatch' }
 const countdown = (targetSeconds: number): Plan => ({ mode: 'countdown', targetSeconds })

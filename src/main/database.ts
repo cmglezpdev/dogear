@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { systemClock, type Clock } from './clock'
 import { ReadingLog } from './reading'
-import { AnnotationSchema, ColorLabelsSchema, defaultColorLabels, BookSchema, type Annotation, type AnnotationDraft, type ColorLabels, type Book, type BookId, type ReadingProgress } from '../shared/contracts'
+import { AnnotationSchema, ColorLabelsSchema, defaultColorLabels, BookSchema, type Annotation, type AnnotationDraft, type ColorLabels, type Book, type BookId, type ReadingProgress } from '@shared/contracts'
 
 export const migrations = [
   `CREATE TABLE books (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress, ReadingSession } from '../../shared/contracts'
+import type { Book, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
 import { StatsView } from './stats/StatsView'
-import { formatDuration } from '../../shared/format'
+import { formatDuration } from '@shared/format'
 import { ReadingTimer } from './timer/ReadingTimer'
 export function App() {
   const [books, setBooks] = useState<Book[]>([])

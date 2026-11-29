@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { Day, DayActivity } from '../../../shared/contracts'
-import { formatDuration } from '../../../shared/format'
-import { buildHeatmap, type HeatmapCell, type HeatmapMetric } from '../../../shared/stats'
+import type { Day, DayActivity } from '@shared/contracts'
+import { formatDuration } from '@shared/format'
+import { buildHeatmap, type HeatmapCell, type HeatmapMetric } from '@shared/stats'
 import { longDate, monthName, monthOf, plural } from './dates'
 const ROW_LABELS = ['Lun', '', 'Mié', '', 'Vie', '', '']
 const describe = (cell: HeatmapCell): string =>

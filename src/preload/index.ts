@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { DogearAPI } from '../shared/contracts'
+import type { DogearAPI } from '@shared/contracts'
 const api: DogearAPI = {
   recordPageVisit: input => ipcRenderer.invoke('reading:visit', input),
   saveReadingSession: input => ipcRenderer.invoke('reading:session', input),

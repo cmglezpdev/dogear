@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { compare } from 'foliate-js/epubcfi.js'
-import type { Annotation, AnnotationColor, ColorLabels } from '../../../shared/contracts'
+import type { Annotation, AnnotationColor, ColorLabels } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'

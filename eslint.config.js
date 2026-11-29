@@ -76,6 +76,22 @@ const shadcnOnly = [
     message: 'Colour literal in className. Add a token to :root in style.css and use its utility (bg-card, text-muted-foreground, ...).',
   },
 ]
+const parentImport = {
+  regex: '^\\.\\./',
+  message: 'Import through @/ (renderer), @shared/ or @main/ instead of a parent-relative path.',
+}
+const rendererImport = {
+  regex: '^@/',
+  message: 'Only the renderer imports @/. Share code through @shared/.',
+}
+const mainImport = {
+  regex: '^@main/',
+  message: 'Only main and the tests import @main/. Share code through @shared/.',
+}
+const restrictImports = (...patterns) => [
+  'error',
+  { patterns: [parentImport, ...patterns] },
+]
 export default ts.config(
   {
     ignores: [
@@ -91,7 +107,23 @@ export default ts.config(
   {
     files: ['**/*.{ts,tsx}'],
     plugins: { 'react-hooks': hooks },
-    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'warn' },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+      'no-restricted-imports': restrictImports(),
+    },
+  },
+  {
+    files: ['src/main/**', 'src/preload/**', 'src/shared/**'],
+    rules: { 'no-restricted-imports': restrictImports(rendererImport, mainImport) },
+  },
+  {
+    files: ['src/main/**'],
+    rules: { 'no-restricted-imports': restrictImports(rendererImport) },
+  },
+  {
+    files: ['src/renderer/**'],
+    rules: { 'no-restricted-imports': restrictImports(mainImport) },
   },
   {
     files: ['src/renderer/src/**/*.tsx'],

@@ -8,7 +8,7 @@ import { PDFDocument } from 'pdf-lib'
 import { unzipSync, strFromU8 } from 'fflate'
 import { XMLParser } from 'fast-xml-parser'
 import { z } from 'zod'
-import { BookIdSchema, type Book, type BookId } from '../shared/contracts'
+import { BookIdSchema, type Book, type BookId } from '@shared/contracts'
 import { LibraryDatabase } from './database'
 
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true })

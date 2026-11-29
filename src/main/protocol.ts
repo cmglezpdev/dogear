@@ -1,5 +1,5 @@
 import { open, stat } from 'node:fs/promises'
-import { BookIdSchema } from '../shared/contracts'
+import { BookIdSchema } from '@shared/contracts'
 import type { Library } from './library'
 export function parseRange(
   header: string | null,

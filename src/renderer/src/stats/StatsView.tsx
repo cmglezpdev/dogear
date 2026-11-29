@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Stats, Totals } from '../../../shared/contracts'
-import { formatDuration } from '../../../shared/format'
+import type { Stats, Totals } from '@shared/contracts'
+import { formatDuration } from '@shared/format'
 import { Heatmap } from './Heatmap'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Card } from '@/components/ui/card'

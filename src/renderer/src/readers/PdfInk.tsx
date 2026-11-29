@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import type { Annotation, AnnotationColor, Point, Stroke } from '../../../shared/contracts'
+import type { Annotation, AnnotationColor, Point, Stroke } from '@shared/contracts'
 import { colorValues } from './annotations'
 export type InkTool = 'read' | 'note' | 'pen' | 'eraser'
 function distanceToSegment(point: Point, start: Point, end: Point): number {

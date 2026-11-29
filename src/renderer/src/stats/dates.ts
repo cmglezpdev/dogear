@@ -1,4 +1,4 @@
-import type { Day } from '../../../shared/contracts'
+import type { Day } from '@shared/contracts'
 const long = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' })
 const short = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' })
 const month = new Intl.DateTimeFormat('es', { month: 'short' })

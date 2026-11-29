@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BookId, ReadingSession } from '../../../shared/contracts'
+import type { BookId, ReadingSession } from '@shared/contracts'
 import { displaySeconds, idle, timerReducer, toSession, type Plan, type TimerEvent, type TimerState } from './reducer'
 export const HEARTBEAT_MS = 15_000
 const TICK_MS = 250

@@ -3,9 +3,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { LibraryDatabase } from '../../src/main/database'
-import { Library } from '../../src/main/library'
-import { AnnotationDraftSchema, type AnnotationDraft, defaultColorLabels } from '../../src/shared/contracts'
+import { LibraryDatabase } from '@main/database'
+import { Library } from '@main/library'
+import { AnnotationDraftSchema, type AnnotationDraft, defaultColorLabels } from '@shared/contracts'
 let directory: string
 let db: LibraryDatabase
 beforeEach(async () => {
