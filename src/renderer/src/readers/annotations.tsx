@@ -51,8 +51,8 @@ export function useAnnotations(bookId: BookId) {
 export type AnnotationStore = ReturnType<typeof useAnnotations>
 export interface PopoverSelection { value: AnnotationDraft | Annotation; x: number; y: number }
 export function ColorChoices({ labels, value, onChange }: { labels: ColorLabels; value: AnnotationColor; onChange: (color: AnnotationColor) => void }) {
-  return <ToggleGroup type="single" className="flex-wrap justify-start gap-1.5" aria-label="Colores" value={value} onValueChange={chosen => onChange(colors.find(color => color === chosen) ?? value)}>
-    {colors.map(color => <ToggleGroupItem key={color} value={color} className="h-auto gap-1.5 rounded-md p-1.5 text-left text-[11px] data-[state=on]:ring-1 data-[state=on]:ring-muted-foreground" aria-label={`${colorNames[color]}: ${labels[color]}`}>
+  return <ToggleGroup type="single" spacing={1.5} className="flex-wrap justify-start" aria-label="Colores" value={value} onValueChange={chosen => onChange(colors.find(color => color === chosen) ?? value)}>
+    {colors.map(color => <ToggleGroupItem key={color} value={color} className="h-auto gap-1.5 p-1.5 text-left text-[11px] data-[state=on]:ring-1 data-[state=on]:ring-muted-foreground" aria-label={`${colorNames[color]}: ${labels[color]}`}>
       <span className="size-[13px] shrink-0 rounded-full" style={{ background: colorValues[color] }} /><span>{labels[color]}</span>
     </ToggleGroupItem>)}
   </ToggleGroup>

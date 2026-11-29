@@ -45,7 +45,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
             </ToggleGroup>
             {mode === 'countdown' && (
               <>
-                <ToggleGroup type="single" variant="outline" className="w-full flex-wrap gap-1" aria-label="Duración" value={String(preset)} onValueChange={value => {
+                <ToggleGroup type="single" variant="outline" spacing={1} className="w-full flex-wrap" aria-label="Duración" value={String(preset)} onValueChange={value => {
                   if (value === 'custom') setPreset('custom')
                   else { const minutes = PRESETS.find(minutes => String(minutes) === value); if (minutes) setPreset(minutes) }
                 }}>

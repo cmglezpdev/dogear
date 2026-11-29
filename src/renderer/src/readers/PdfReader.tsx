@@ -15,7 +15,6 @@ import { PdfInk, type InkTool } from './PdfInk'
 import { NotesPanel } from './NotesPanel'
 import type { Annotation, AnnotationColor } from '../../../shared/contracts'
 import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -221,7 +220,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
       }}
     >
       <div className="reader-toolbar">
-        <ButtonGroup className="shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Tooltip><TooltipTrigger asChild><Button
             variant="ghost"
             size="icon"
@@ -260,9 +259,9 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
           >
             <ChevronRight size={17} />
           </Button></TooltipTrigger><TooltipContent>Página siguiente</TooltipContent></Tooltip>
-        </ButtonGroup>
+        </div>
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
-        <ButtonGroup className="mark-tools shrink-0 items-center gap-1">
+        <div className="mark-tools flex shrink-0 items-center gap-1">
           <ToggleGroup type="single" value={tool === 'read' ? '' : tool} onValueChange={value => { closeSelection(); if (value === '' || value === 'note' || value === 'pen' || value === 'eraser') setTool(value || 'read') }}>
           <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="note" aria-label="Nota adhesiva"><StickyNote size={16} /><span className="tool-label">Nota adhesiva</span></ToggleGroupItem></TooltipTrigger><TooltipContent>Colocar una nota en la página</TooltipContent></Tooltip>
           <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="pen" aria-label="Lápiz"><PenLine size={16} /><span className="tool-label">Lápiz</span></ToggleGroupItem></TooltipTrigger><TooltipContent>Dibujar a mano</TooltipContent></Tooltip>
@@ -273,10 +272,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             const item = marks.annotations.find(item => item.id === id)
             if (item) void marks.remove(item).then(removed => { if (removed) setUndo(ids => ids.filter(id => id !== item.id)) })
           }}><Undo2 size={16} /></Button></TooltipTrigger><TooltipContent>Deshacer último trazo</TooltipContent></Tooltip>
-        </ButtonGroup>
+        </div>
         {tool === 'pen' && <Select value={inkColor} onValueChange={value => { const color = colors.find(color => color === value); if (color) setInkColor(color) }}><SelectTrigger aria-label="Color de tinta" className="max-w-[210px] text-[11px]"><SelectValue /></SelectTrigger><SelectContent>{colors.map(color => <SelectItem key={color} value={color}><span className="size-3 shrink-0 rounded-full" style={{ background: colorValues[color] }} />{colorNames[color]}: {marks.labels[color]}</SelectItem>)}</SelectContent></Select>}
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
-        <ButtonGroup className="shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Tooltip><TooltipTrigger asChild><Button
             variant="ghost"
             size="icon"
@@ -298,7 +297,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             <Maximize size={15} />
             <span>Ajustar</span>
           </Button></TooltipTrigger><TooltipContent>Ajustar al ancho</TooltipContent></Tooltip>
-        </ButtonGroup>
+        </div>
       </div>
       {marks.error && <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>{marks.error}</AlertDescription></Alert>}
       {selection && <AnnotationPopover key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)} selection={selection} store={marks} onClose={closeSelection} />}

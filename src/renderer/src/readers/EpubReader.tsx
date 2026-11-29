@@ -324,7 +324,7 @@ function Toc({
     <ul className="toc-list">
       {items.map((item, index) => (
         <li key={`${item.href}-${index}`}>
-          <Button variant="ghost" className="h-auto w-full justify-start whitespace-normal px-0 py-3 text-left text-[13px] leading-[1.6] text-muted-foreground hover:underline" disabled={disabled} onClick={() => onNavigate(item.href)}>
+          <Button variant="link" className="h-auto w-full justify-start whitespace-normal px-0 py-3 text-left text-[13px] leading-[1.6] text-muted-foreground" disabled={disabled} onClick={() => onNavigate(item.href)}>
             {item.label}
           </Button>
           {item.subitems?.length ? (
