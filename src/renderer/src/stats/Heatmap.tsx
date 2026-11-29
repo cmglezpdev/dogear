@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { Day, DayActivity } from '../../../shared/contracts'
 import { formatDuration } from '../../../shared/format'
 import { buildHeatmap, type HeatmapCell, type HeatmapMetric } from '../../../shared/stats'
@@ -8,7 +10,6 @@ const describe = (cell: HeatmapCell): string =>
   `${longDate(cell.day)}: ${plural(cell.pages, 'página', 'páginas')}, ${formatDuration(cell.seconds)}`
 export function Heatmap({ today, activity }: { today: Day; activity: DayActivity[] }) {
   const [metric, setMetric] = useState<HeatmapMetric>('pages')
-  const [hover, setHover] = useState<{ cell: HeatmapCell; left: number; top: number } | null>(null)
   const weeks = useMemo(() => buildHeatmap(today, activity, metric), [today, activity, metric])
   const labels = weeks.map((week, index) => {
     const current = monthOf(week[0].day)
@@ -19,13 +20,13 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
     <section className="stats-section" aria-label="Mapa de calor">
       <div className="stats-section-head">
         <h2>Días de lectura</h2>
-        <div className="timer-choices heat-toggle" role="group" aria-label="Medir por">
-          <button aria-pressed={metric === 'pages'} onClick={() => setMetric('pages')}>Páginas</button>
-          <button aria-pressed={metric === 'seconds'} onClick={() => setMetric('seconds')}>Minutos</button>
-        </div>
+        <ToggleGroup type="single" variant="outline" aria-label="Medir por" value={metric} onValueChange={value => { if (value === 'pages' || value === 'seconds') setMetric(value) }}>
+          <ToggleGroupItem value="pages" className="h-auto px-3 py-1.5 text-[11px]">Páginas</ToggleGroupItem>
+          <ToggleGroupItem value="seconds" className="h-auto px-3 py-1.5 text-[11px]">Minutos</ToggleGroupItem>
+        </ToggleGroup>
       </div>
       <div className="heat-scroll">
-        <div className="heat-frame" onPointerLeave={() => setHover(null)}>
+        <div className="heat-frame">
           <div className="heat-months" aria-hidden="true">
             {labels.map((label, index) => <span key={weeks[index][0].day}>{label}</span>)}
           </div>
@@ -35,27 +36,13 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
               className="heat-grid"
               role="group"
               aria-label="Últimas 53 semanas"
-              onPointerOver={event => {
-                const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-day]') : null
-                const cell = target ? weeks.flat().find(item => item.day === target.dataset.day) : undefined
-                if (!target || !cell || cell.future) return setHover(null)
-                const frame = event.currentTarget.getBoundingClientRect()
-                const box = target.getBoundingClientRect()
-                setHover({ cell, left: box.left - frame.left + box.width / 2, top: box.top - frame.top })
-              }}
             >
-              {weeks.flat().map(cell => (
-                <div
-                  key={cell.day}
-                  className="heat-cell"
-                  data-day={cell.day}
-                  data-level={cell.level}
-                  data-future={cell.future || undefined}
-                  role={cell.future ? undefined : 'img'}
-                  aria-label={cell.future ? undefined : describe(cell)}
-                />
+              {weeks.flat().map(cell => cell.future ? <div key={cell.day} className="heat-cell" data-day={cell.day} data-level={cell.level} data-future /> : (
+                <Tooltip key={cell.day} delayDuration={75}>
+                  <TooltipTrigger asChild><div className="heat-cell" data-day={cell.day} data-level={cell.level} role="img" aria-label={describe(cell)} tabIndex={0} /></TooltipTrigger>
+                  <TooltipContent className="border border-border bg-card px-2.5 py-1.5 text-[11px] text-card-foreground shadow-md data-[state=closed]:hidden [&_svg]:hidden!">{describe(cell)}</TooltipContent>
+                </Tooltip>
               ))}
-              {hover && <div className="heat-tooltip" role="tooltip" style={{ left: hover.left, top: hover.top }}>{describe(hover.cell)}</div>}
             </div>
           </div>
         </div>

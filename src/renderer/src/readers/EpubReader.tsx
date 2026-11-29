@@ -280,7 +280,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
             No se pudo abrir el EPUB. {error}
           </AlertDescription></Alert>
         )}
-        {!ready && !error && <p className="epub-loading flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner />Abriendo el libro…</p>}
+        {!ready && !error && <p className="epub-loading flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner aria-hidden="true" />Abriendo el libro…</p>}
         <div
           className="epub-content"
           ref={container}

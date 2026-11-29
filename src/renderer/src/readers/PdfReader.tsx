@@ -315,7 +315,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
         data-current-page={page}
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
       >
-        {!pdf && !error && <p className="flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner />Abriendo el libro…</p>}
+        {!pdf && !error && <p className="flex items-center justify-center gap-2 p-12 text-muted-foreground"><Spinner aria-hidden="true" />Abriendo el libro…</p>}
         <div
           className="pdf-pages"
           onMouseUp={selectText}

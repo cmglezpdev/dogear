@@ -306,11 +306,6 @@
 .pdf-page canvas {
   display: block;
 }
-.loading {
-  text-align: center;
-  padding: 48px;
-  color: var(--muted-foreground);
-}
 .textLayer {
   color-scheme: only light;
   position: absolute;
@@ -414,9 +409,6 @@ foliate-view {
 .reader-layout { position: relative; }
 .reading-timer { position: absolute; left: 20px; bottom: 20px; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 12px; }
 .reading-timer[data-format=epub] { bottom: 78px; }
-.timer-choices { display: flex; flex-wrap: wrap; gap: 4px; }
-.timer-choices button { flex: 1; border: 1px solid var(--border); border-radius: 7px; background: transparent; padding: 7px 6px; font-size: 11px; cursor: pointer; white-space: nowrap; color: var(--muted-foreground); }
-.timer-choices button[aria-pressed=true] { background: var(--reader); color: inherit; border-color: var(--muted-foreground); }
 :root { --heat-0: #e8e8e0; --heat-1: #cddcb9; --heat-2: #a3c183; --heat-3: #739c58; --heat-4: #4a7336; }
 @media (prefers-color-scheme: dark) { :root { --heat-0: #2e3229; --heat-1: #3a5130; --heat-2: #4f7840; --heat-3: #6a9b52; --heat-4: #8cc46c; } }
 .topbar-actions { display: flex; gap: 10px; }
@@ -424,15 +416,10 @@ foliate-view {
 .book-info > span { display: block; }
 .stats { max-width: 1180px; width: 100%; margin: 0 auto; }
 .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 36px; }
-.stat-card { border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 16px 18px; display: grid; gap: 8px; }
-.stat-card span { font-size: 11px; color: var(--muted-foreground); }
-.stat-card strong { font-family: Georgia, serif; font-weight: 400; font-size: 18px; line-height: 1.4; }
 .stats-section { margin-bottom: 40px; }
 .stats-section h2 { font-size: 15px; font-weight: 550; margin: 0 0 14px; }
 .stats-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .stats-section-head h2 { margin: 0; }
-.heat-toggle { flex-wrap: nowrap; }
-.heat-toggle button { padding: 6px 12px; }
 .heat-scroll { overflow-x: auto; padding: 4px 0 8px; }
 .heat-frame { width: max-content; }
 .heat-months { display: grid; grid-template-columns: repeat(53, 12px); gap: 3px; margin-left: 34px; height: 16px; font-size: 10px; color: var(--muted-foreground); }
@@ -446,11 +433,5 @@ foliate-view {
 .heat-cell[data-level="3"] { background: var(--heat-3); }
 .heat-cell[data-level="4"] { background: var(--heat-4); }
 .heat-cell[data-future] { visibility: hidden; }
-.heat-tooltip { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 8px)); background: var(--card); color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 11px; white-space: nowrap; box-shadow: 0 6px 20px #0002; pointer-events: none; }
 .heat-legend { display: flex; gap: 4px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: 10px; color: var(--muted-foreground); }
-.book-stats { width: 100%; border-collapse: collapse; font-size: 13px; }
-.book-stats th, .book-stats td { text-align: left; padding: 11px 12px 11px 0; border-bottom: 1px solid var(--border); font-weight: 400; }
-.book-stats thead th { font-size: 11px; color: var(--muted-foreground); }
-.book-stats tbody th { font-weight: 550; }
-.book-stats td { font-variant-numeric: tabular-nums; }
 .stats-note { font-size: 12px; line-height: 1.8; color: var(--muted-foreground); margin-top: 14px; }
