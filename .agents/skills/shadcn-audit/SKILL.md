@@ -1,15 +1,16 @@
 ---
 name: shadcn-audit
-description: "Audit changed renderer files for hand-made UI that a shadcn/ui component should replace, and list each finding with the component to use. Run only when the user asks, with /shadcn-audit (Claude Code) or $shadcn-audit (Codex). Optional argument: `all` for the whole renderer, or file paths."
+description: "Audit changed renderer files for hand-made UI that a shadcn/ui component should replace. Two Sonnet reviewers read each block of files independently, and only what both find, or what the orchestrator verifies, is reported. Run only when the user asks, with /shadcn-audit (Claude Code) or $shadcn-audit (Codex). Optional argument: `all` for the whole renderer, or file paths."
 disable-model-invocation: true
-context: fork
 ---
 
 # shadcn audit
 
-`pnpm lint` already rejects raw controls (`<button>`, `<input>`, `<select>`, `<table>`, ...), hand-made ARIA widgets and `title` hints. This audit covers what a lint rule cannot see: components rebuilt from `div`s, spans, state and CSS. The aim is that the renderer uses a shadcn/ui component wherever one exists, so there is one way to build each control.
+The aim is that the renderer uses a shadcn/ui component wherever one exists, so there is one way to build each control. The report must hold no false positives: every finding in it is either reported by two independent reviewers or checked by you against its evidence.
 
-Report the findings. Do not edit files.
+`pnpm lint` already covers everything a rule can decide: raw controls, hand-made ARIA widgets, `title` hints, `gap-*` on a `ToggleGroup` without `spacing` or on a `ButtonGroup`, colour literals in `className`, and colours in renderer CSS outside `:root`. The reviewers look only for what lint cannot see.
+
+You orchestrate. Do not read the audited files yourself, except the lines a single reviewer cites (step 5). Do not edit files.
 
 ## 1. Scope
 
@@ -21,43 +22,48 @@ base=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main)
   | sort -u | grep -E '^src/renderer/src/.*\.(tsx|css)$' | grep -v '^src/renderer/src/components/ui/'
 ```
 
-With `all`, audit every file from `git ls-files 'src/renderer/src/*.tsx' 'src/renderer/src/*.css'`, still excluding `components/ui/`. With paths, audit those files.
+With `all`, audit every file from `git ls-files 'src/renderer/src/*.tsx' 'src/renderer/src/*.css'`, still excluding `components/ui/`. With paths, audit those files. If the list is empty, say so and stop.
 
-If the list is empty, say so and stop. In the default scope, read `git diff "$base" -- <file>` to find the new code, and read the whole file for context. Report problems in unchanged code of a changed file under a separate "Already there" heading.
+## 2. Lint
 
-## 2. Hard rule first
+Run `pnpm lint`. List every error in scope first: the branch cannot merge with them. Reviewers do not report what lint reports.
 
-Run `pnpm lint`. List every `no-restricted-syntax` error in scope first: the branch cannot merge with them.
+## 3. Blocks
 
-## 3. Catalogue
+Count the lines of each file in scope (`wc -l`). Reviewers read whole files, so size the blocks by file length:
 
-- All components: `curl -s https://ui.shadcn.com/llms.txt | grep '/docs/components/'`. Each line gives a component's name, its docs URL and one sentence on what it is. Audit against this list.
-- Installed: `ls src/renderer/src/components/ui`. Prefer these.
-- The last part of the docs URL is the name for `pnpm dlx shadcn@latest add <name>`. A few entries, such as Date Picker and Data Table, are recipes built from other components and have no `add` command; their docs say what to install.
-- When the one-line description is not enough to decide, read the component's docs as Markdown: its URL plus `.md`, for example `https://ui.shadcn.com/docs/components/card.md`. Read only the components you are about to suggest.
+- Total of 1000 lines or less: one block with every file.
+- More: sort the files by path, so files in the same folder stay together, and fill blocks of at most 1000 lines in that order. Never split a file. A file longer than 1000 lines is a block of its own.
 
-## 4. What to look for
+## 4. Two reviewers per block
 
-Read each file. For each piece of markup with its own state, styling or behaviour, ask whether a component in the catalogue already does that job. Common cases are a bordered box with a heading (Card), a button that opens a list of actions (Dropdown Menu), state that shows or hides a section (Collapsible), and an `overflow-auto` panel (Scroll Area).
+For every block, start two reviewers with the same prompt. Neither knows about the other. Start every reviewer of every block at once, in one message, and wait for all of them.
 
-Also flag:
+The prompt is: "Read `.agents/skills/shadcn-audit/reviewer.md` and follow it." Then add the base commit (`$base`, or `none` for `all` and for paths) and the block's file list, one path per line.
 
-- A shadcn component restyled by `className` to recreate another variant or component, for example a `Button` given its own background and border instead of `variant="outline"`.
-- Rules in `style.css` that style controls. That file holds only layout and reader styles; control styling comes from the components.
-- Colours written as hex or `rgb()` outside the tokens in `style.css` `:root`. Use the token utilities (`bg-card`, `text-muted-foreground`, ...).
-- A local component that duplicates one in `components/ui` or wraps it without adding behaviour.
+Model: Claude Sonnet at high effort.
 
-These are not findings: layout `div`s (flex and grid wrappers, page sections), the PDF.js pages and text layer, the SVG ink overlay, Foliate's EPUB view, heatmap cells and other data drawing, and markup that already uses the right component.
+- Claude Code: the `Agent` tool with `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "high"`, `run_in_background: false`.
+- Codex: T3 `delegate_task` with `target.providerInstanceId` `claudeAgent`, `target.model` `claude-sonnet-5-5`, `target.options.effort` `high`. Start them all, then follow the `next` value T3 returns.
+- If neither tool is available, run the reviewers on the session model and say so in one line of the report.
 
-## 5. Report
+## 5. Consensus
 
-Group findings by file:
+Each reviewer returns finding lines (format in `reviewer.md`). Two findings from the two reviewers of a block match when they name the same file and their line ranges overlap or lie within 3 lines of each other.
+
+- Both reviewers report it: confirmed. If they suggest different fixes, read the cited lines and keep the fix whose evidence holds.
+- One reviewer reports it: check it yourself. Read the cited lines of the audited file and the cited lines of `components/ui`, and apply the rules in `reviewer.md`, including its list of what is not a finding and `accepted.md`. Keep it only if the evidence holds exactly as written. Otherwise drop it.
+- Neither reports it: it does not exist. Do not look for more.
+
+## 6. Report
+
+Write in the user's language. Group by file:
 
 ```
 src/renderer/src/Example.tsx
-- :42 (sure) Hand-made dropdown: a Button toggles an absolutely positioned list of actions. Use DropdownMenu. Not installed: `pnpm dlx shadcn@latest add dropdown-menu`. Move the actions into DropdownMenuItem and drop `menuOpen` state.
+- :42 [broken-composition] A gap on the ToggleGroup leaves its items with square corners. Evidence: toggle-group.tsx:71 `data-[spacing=0]:rounded-none`. Fix: set spacing={1} and drop gap-1.
 ```
 
-Each finding has the line, `sure` or `likely`, what was built by hand, the component, whether it is installed or the `add` command, and one sentence on how to migrate. End with the counts: lint errors, sure findings, likely findings, files clean. If a file is clean, list it as clean.
+Order: lint errors, findings confirmed by both reviewers, then findings that one reviewer reported and you verified (mark these `(verified)`). Then the counts: lint errors, confirmed findings, single-reviewer findings kept and dropped, files clean. List clean files.
 
-Finish with: "Reply `apply` to migrate the sure findings." Applying is a separate request, made in the main chat.
+Finish with: "Reply `apply` to migrate these findings, or name the ones to leave as they are." When the user keeps a finding as a design choice, add it to `accepted.md` in the same change, so no later audit reports it again.

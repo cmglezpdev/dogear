@@ -1,6 +1,6 @@
 interface:
   display_name: "shadcn audit"
-  short_description: "Find hand-made UI that a shadcn/ui component should replace"
+  short_description: "Two reviewers find hand-made UI that a shadcn/ui component should replace"
   default_prompt: "Use $shadcn-audit to audit the renderer files this branch changes."
 policy:
   allow_implicit_invocation: false
