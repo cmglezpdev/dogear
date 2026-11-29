@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { Day, DayActivity } from '../../../shared/contracts'
@@ -25,7 +26,7 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
           <ToggleGroupItem value="seconds" className="h-auto px-3 py-1.5 text-[11px]">Minutos</ToggleGroupItem>
         </ToggleGroup>
       </div>
-      <div className="heat-scroll">
+      <ScrollArea className="heat-scroll">
         <div className="heat-frame">
           <div className="heat-months" aria-hidden="true">
             {labels.map((label, index) => <span key={weeks[index][0].day}>{label}</span>)}
@@ -46,7 +47,8 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
             </div>
           </div>
         </div>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       <div className="heat-legend" aria-hidden="true">
         Menos {[0, 1, 2, 3, 4].map(level => <span key={level} className="heat-cell" data-level={level} />)} Más
       </div>

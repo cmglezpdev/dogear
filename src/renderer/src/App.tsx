@@ -167,7 +167,7 @@ export function App() {
                   <div className="book-info">
                     <h2>{item.title}</h2>
                     <p>{item.author ?? 'Autor desconocido'}</p>
-                    <Progress value={item.progress * 100} aria-label={`Progreso de ${item.title}`} className="mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-[#7c886a]" />
+                    <Progress value={item.progress * 100} aria-label={`Progreso de ${item.title}`} className="mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress" />
                     <span>{Math.round(item.progress * 100)}% leído</span>
                     <span>{formatDuration(item.seconds_read)} de lectura · {item.note_count} {item.note_count === 1 ? 'nota' : 'notas'}</span>
                   </div>
@@ -176,7 +176,7 @@ export function App() {
             </div>
           ) : (
             <Empty className="gap-0 px-2.5 py-[70px] md:px-2.5 md:py-[70px]">
-              <EmptyMedia className="mb-[25px] size-[90px] rounded-full bg-[#e9ecdf] text-[#737f60] dark:bg-[#343e2b] dark:text-[#adbc98]">
+              <EmptyMedia className="mb-[25px] size-[90px] rounded-full bg-empty-media text-empty-media-foreground">
                 <BookOpen size={38} strokeWidth={1.2} />
               </EmptyMedia>
               <EmptyTitle className="font-serif text-[25px] font-normal">Tu próxima lectura empieza aquí</EmptyTitle>
