@@ -136,6 +136,7 @@ export default ts.config(
       'out/**',
       'node_modules/**',
       'test-results/**',
+      '.verify-dogear/**',
       'playwright-report/**',
       'src/renderer/public/pdfjs/**',
     ],
@@ -183,7 +184,7 @@ export default ts.config(
     rules: { 'no-restricted-syntax': ['error', ...shadcnOnly] },
   },
   {
-    files: ['scripts/*.mjs'],
+    files: ['scripts/*.mjs', '.agents/skills/*/scripts/*.mjs'],
     languageOptions: {
       globals: { console: 'readonly', process: 'readonly', Buffer: 'readonly', URL: 'readonly' },
     },

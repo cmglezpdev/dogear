@@ -6,3 +6,4 @@ test-results/
 .codebase-memory/
 src/renderer/public/pdfjs/
 .pnpm-store/
+.verify-dogear/

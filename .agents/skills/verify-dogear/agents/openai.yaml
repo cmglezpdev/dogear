@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Verify Dogear'
+  short_description: 'Drive the real Dogear app as a reader and capture proof'
+  default_prompt: 'Use $verify-dogear to prove the change works in the running app.'
