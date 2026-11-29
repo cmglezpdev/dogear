@@ -174,9 +174,7 @@
   overflow: hidden;
   background: var(--cover-pdf);
   border-radius: 3px 9px 9px 3px;
-  box-shadow:
-    inset 5px 0 0 var(--cover-spine),
-    0 5px 12px var(--cover-shadow);
+  box-shadow: 0 5px 12px var(--cover-shadow);
   padding: 20px 23px;
   display: flex;
   flex-direction: column;
