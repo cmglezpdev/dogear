@@ -47,24 +47,6 @@ export type ReadingProgress = z.infer<typeof ProgressSchema>
 export const AnnotationColorSchema = z.enum(['yellow', 'red', 'green', 'blue'])
 export type AnnotationColor = z.infer<typeof AnnotationColorSchema>
 
-export const ColorLabelsSchema = z
-  .object({
-    yellow: z.string().trim().min(1).max(60),
-    red: z.string().trim().min(1).max(60),
-    green: z.string().trim().min(1).max(60),
-    blue: z.string().trim().min(1).max(60),
-  })
-  .strict()
-
-export type ColorLabels = z.infer<typeof ColorLabelsSchema>
-
-export const defaultColorLabels: ColorLabels = {
-  yellow: 'Idea clave',
-  red: 'Importante',
-  green: 'Ejemplo o dato',
-  blue: 'Para revisar',
-}
-
 // Geometry (PDF values are normalised to 0..1)
 
 export const PointSchema = z
@@ -255,8 +237,6 @@ export interface DogearAPI {
   createAnnotation(input: AnnotationDraft): Promise<Annotation>
   updateAnnotation(input: Annotation): Promise<Annotation>
   deleteAnnotation(input: z.infer<typeof AnnotationKeySchema>): Promise<void>
-  getColorLabels(): Promise<ColorLabels>
-  saveColorLabels(labels: ColorLabels): Promise<ColorLabels>
 
   listBooks(): Promise<Book[]>
   importBooks(): Promise<Book[]>

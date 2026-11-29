@@ -47,7 +47,7 @@ Read-only. Run it first whenever a step fails in a way you do not understand. It
 - the session exists, its daemon is alive and answers with the session's token
 - the Electron process is alive, with its window title and URL
 - no renderer console errors or uncaught exceptions since launch
-- the data folder has a database (`schemaVersion` is `PRAGMA user_version`, 3 at milestone 3)
+- the data folder has a database (`schemaVersion` is `PRAGMA user_version`, 4 after the colour-label removal)
 - `out/` is not older than `src/`, was not rebuilt after launch, and `HEAD` has not moved since launch
 
 A stale-build problem means the app you are driving is not the code you changed. Run `pnpm build` and `dg relaunch`.

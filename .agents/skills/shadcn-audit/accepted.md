@@ -12,4 +12,4 @@ The audit reports none of these. Add a line when the user keeps a finding as it 
 - `readers/NotesPanel.tsx`: the note jump is a ghost Button that underlines only its quote on hover, and the note actions are sized with `[&_button]:h-7`.
 - `readers/PdfReader.tsx`: the page field is a Label around an Input with a separate page count, without InputGroup.
 - `style.css`: `.mark-tools button { padding: 8px }` below 1100 px makes the PDF tools square once their labels hide.
-- Size classes on ToggleGroupItems (`h-auto`, `py-[7px]`, `text-[11px]`) in the timer, the heatmap and the colour choices.
+- Size classes on ToggleGroupItems (`h-auto`, `py-[7px]`, `text-[11px]`) in the timer and the heatmap.
