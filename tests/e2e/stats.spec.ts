@@ -51,6 +51,7 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
       )
       .toMatch(/^00:0[2-9]$/)
 
+    await page.getByRole('timer', { name: 'Tiempo de lectura' }).hover()
     await page.getByRole('button', { name: 'Pausar' }).click()
     await page.getByRole('button', { name: 'Biblioteca' }).click()
 

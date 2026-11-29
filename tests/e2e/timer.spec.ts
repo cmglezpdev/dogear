@@ -59,6 +59,7 @@ test('the stopwatch counts up, saves on a heartbeat, pauses, resumes and stops',
     expect(heartbeat).toMatchObject({ day: '2026-03-10', mode: 'stopwatch', target_seconds: null })
     expect(heartbeat.seconds).toBeGreaterThanOrEqual(14)
     expect(heartbeat.seconds).toBeLessThanOrEqual(30)
+    await clock(page).hover()
     await page.getByRole('button', { name: 'Pausar' }).click()
     await expect(page.locator('.reading-timer')).toHaveAttribute('data-status', 'paused')
     const paused = await shown(page)
@@ -69,14 +70,16 @@ test('the stopwatch counts up, saves on a heartbeat, pauses, resumes and stops',
     await page.waitForTimeout(1500)
     expect(await shown(page)).toBe(paused)
     expect(sessions(data)[0].seconds).toBe(paused)
+    await clock(page).hover()
     await page.getByRole('button', { name: 'Reanudar' }).click()
     await expect.poll(() => shown(page)).toBeGreaterThan(paused)
-    await page.screenshot({ path: 'tests/e2e/screenshots/reader-timer.png' })
+    await clock(page).hover()
     await page.getByRole('button', { name: 'Pausar' }).click()
     const second = await shown(page)
 
     await expect.poll(() => sessions(data)[0].seconds).toBe(second)
     expect(sessions(data)).toHaveLength(1)
+    await clock(page).hover()
     await page.getByRole('button', { name: 'Detener' }).click()
     await expect(page.locator('.reading-timer')).toHaveAttribute('data-status', 'idle')
     expect(sessions(data)).toEqual([{ ...heartbeat, seconds: second }])
@@ -130,13 +133,128 @@ test('a short countdown ends by itself with a calm message and can continue as a
 
     await page.getByRole('button', { name: 'Seguir leyendo' }).click()
     await expect(page.locator('.reading-timer')).toHaveAttribute('data-status', 'running')
-    await expect(page.getByText('cronómetro', { exact: true })).toBeVisible()
     await expect.poll(() => shown(page)).toBeGreaterThanOrEqual(1)
+    await clock(page).hover()
     await page.getByRole('button', { name: 'Detener' }).click()
     await expect.poll(() => sessions(data).length).toBe(2)
     expect(sessions(data)[1]).toMatchObject({ mode: 'stopwatch', target_seconds: null })
     expect(sessions(data)[1].seconds).toBeGreaterThanOrEqual(1)
     expect(sessions(data)[0].id).not.toBe(sessions(data)[1].id)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('the quiet timer expands on hover and keyboard focus without covering PDF text', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-quiet-'))
+  const { app, page, errors } = await openPdf(data)
+  const idle = page.getByRole('button', { name: 'Temporizador', exact: true })
+  const pill = page.locator('.reading-timer > .group')
+
+  try {
+    await page.getByRole('button', { name: 'Ajustar al ancho' }).click()
+    await expect(page.locator('[data-page="1"] .textLayer span').first()).toBeVisible()
+    await expect(idle).toHaveText('')
+    await expect(idle).toHaveCSS('width', '34px')
+    await expect(idle).toHaveCSS('height', '34px')
+
+    // Put a real text line beside the control so the overlap assertion cannot pass vacuously.
+    await page
+      .locator('[data-page="1"] .textLayer span')
+      .nth(2)
+      .evaluate((element) => {
+        const scroll = document.querySelector('.pdf-scroll')
+        const timer = document.querySelector('.reading-timer')
+
+        if (!scroll || !timer) throw new Error('The PDF reader and timer must be mounted.')
+
+        const textBox = element.getBoundingClientRect()
+        const timerBox = timer.getBoundingClientRect()
+
+        scroll.scrollTop += textBox.y + textBox.height / 2 - (timerBox.y + timerBox.height / 2)
+      })
+
+    const checkOverlap = async (control: typeof idle): Promise<void> => {
+      const bounds = await control.boundingBox()
+
+      if (!bounds) throw new Error('The timer must be visible.')
+
+      const textLefts = await page
+        .locator('.pdf-page .textLayer span')
+        .evaluateAll((spans, box) => {
+          return spans.flatMap((span) => {
+            const rect = span.getBoundingClientRect()
+
+            return rect.width > 0 &&
+              rect.height > 0 &&
+              rect.top < box.y + box.height &&
+              rect.bottom > box.y &&
+              rect.top < window.innerHeight &&
+              rect.bottom > 0
+              ? [rect.left]
+              : []
+          })
+        }, bounds)
+
+      expect(textLefts.length).toBeGreaterThan(0)
+      for (const left of textLefts) expect(bounds.x + bounds.width).toBeLessThan(left)
+    }
+
+    await checkOverlap(idle)
+    await idle.click()
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await page.mouse.move(600, 300)
+    await expect(pill).toHaveText(/^\d+:\d{2}$/)
+    const collapsed = await pill.boundingBox()
+
+    if (!collapsed) throw new Error('The running timer must be visible.')
+
+    await checkOverlap(pill)
+    await page.screenshot({ path: 'tests/e2e/screenshots/reader-timer-collapsed.png' })
+    await clock(page).hover()
+
+    await expect
+      .poll(async () => (await pill.boundingBox())?.width)
+      .toBeGreaterThan(collapsed.width)
+
+    await expect(pill.locator('> div')).toHaveCSS('opacity', '1')
+    const expanded = await pill.boundingBox()
+
+    expect(expanded?.x).toBe(collapsed.x)
+    await page.screenshot({ path: 'tests/e2e/screenshots/reader-timer.png' })
+    await page.mouse.move(600, 300)
+    await expect.poll(async () => (await pill.boundingBox())?.width).toBe(collapsed.width)
+
+    // A mouse click must not hold the controls open after the pointer leaves.
+    await clock(page).hover()
+    await page.getByRole('button', { name: 'Pausar' }).click()
+    await expect(clock(page)).toHaveClass(/text-muted-foreground/)
+    await page.mouse.move(600, 300)
+    await expect.poll(async () => (await pill.boundingBox())?.width).toBe(collapsed.width)
+    await expect(pill).toHaveText(/^\d+:\d{2}$/)
+    await clock(page).hover()
+    await page.getByRole('button', { name: 'Reanudar' }).click()
+    await page.mouse.move(600, 300)
+    await expect.poll(async () => (await pill.boundingBox())?.width).toBe(collapsed.width)
+
+    // The scroll area precedes the timer in tab order, including its clipped buttons.
+    await page.locator('.pdf-scroll').focus()
+    await page.keyboard.press('Tab')
+    const pause = page.getByRole('button', { name: 'Pausar' })
+
+    await expect(pause).toBeFocused()
+    expect(await pause.evaluate((element) => element.matches(':focus-visible'))).toBe(true)
+    await expect.poll(async () => (await pill.boundingBox())?.width).toBe(expanded?.width)
+    await expect(pill.locator('> div')).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Detener' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect.poll(async () => (await pill.boundingBox())?.width).toBe(collapsed.width)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(pill.locator('> div')).toHaveCSS('transition-property', 'none')
     expect(errors).toEqual([])
   } finally {
     await app.close()

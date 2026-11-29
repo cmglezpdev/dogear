@@ -55,14 +55,21 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
       {/* Start timer popover */}
       {state.status === 'idle' && (
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className="h-[34px] gap-1.5 rounded-full bg-card px-3 text-xs dark:bg-card dark:hover:bg-card font-normal text-muted-foreground opacity-[.82] shadow-md hover:opacity-100 data-[state=open]:opacity-100"
-            >
-              <Timer size={15} /> Temporizador
-            </Button>
-          </PopoverTrigger>
+          <Tooltip>
+            <PopoverTrigger asChild>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Temporizador"
+                  className="size-[34px] rounded-full bg-card text-muted-foreground opacity-[.82] shadow-md hover:opacity-100 data-[state=open]:opacity-100 dark:bg-card dark:hover:bg-card"
+                >
+                  <Timer size={15} />
+                </Button>
+              </TooltipTrigger>
+            </PopoverTrigger>
+            <TooltipContent>Temporizador</TooltipContent>
+          </Tooltip>
           <PopoverContent
             onFocusOutside={(event) => event.preventDefault()}
             side="top"
@@ -157,47 +164,51 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
 
       {/* Running or paused */}
       {(state.status === 'running' || state.status === 'paused') && (
-        <div className="inline-flex h-[34px] items-center gap-2 rounded-full border border-border bg-card pr-1 pl-3.5 shadow-md [&_button]:size-7 [&_button]:rounded-full">
+        <div className="group inline-flex h-[34px] items-center rounded-full border border-border bg-card px-2.5 shadow-md [&_button]:size-7 [&_button]:rounded-full">
           <span
             role="timer"
             aria-label="Tiempo de lectura"
-            className="min-w-[42px] text-sm font-medium tabular-nums"
+            className={`min-w-[42px] text-sm font-medium tabular-nums ${state.status === 'paused' ? 'text-muted-foreground' : ''}`}
           >
             {clockText(timer.seconds)}
           </span>
-          <span className="text-[10px] tracking-[.3px] text-muted-foreground">
-            {state.plan.mode === 'countdown' ? 'cuenta atrás' : 'cronómetro'}
-            {state.status === 'paused' ? ' · en pausa' : ''}
-          </span>
+          <div className="max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-[68px] group-hover:opacity-100 group-has-[:focus-visible]:max-w-[68px] group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none">
+            <div className="flex w-[68px] items-center gap-1 pl-2">
+              {state.status === 'running' ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label="Pausar" onClick={timer.pause}>
+                      <Pause size={15} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Pausar</TooltipContent>
+                </Tooltip>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Reanudar"
+                      onClick={timer.resume}
+                    >
+                      <Play size={15} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Reanudar</TooltipContent>
+                </Tooltip>
+              )}
 
-          {state.status === 'running' ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Pausar" onClick={timer.pause}>
-                  <Pause size={15} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Pausar</TooltipContent>
-            </Tooltip>
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Reanudar" onClick={timer.resume}>
-                  <Play size={15} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Reanudar</TooltipContent>
-            </Tooltip>
-          )}
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Detener" onClick={timer.stop}>
-                <Square size={14} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Detener</TooltipContent>
-          </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label="Detener" onClick={timer.stop}>
+                    <Square size={14} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Detener</TooltipContent>
+              </Tooltip>
+            </div>
+          </div>
         </div>
       )}
 
