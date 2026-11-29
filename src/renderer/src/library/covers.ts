@@ -1,10 +1,7 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { makeBook } from 'foliate-js/view.js'
 import { bookUrl, type Book, type BookId } from '@shared/contracts'
-
-GlobalWorkerOptions.workerSrc = workerUrl
+import { openPdf } from '@/readers/pdf'
 
 function coverCanvas(width: number, height: number): HTMLCanvasElement {
   const scale = Math.min(480 / width, 720 / height, 1)
@@ -66,7 +63,7 @@ export async function renderCover(book: Book): Promise<Blob | null> {
   try {
     if (book.format === 'epub') return await epubCover(book)
 
-    const task = getDocument({ url: bookUrl(book.id) })
+    const task = openPdf(book.id)
 
     try {
       const pdf = await task.promise
