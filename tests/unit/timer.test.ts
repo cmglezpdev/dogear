@@ -38,7 +38,14 @@ test('a stopwatch counts the time between timestamps, not the number of ticks', 
 test('pausing freezes the time and the pause itself is not counted', () => {
   const state = run([start(stopwatch, 0), { type: 'pause', at: 4000 }])
 
-  expect(state).toEqual({ status: 'paused', id: 'one', plan: stopwatch, elapsedMs: 4000 })
+  expect(state).toEqual({
+    status: 'paused',
+    id: 'one',
+    plan: stopwatch,
+    startedAt: 0,
+    elapsedMs: 4000,
+  })
+
   expect(elapsedMs(state, 999_999)).toBe(4000)
 
   const resumed = timerReducer(state, { type: 'resume', at: 100_000 })
@@ -106,6 +113,7 @@ test('a countdown shows what is left and finishes by itself at its target', () =
     status: 'finished',
     id: 'one',
     plan: countdown(1500),
+    startedAt: 0,
     elapsedMs: 1_500_000,
   })
 
@@ -120,6 +128,7 @@ test('a countdown that ran out while the window slept is finished, not paused or
     status: 'finished',
     id: 'one',
     plan: countdown(60),
+    startedAt: 0,
     elapsedMs: 60_000,
   })
 
@@ -139,6 +148,7 @@ test('after a countdown ends the reader can keep going as a new stopwatch sessio
     status: 'running',
     id: 'two',
     plan: stopwatch,
+    startedAt: 8000,
     elapsedMs: 0,
     resumedAt: 8000,
   })
@@ -158,6 +168,7 @@ test('the session to save matches the schema, is capped at the target, and is em
     book_id: book,
     mode: 'stopwatch',
     seconds: 90,
+    started_ms_ago: 90_900,
   })
 
   const timed = run([start(countdown(60), 0, id)])
@@ -168,9 +179,28 @@ test('the session to save matches the schema, is capped at the target, and is em
     mode: 'countdown',
     target_seconds: 60,
     seconds: 20,
+    started_ms_ago: 20_000,
   })
 
-  expect(toSession(timed, 500_000, book)).toMatchObject({ seconds: 60, target_seconds: 60 })
+  expect(toSession(timed, 500_000, book)).toMatchObject({
+    seconds: 60,
+    target_seconds: 60,
+    started_ms_ago: 500_000,
+  })
+
+  // A pause is not read, but it is part of the time since the start.
+  const resumed = run(
+    [
+      { type: 'pause', at: 500 },
+      { type: 'resume', at: 3_600_500 },
+    ],
+    running,
+  )
+
+  expect(toSession(resumed, 3_602_000, book)).toMatchObject({
+    seconds: 2,
+    started_ms_ago: 3_602_000,
+  })
 
   for (const state of [running, timed, run([{ type: 'pause', at: 5000 }], timed)])
     expect(ReadingSessionSchema.safeParse(toSession(state, 5000, book)).success).toBe(true)

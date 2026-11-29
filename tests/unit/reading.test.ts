@@ -70,6 +70,7 @@ function readOn(
       book_id: pdf,
       mode: 'stopwatch',
       seconds: options.seconds,
+      started_ms_ago: options.seconds * 1000,
     })
 }
 
@@ -158,7 +159,14 @@ test('main computes the day, rejects pages outside a PDF and unknown books, and 
 
 test('saving a session again converges on one row and never loses seconds', () => {
   const id = randomUUID()
-  const session = { id, book_id: pdf, mode: 'stopwatch', seconds: 15 } as const
+
+  const session = {
+    id,
+    book_id: pdf,
+    mode: 'stopwatch',
+    seconds: 15,
+    started_ms_ago: 60_000,
+  } as const
 
   db.reading.saveSession(session)
   db.reading.saveSession(session)
@@ -178,7 +186,13 @@ test('saving a session again converges on one row and never loses seconds', () =
   expect(db.require(pdf).seconds_read).toBe(45)
 
   expect(() =>
-    db.reading.saveSession({ id, book_id: epub, mode: 'stopwatch', seconds: 50 }),
+    db.reading.saveSession({
+      id,
+      book_id: epub,
+      mode: 'stopwatch',
+      seconds: 50,
+      started_ms_ago: 60_000,
+    }),
   ).toThrow('sesión')
 
   expect(() =>
@@ -188,6 +202,7 @@ test('saving a session again converges on one row and never loses seconds', () =
       mode: 'countdown',
       target_seconds: 60,
       seconds: 50,
+      started_ms_ago: 60_000,
     }),
   ).toThrow('sesión')
 })
@@ -196,15 +211,69 @@ test('a session belongs to the day it started even when saved after midnight', (
   clock.set(2026, 3, 20, 23)
   const id = randomUUID()
 
-  db.reading.saveSession({ id, book_id: pdf, mode: 'stopwatch', seconds: 600 })
+  db.reading.saveSession({
+    id,
+    book_id: pdf,
+    mode: 'stopwatch',
+    seconds: 600,
+    started_ms_ago: 600_000,
+  })
 
   clock.set(2026, 3, 21, 0)
-  db.reading.saveSession({ id, book_id: pdf, mode: 'stopwatch', seconds: 4000 })
+
+  db.reading.saveSession({
+    id,
+    book_id: pdf,
+    mode: 'stopwatch',
+    seconds: 4000,
+    started_ms_ago: 4_000_000,
+  })
+
   expect(db.reading.stats().heatmap).toEqual([{ day: '2026-03-20', pages: 0, seconds: 4000 }])
 })
 
+test('the first save places the start by the time since it, not by the seconds read', () => {
+  // A 25 minute countdown started at 23:50 and ended while the laptop slept. It is first saved
+  // at 08:00 the next day, with 25 minutes read and 8 h 10 min since the start.
+  clock.set(2026, 3, 21, 8)
+
+  db.reading.saveSession({
+    id: randomUUID(),
+    book_id: pdf,
+    mode: 'countdown',
+    target_seconds: 1500,
+    seconds: 1500,
+    started_ms_ago: (8 * 60 + 10) * 60_000,
+  })
+
+  // A stopwatch paused in its first second at 23:59:50, resumed after midnight and saved at 08:00.
+  db.reading.saveSession({
+    id: randomUUID(),
+    book_id: pdf,
+    mode: 'stopwatch',
+    seconds: 20,
+    started_ms_ago: 8 * 3_600_000 + 10_000,
+  })
+
+  expect(db.reading.stats().heatmap).toEqual([{ day: '2026-03-20', pages: 0, seconds: 1520 }])
+})
+
+test('a session cannot claim more reading than the time since it started', () => {
+  const base = { id: randomUUID(), book_id: pdf, mode: 'stopwatch', seconds: 10 }
+
+  expect(ReadingSessionSchema.safeParse({ ...base, started_ms_ago: 10_000 }).success).toBe(true)
+  expect(ReadingSessionSchema.safeParse({ ...base, started_ms_ago: 9_999 }).success).toBe(false)
+  expect(ReadingSessionSchema.safeParse({ ...base, started_ms_ago: -1 }).success).toBe(false)
+  expect(ReadingSessionSchema.safeParse(base).success).toBe(false)
+
+  expect(
+    ReadingSessionSchema.safeParse({ ...base, started_ms_ago: 10_000, started_at: '2020-01-01' })
+      .success,
+  ).toBe(false)
+})
+
 test('a target belongs to a countdown only, in the schema and in the table', () => {
-  const base = { id: randomUUID(), book_id: pdf, seconds: 10 }
+  const base = { id: randomUUID(), book_id: pdf, seconds: 10, started_ms_ago: 10_000 }
 
   expect(
     ReadingSessionSchema.safeParse({ ...base, mode: 'stopwatch', target_seconds: 60 }).success,

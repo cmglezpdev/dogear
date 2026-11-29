@@ -165,16 +165,31 @@ export type PageVisit = z.infer<typeof PageVisitSchema>
 
 export const maxSessionSeconds = 24 * 60 * 60
 
+// How long ago a session may have started when it is saved. A paused timer can wait for days.
+export const maxSessionAgeMs = 366 * 24 * 60 * 60 * 1000
+
 const sessionFields = {
   id: z.uuid(),
   book_id: BookIdSchema,
   // Active reading time. Pauses are excluded.
   seconds: z.number().int().min(1).max(maxSessionSeconds),
+  // Clock time since the timer started, pauses included. Main subtracts it from its own clock to
+  // place the start, so the renderer never sends a date and the two clocks need not agree.
+  started_ms_ago: z.number().int().min(0).max(maxSessionAgeMs),
 }
+
+// A session cannot hold more active time than the clock time since it started.
+const startedBeforeItsTime = (session: { seconds: number; started_ms_ago: number }): boolean =>
+  session.seconds * 1000 <= session.started_ms_ago
+
+const startedMessage = 'El tiempo supera lo transcurrido desde el inicio.'
 
 // A target belongs to a countdown only, so the other combinations cannot be built.
 export const ReadingSessionSchema = z.discriminatedUnion('mode', [
-  z.object({ ...sessionFields, mode: z.literal('stopwatch') }).strict(),
+  z
+    .object({ ...sessionFields, mode: z.literal('stopwatch') })
+    .strict()
+    .refine(startedBeforeItsTime, startedMessage),
   z
     .object({
       ...sessionFields,
@@ -182,6 +197,7 @@ export const ReadingSessionSchema = z.discriminatedUnion('mode', [
       target_seconds: z.number().int().min(1).max(maxSessionSeconds),
     })
     .strict()
+    .refine(startedBeforeItsTime, startedMessage)
     .refine(
       (session) => session.seconds <= session.target_seconds,
       'El tiempo supera la cuenta atrás.',
