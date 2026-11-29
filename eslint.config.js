@@ -44,6 +44,8 @@ const shadcnRoles = {
   tabpanel: 'TabsContent',
   tooltip: 'Tooltip',
 }
+// Matches a class string, whether it is a plain literal, part of a template literal or a cn() argument.
+const classText = (pattern) => `:matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`
 const shadcnOnly = [
   ...Object.entries(shadcnElements).map(([element, use]) => ({
     selector: `JSXOpeningElement[name.name='${element}']`,
@@ -60,6 +62,18 @@ const shadcnOnly = [
   {
     selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
     message: 'Use Tooltip from @/components/ui instead of a title attribute.',
+  },
+  {
+    selector: `JSXOpeningElement[name.name='ToggleGroup']:not(:has(JSXAttribute[name.name='spacing'])) > JSXAttribute[name.name='className'] ${classText(/(^|[\s:])gap-/)}`,
+    message: 'ToggleGroup keeps its items joined (square inner corners, no left border) while spacing is 0. Set spacing={n} instead of a gap-* class.',
+  },
+  {
+    selector: `JSXOpeningElement[name.name='ButtonGroup'] > JSXAttribute[name.name='className'] ${classText(/(^|[\s:])gap-/)}`,
+    message: 'ButtonGroup joins its children and strips their inner corners, so a gap leaves them square. Use a flex div for separate buttons.',
+  },
+  {
+    selector: `JSXAttribute[name.name='className'] ${classText(/#[0-9a-fA-F]{3,8}|rgba?\(/)}`,
+    message: 'Colour literal in className. Add a token to :root in style.css and use its utility (bg-card, text-muted-foreground, ...).',
   },
 ]
 export default ts.config(
