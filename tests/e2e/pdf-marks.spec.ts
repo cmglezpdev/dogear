@@ -247,6 +247,12 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     await expect(editor).toBeFocused()
     await editor.press('ControlOrMeta+b')
     await editor.pressSequentially('Una idea en negrita')
+    const background = (name: string) =>
+      page
+        .getByRole('button', { name, exact: true })
+        .evaluate((element) => getComputedStyle(element).backgroundColor)
+
+    expect(await background('Negrita')).not.toBe(await background('Cursiva'))
     await editor.press('ControlOrMeta+b')
     await editor.press('Enter')
     await editor.pressSequentially('- un elemento')
