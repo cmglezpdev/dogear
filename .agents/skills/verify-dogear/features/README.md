@@ -7,7 +7,7 @@ This folder is the maintained source for verifying what a reader can do in Dogea
 - `pnpm build` ran after the last source change.
 - `dg launch` printed `ready: true`, and `dg doctor` exits 0 with no `problems`.
 - The session started on an empty data folder: `0 libros` and the empty state `Tu próxima lectura empieza aquí`.
-- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`) and `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`).
+- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`), `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`, no cover) and `tests/fixtures/cover.epub` (`Un libro bajo el sol`, the same chapters with a declared cover image).
 - Every shell call starts with `dg() { node .agents/skills/verify-dogear/scripts/control-dogear.mjs "$@"; }`.
 - Never drive an app this run did not launch.
 

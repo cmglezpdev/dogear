@@ -59,6 +59,20 @@ test('PDF and EPUB covers persist without their sources and older books receive 
     await page.screenshot({ path: 'tests/e2e/screenshots/library-covers.png' })
     expect(reopenedErrors).toEqual([])
 
+    // A ready cover whose file is gone is rendered again at the next launch.
+    const walk = (await page.evaluate(() => window.dogear.listBooks())).find(
+      (book) => book.format === 'pdf',
+    )
+
+    await app.close()
+    await rm(join(data, 'library', walk!.id, 'cover.jpg'))
+    app = await launch(data)
+    page = await app.firstWindow()
+    const repairErrors = collectErrors(page)
+
+    await expectCovers(page)
+    expect(repairErrors).toEqual([])
+
     // Reconstruct the database before covers to exercise backfill from the stored books alone.
     const books = await page.evaluate(() => window.dogear.listBooks())
 

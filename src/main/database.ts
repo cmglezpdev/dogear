@@ -150,6 +150,10 @@ export class LibraryDatabase {
     return this.require(id)
   }
 
+  resetCover(id: BookId): void {
+    this.db.prepare("UPDATE books SET cover = 'pending' WHERE id = ? AND cover = 'ready'").run(id)
+  }
+
   // Progress
 
   validateProgress(input: ReadingProgress): void {

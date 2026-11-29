@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { LibraryDatabase, migrations } from '@main/database'
@@ -87,6 +87,24 @@ test('a missing cover becomes none and cannot be replaced by a later save', asyn
   expect(await library.saveCover(book.id, image)).toEqual(saved)
   expect(await readdir(join(library.folder, book.id))).toEqual(['book.epub'])
   expect((await serveBook(new Request(coverUrl(book.id)), library)).status).toBe(404)
+})
+
+test('a ready cover whose file is missing or empty goes back to pending at launch', async () => {
+  const kept = await library.importFile(resolve('tests/fixtures/walk.pdf'))
+  const deleted = await library.importFile(resolve('tests/fixtures/garden.epub'))
+  const emptied = await library.importFile(resolve('tests/fixtures/cover.epub'))
+
+  for (const book of [kept, deleted, emptied]) await library.saveCover(book.id, image)
+
+  await rm(library.coverPath(deleted.id))
+  await writeFile(library.coverPath(emptied.id), new Uint8Array())
+  await library.checkCovers()
+
+  expect(db.require(kept.id).cover).toBe('ready')
+  expect(db.require(deleted.id).cover).toBe('pending')
+  expect(db.require(emptied.id).cover).toBe('pending')
+  expect((await library.saveCover(deleted.id, image)).cover).toBe('ready')
+  expect(new Uint8Array(await readFile(library.coverPath(deleted.id)))).toEqual(image)
 })
 
 test('concurrent cover resolutions converge on the first save', async () => {

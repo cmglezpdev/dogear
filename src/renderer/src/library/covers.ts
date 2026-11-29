@@ -23,65 +23,98 @@ function jpeg(canvas: HTMLCanvasElement): Promise<Blob | null> {
   })
 }
 
+// An SVG drawn as an image cannot load other files, so one that points at them would draw blank.
+function svgLinksFiles(svg: string): boolean {
+  const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml')
+
+  return [...parsed.querySelectorAll('*')].some((element) =>
+    [...element.attributes].some(
+      (attribute) => attribute.localName === 'href' && !/^(#|data:)/.test(attribute.value.trim()),
+    ),
+  )
+}
+
+// Loading reads the image size without decoding its pixels. An image that cannot load is no cover.
+async function loadImage(url: string): Promise<HTMLImageElement | null> {
+  const image = new Image()
+
+  image.src = url
+
+  const loaded = await new Promise<boolean>((resolve) => {
+    image.onload = () => resolve(true)
+    image.onerror = () => resolve(false)
+  })
+
+  return loaded && image.naturalWidth && image.naturalHeight ? image : null
+}
+
 async function epubCover(book: Book): Promise<Blob | null> {
   const epub = await makeBook(bookUrl(book.id))
 
   try {
     const blob = await epub.getCover()
+    const svg = blob?.type === 'image/svg+xml'
 
-    if (!blob) return null
+    if (!blob || (svg && svgLinksFiles(await blob.text()))) return null
 
-    const url = blob.type === 'image/svg+xml' ? URL.createObjectURL(blob) : null
-    const image = url ? new Image() : await createImageBitmap(blob)
+    const url = URL.createObjectURL(blob)
 
     try {
-      if (image instanceof HTMLImageElement && url) {
-        image.src = url
-        await image.decode()
-      }
+      const image = await loadImage(url)
 
-      const canvas = coverCanvas(image.width, image.height)
+      if (!image) return null
+
+      const canvas = coverCanvas(image.naturalWidth, image.naturalHeight)
       const context = canvas.getContext('2d')
 
-      if (!context) return null
+      if (!context) throw new Error('No 2D canvas context for the cover.')
 
       context.fillStyle = 'white'
       context.fillRect(0, 0, canvas.width, canvas.height)
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+      if (svg) context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      else {
+        // Decode at the cover size, so a huge image never sits in memory at full size.
+        const bitmap = await createImageBitmap(blob, {
+          resizeWidth: canvas.width,
+          resizeHeight: canvas.height,
+          resizeQuality: 'high',
+        })
+
+        context.drawImage(bitmap, 0, 0)
+        bitmap.close()
+      }
 
       return await jpeg(canvas)
     } finally {
-      if (url) URL.revokeObjectURL(url)
-      if (image instanceof ImageBitmap) image.close()
+      URL.revokeObjectURL(url)
     }
   } finally {
     epub.destroy?.()
   }
 }
 
+// Null means the book has no usable cover and is saved as none. Any other failure throws and
+// leaves the book pending, so the next launch tries again.
 export async function renderCover(book: Book): Promise<Blob | null> {
+  if (book.format === 'epub') return epubCover(book)
+
+  const task = openPdf(book.id)
+
   try {
-    if (book.format === 'epub') return await epubCover(book)
+    const pdf = await task.promise
+    const page = await pdf.getPage(1)
+    const viewport = page.getViewport({ scale: 1 })
+    const canvas = coverCanvas(viewport.width, viewport.height)
 
-    const task = openPdf(book.id)
+    await page.render({
+      canvas,
+      viewport: page.getViewport({ scale: canvas.width / viewport.width }),
+    }).promise
 
-    try {
-      const pdf = await task.promise
-      const page = await pdf.getPage(1)
-      const viewport = page.getViewport({ scale: 1 })
-      const canvas = coverCanvas(viewport.width, viewport.height)
-
-      await page.render({
-        canvas,
-        viewport: page.getViewport({ scale: canvas.width / viewport.width }),
-      }).promise
-
-      return await jpeg(canvas)
-    } finally {
-      await task.destroy()
-    }
-  } catch {
-    return null
+    return await jpeg(canvas)
+  } finally {
+    await task.destroy()
   }
 }
 
@@ -105,7 +138,7 @@ export function useCovers(books: Book[], setBooks: Dispatch<SetStateAction<Book[
             current.map((item) => (item.id === saved.id ? { ...item, cover: saved.cover } : item)),
           )
         } catch {
-          // A failed cover save keeps the placeholder and can retry at the next launch.
+          // A failed render or save keeps the book pending and the placeholder, and the next launch retries.
         }
       })
     }

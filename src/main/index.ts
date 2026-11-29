@@ -82,6 +82,8 @@ void app.whenReady().then(() => {
   progress = new ProgressWriter(db)
   protocol.handle('dogear', (request) => serveBook(request, library))
 
+  const coversChecked = library.checkCovers()
+
   // IPC handlers
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
     ipcMain.handle(channel, (event, input: unknown) => {
@@ -91,8 +93,9 @@ void app.whenReady().then(() => {
     })
   }
 
-  register('books:list', () => {
+  register('books:list', async () => {
     progress.flush()
+    await coversChecked
 
     return db.list()
   })

@@ -198,7 +198,7 @@ export function App() {
                       .catch((error) => toast.error(String(error)))
                   }}
                 >
-                  <BookCover book={item} />
+                  <BookCover key={item.cover} book={item} />
 
                   <div className="book-info">
                     <h2>{item.title}</h2>

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rename, rm, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -59,6 +59,20 @@ export class Library {
     this.db.require(id)
 
     return join(this.folder, id, 'cover.jpg')
+  }
+
+  // A ready cover whose file is missing or empty goes back to pending, so the library renders it again.
+  async checkCovers(): Promise<void> {
+    for (const book of this.db.list()) {
+      if (book.cover !== 'ready') continue
+
+      const size = await stat(this.coverPath(book.id)).then(
+        (file) => file.size,
+        () => 0,
+      )
+
+      if (!size) this.db.resetCover(book.id)
+    }
   }
 
   async saveCover(id: BookId, image: Uint8Array | null): Promise<Book> {
