@@ -148,8 +148,9 @@ export function App() {
           {books.length ? (
             <div className="book-grid">
               {books.map((item) => (
-                <button
-                  className="book-card"
+                <Button
+                  variant="ghost"
+                  className="book-card block h-auto max-w-[245px] rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
                   key={item.id}
                   onClick={() => {
                     void window.dogear
@@ -160,7 +161,7 @@ export function App() {
                 >
                   <div className={`book-cover ${item.format}`}>
                     <Badge variant="outline" className="w-fit border-current/20 text-[10px] tracking-[2px] text-inherit">{item.format.toUpperCase()}</Badge>
-                    <BookOpen size={42} strokeWidth={1} />
+                    <BookOpen className="size-[42px]" strokeWidth={1} />
                     <strong>{item.title}</strong>
                   </div>
                   <div className="book-info">
@@ -170,7 +171,7 @@ export function App() {
                     <span>{Math.round(item.progress * 100)}% leído</span>
                     <span>{formatDuration(item.seconds_read)} de lectura · {item.note_count} {item.note_count === 1 ? 'nota' : 'notas'}</span>
                   </div>
-                </button>
+                </Button>
               ))}
             </div>
           ) : (

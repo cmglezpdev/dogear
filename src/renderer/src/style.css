@@ -142,15 +142,6 @@
   gap: 34px;
   max-width: 1200px;
 }
-.book-card {
-  text-align: left;
-  cursor: pointer;
-  border: 0;
-  background: none;
-  padding: 0;
-  max-width: 245px;
-  border-radius: 8px;
-}
 .book-cover {
   height: 235px;
   background: #dfe4d5;
