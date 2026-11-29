@@ -35,6 +35,10 @@ Keep changes working in Codex and Claude Code. Use English identifiers and commi
 - Main debounces progress writes and flushes on navigation and normal quit. PDF rendering mounts only pages near the viewport. Preserve PDF.js selectable text and Foliate's CFI navigation.
 - Keep the production CSP strict. EPUB scripts and external resources must not execute. Development uses a per-run nonce for Vite's React preamble.
 
+## UI components
+
+Build renderer UI from shadcn/ui components in `src/renderer/src/components/ui`, imported from `@/components/ui/...`. `pnpm lint` rejects raw controls (`<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, ...), hand-made ARIA widgets (`role="dialog"`, `role="tab"`, `aria-pressed`, ...) and `title` hints anywhere else in the renderer, and inline `eslint-disable` comments have no effect there. When a control is missing, add the shadcn component with `pnpm dlx shadcn@latest add <name>` (list: https://ui.shadcn.com/docs/components) instead of writing one. Files in `components/ui` come only from that command; change one by hand only to fix a real bug. Theme colours are the shadcn tokens in `style.css`.
+
 ## Code discovery
 
 Prefer codebase-memory-mcp `search_graph`, `trace_path`, `get_code_snippet`, and `query_graph` over filesystem code search. Index this repository if absent. Fall back to `rg` for string literals, configuration, or incomplete graph coverage.
