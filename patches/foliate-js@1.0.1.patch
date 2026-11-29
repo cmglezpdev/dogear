@@ -1,0 +1,13 @@
+diff --git a/paginator.js b/paginator.js
+index 95c4d0dae16bd96c3ace91bbd87fd1bea1c9f571..ecd0e84e5b7d8d8d7818ea3939261f12302eb676 100644
+--- a/paginator.js
++++ b/paginator.js
+@@ -770,7 +770,7 @@ export class Paginator extends HTMLElement {
+         return { height, width, margin, gap, columnWidth }
+     }
+     render() {
+-        if (!this.#view) return
++        if (!this.#view?.document?.body) return
+         this.#view.render(this.#beforeRender({
+             vertical: this.#vertical,
+             rtl: this.#rtl,
