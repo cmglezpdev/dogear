@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { launch, importThroughDialog, collectErrors, selectWithMouse } from './helpers'
 
-test('reader controls support keyboard tabs, selects, tool choices and popover dismissal', async () => {
+test('reader controls support keyboard tabs, colour choices, tools and popover dismissal', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-keyboard-'))
   const app = await launch(data)
 
@@ -34,20 +34,20 @@ test('reader controls support keyboard tabs, selects, tool choices and popover d
     await page.keyboard.press('ArrowLeft')
     await expect(notes).toHaveAttribute('aria-selected', 'true')
 
-    const filter = page.getByRole('combobox', { name: 'Filtrar por color' })
+    const filter = page.getByRole('radiogroup', { name: 'Filtrar por color', exact: true })
+    const all = filter.getByRole('radio', { name: 'Todos', exact: true })
+    const blue = filter.getByRole('radio', { name: 'Azul', exact: true })
 
-    await filter.focus()
-    await filter.press('Enter')
-    await expect(page.getByRole('listbox')).toBeVisible()
-    await expect(page.getByRole('option', { name: 'Todos los colores', exact: true })).toBeFocused()
-    await page.keyboard.press('End')
-
-    await expect(
-      page.getByRole('option', { name: 'Azul: Para revisar', exact: true }),
-    ).toBeFocused()
-
-    await page.keyboard.press('Enter')
-    await expect(filter).toContainText('Azul: Para revisar')
+    await all.focus()
+    await all.press('End')
+    await expect(blue).toBeFocused()
+    await blue.press('Space')
+    await expect(blue).toHaveAttribute('aria-checked', 'true')
+    await blue.press('Home')
+    await expect(all).toBeFocused()
+    await all.press('Space')
+    await expect(all).toHaveAttribute('aria-checked', 'true')
+    await expect(blue).toHaveAttribute('aria-checked', 'false')
 
     const note = page.getByRole('radio', { name: 'Nota adhesiva', exact: true })
     const pen = page.getByRole('radio', { name: 'Lápiz', exact: true })
