@@ -15,6 +15,7 @@ import {
 import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
+import { isExternalLink } from './links'
 import { serveBook } from './protocol'
 import { background, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
@@ -64,15 +65,8 @@ function createWindow(): void {
   win.once('ready-to-show', () => showWindow(win))
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    const target = URL.canParse(url) ? new URL(url) : null
-
-    const external =
-      target?.protocol === 'mailto:' ||
-      (target !== null &&
-        ['http:', 'https:'].includes(target.protocol) &&
-        target.origin !== new URL(win.webContents.getURL()).origin)
-
-    if (external) void shell.openExternal(url).catch(() => undefined)
+    if (isExternalLink(url, win.webContents.getURL()))
+      void shell.openExternal(url).catch(() => undefined)
 
     return { action: 'deny' }
   })
