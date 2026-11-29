@@ -136,39 +136,6 @@
   color: var(--muted-foreground);
   font-size: 13px;
 }
-.empty-state {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  flex-direction: column;
-  padding: 70px 10px;
-}
-.empty-icon {
-  display: grid;
-  place-items: center;
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: #e9ecdf;
-  color: #737f60;
-  margin-bottom: 25px;
-}
-.empty-state h2 {
-  font-family: Georgia, serif;
-  font-size: 25px;
-  font-weight: 400;
-}
-.empty-state p {
-  color: var(--muted-foreground);
-  line-height: 1.9;
-  font-size: 14px;
-  margin: 14px 0 25px;
-}
-.empty-state > span {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  margin-top: 35px;
-}
 .book-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -205,10 +172,6 @@
 .book-card:hover .book-cover {
   transform: translateY(-4px);
 }
-.book-cover > span {
-  font-size: 10px;
-  letter-spacing: 2px;
-}
 .book-cover > strong {
   font-family: Georgia, serif;
   font-size: 21px;
@@ -234,17 +197,6 @@
 .book-info > span {
   font-size: 11px;
   color: var(--muted-foreground);
-}
-.progress-track {
-  height: 3px;
-  background: var(--border);
-  margin-bottom: 6px;
-  border-radius: 3px;
-}
-.progress-track > div {
-  height: 100%;
-  background: #7c886a;
-  border-radius: 3px;
 }
 .reader-title {
   flex: 1;
@@ -284,15 +236,6 @@
   line-height: 1.8;
   color: var(--muted-foreground);
 }
-.error {
-  background: #f6e4dd;
-  color: #813e2e;
-  padding: 8px 32px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-}
 .drop-overlay {
   position: fixed;
   inset: 12px;
@@ -307,10 +250,6 @@
   border-radius: 16px;
 }
 @media (prefers-color-scheme: dark) {
-  .empty-icon {
-    background: #343e2b;
-    color: #adbc98;
-  }
   .book-cover {
     background: #3e4b32;
     color: #d8e0cd;
