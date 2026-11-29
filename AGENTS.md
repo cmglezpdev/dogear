@@ -39,6 +39,12 @@ Keep changes working in Codex and Claude Code. Use English identifiers and commi
 
 Build renderer UI from shadcn/ui components in `src/renderer/src/components/ui`, imported from `@/components/ui/...`. `pnpm lint` rejects raw controls (`<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, ...), hand-made ARIA widgets (`role="dialog"`, `role="tab"`, `aria-pressed`, ...) and `title` hints anywhere else in the renderer, and inline `eslint-disable` comments have no effect there. When a control is missing, add the shadcn component with `pnpm dlx shadcn@latest add <name>` (list: https://ui.shadcn.com/docs/components) instead of writing one. Files in `components/ui` come only from that command; change one by hand only to fix a real bug. Theme colours are the shadcn tokens in `style.css`.
 
+Lint cannot see components rebuilt from `div`s and CSS (a card, a dropdown, a collapsible section). The `shadcn-audit` skill reviews the changed renderer files for those and lists the component to use. Only the user runs it, because it reads every changed file: when a change touches renderer UI, end your report by reminding the user to run `/shadcn-audit` (Codex: `$shadcn-audit`), and do not run it yourself.
+
+## Skill folders
+
+Project skills live in `.agents/skills/<name>/`, where Codex reads them. `.claude/skills/<name>` is a relative symlink to that folder for Claude Code. `agents/openai.yaml` with `allow_implicit_invocation: false` and `disable-model-invocation: true` keep a skill user-only in both.
+
 ## Code discovery
 
 Prefer codebase-memory-mcp `search_graph`, `trace_path`, `get_code_snippet`, and `query_graph` over filesystem code search. Index this repository if absent. Fall back to `rg` for string literals, configuration, or incomplete graph coverage.
