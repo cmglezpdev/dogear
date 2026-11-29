@@ -8,9 +8,16 @@ export type CountdownPlan = Extract<Plan, { mode: 'countdown' }>
 
 export type TimerState =
   | { status: 'idle' }
-  | { status: 'running'; id: string; plan: Plan; elapsedMs: number; resumedAt: number }
-  | { status: 'paused'; id: string; plan: Plan; elapsedMs: number }
-  | { status: 'finished'; id: string; plan: CountdownPlan; elapsedMs: number }
+  | {
+      status: 'running'
+      id: string
+      plan: Plan
+      startedAt: number
+      elapsedMs: number
+      resumedAt: number
+    }
+  | { status: 'paused'; id: string; plan: Plan; startedAt: number; elapsedMs: number }
+  | { status: 'finished'; id: string; plan: CountdownPlan; startedAt: number; elapsedMs: number }
 
 export type TimerEvent =
   | { type: 'start'; id: string; plan: Plan; at: number }
@@ -55,13 +62,26 @@ function settle(state: TimerState, at: number): TimerState {
   if (state.status !== 'running' || state.plan.mode !== 'countdown') return state
   if (elapsedMs(state, at) < targetMs(state.plan)) return state
 
-  return { status: 'finished', id: state.id, plan: state.plan, elapsedMs: targetMs(state.plan) }
+  return {
+    status: 'finished',
+    id: state.id,
+    plan: state.plan,
+    startedAt: state.startedAt,
+    elapsedMs: targetMs(state.plan),
+  }
 }
 
 export function timerReducer(previous: TimerState, event: TimerEvent): TimerState {
   if (event.type === 'start') {
     return previous.status === 'idle'
-      ? { status: 'running', id: event.id, plan: event.plan, elapsedMs: 0, resumedAt: event.at }
+      ? {
+          status: 'running',
+          id: event.id,
+          plan: event.plan,
+          startedAt: event.at,
+          elapsedMs: 0,
+          resumedAt: event.at,
+        }
       : previous
   }
 
@@ -74,6 +94,7 @@ export function timerReducer(previous: TimerState, event: TimerEvent): TimerStat
             status: 'paused',
             id: state.id,
             plan: state.plan,
+            startedAt: state.startedAt,
             elapsedMs: elapsedMs(state, event.at),
           }
         : state
@@ -83,6 +104,7 @@ export function timerReducer(previous: TimerState, event: TimerEvent): TimerStat
             status: 'running',
             id: state.id,
             plan: state.plan,
+            startedAt: state.startedAt,
             elapsedMs: state.elapsedMs,
             resumedAt: event.at,
           }
@@ -97,6 +119,7 @@ export function timerReducer(previous: TimerState, event: TimerEvent): TimerStat
             status: 'running',
             id: event.id,
             plan: { mode: 'stopwatch' },
+            startedAt: event.at,
             elapsedMs: 0,
             resumedAt: event.at,
           }
@@ -112,7 +135,9 @@ export function toSession(state: TimerState, at: number, bookId: BookId): Readin
 
   if (seconds < 1) return null
 
-  const base = { id: state.id, book_id: bookId, seconds }
+  // Clock time since the start, pauses included. Main places the start with it.
+  const startedMsAgo = Math.max(seconds * 1000, Math.round(at - state.startedAt))
+  const base = { id: state.id, book_id: bookId, seconds, started_ms_ago: startedMsAgo }
 
   return state.plan.mode === 'countdown'
     ? { ...base, mode: 'countdown', target_seconds: state.plan.targetSeconds }

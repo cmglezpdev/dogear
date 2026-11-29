@@ -8,3 +8,4 @@ src/renderer/public/pdfjs/
 .claude/*
 !.claude/skills/
 .pnpm-store/
+.verify-dogear/

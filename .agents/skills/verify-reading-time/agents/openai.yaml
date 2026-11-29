@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Verify reading time'
+  short_description: 'Check every timer action sequence against the reading-time rules'
+  default_prompt: 'Use $verify-reading-time to check this change against the reading-time rules.'

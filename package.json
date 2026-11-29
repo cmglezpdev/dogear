@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:e2e": "pnpm build && playwright test",
     "fixtures": "node scripts/fixtures.mjs",
-    "verify:dev": "node scripts/verify-dev.mjs"
+    "verify:dev": "node scripts/verify-dev.mjs",
+    "verify:reading-time": "vitest run --config tests/formal/reading-time/vitest.config.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
