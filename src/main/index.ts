@@ -7,6 +7,7 @@ import {
   AnnotationSchema,
   AnnotationKeySchema,
   ColorLabelsSchema,
+  CoverSchema,
   BookIdSchema,
   PageVisitSchema,
   ProgressSchema,
@@ -124,6 +125,12 @@ void app.whenReady().then(() => {
     progress.flush()
 
     return db.open(BookIdSchema.parse(input))
+  })
+
+  register('books:cover', (input) => {
+    const cover = CoverSchema.parse(input)
+
+    return library.saveCover(cover.id, cover.image)
   })
 
   register('books:progress', (input) => progress.schedule(ProgressSchema.parse(input)))

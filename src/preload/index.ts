@@ -13,6 +13,7 @@ const api: DogearAPI = {
   getColorLabels: () => ipcRenderer.invoke('colors:get'),
   saveColorLabels: (labels) => ipcRenderer.invoke('colors:save', labels),
 
+  saveCover: (input) => ipcRenderer.invoke('books:cover', input),
   listBooks: () => ipcRenderer.invoke('books:list'),
   importBooks: () => ipcRenderer.invoke('books:import'),
   importDrop: (files) =>

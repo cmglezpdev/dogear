@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readFile, rename, rm } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -40,6 +40,7 @@ function metadataText(value: unknown): string | null {
 
 export class Library {
   readonly folder: string
+  private readonly coverWrites = new Map<BookId, Promise<Book>>()
 
   constructor(
     readonly db: LibraryDatabase,
@@ -52,6 +53,46 @@ export class Library {
     const book = this.db.require(id)
 
     return join(this.folder, id, `book.${book.format}`)
+  }
+
+  coverPath(id: BookId): string {
+    this.db.require(id)
+
+    return join(this.folder, id, 'cover.jpg')
+  }
+
+  async saveCover(id: BookId, image: Uint8Array | null): Promise<Book> {
+    const existing = this.coverWrites.get(id)
+
+    if (existing) return existing
+
+    const operation = this.writeCover(id, image)
+
+    this.coverWrites.set(id, operation)
+
+    try {
+      return await operation
+    } finally {
+      this.coverWrites.delete(id)
+    }
+  }
+
+  private async writeCover(id: BookId, image: Uint8Array | null): Promise<Book> {
+    const book = this.db.require(id)
+
+    if (book.cover !== 'pending') return book
+    if (!image) return this.db.saveCover(id, 'none')
+
+    const temporary = join(this.folder, id, `.cover-${randomUUID()}`)
+
+    try {
+      await writeFile(temporary, image, { flag: 'wx' })
+      await rename(temporary, this.coverPath(id))
+
+      return this.db.saveCover(id, 'ready')
+    } finally {
+      await rm(temporary, { force: true })
+    }
   }
 
   async importFile(source: string): Promise<Book> {

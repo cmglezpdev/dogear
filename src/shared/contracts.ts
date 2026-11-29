@@ -16,8 +16,20 @@ export const LocatorSchema = z.discriminatedUnion('kind', [
 
 export type Locator = z.infer<typeof LocatorSchema>
 
+export const CoverStateSchema = z.enum(['pending', 'ready', 'none'])
+
+export const CoverSchema = z.object({
+  id: BookIdSchema,
+  image: z
+    .instanceof(Uint8Array)
+    .refine((image) => image.byteLength <= 2 * 1024 * 1024)
+    .refine((image) => image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff)
+    .nullable(),
+})
+
 export const BookSchema = z.object({
   id: BookIdSchema,
+  cover: CoverStateSchema,
   format: z.enum(['pdf', 'epub']),
   title: z.string(),
   author: z.string().nullable(),
@@ -258,6 +270,7 @@ export interface DogearAPI {
   getColorLabels(): Promise<ColorLabels>
   saveColorLabels(labels: ColorLabels): Promise<ColorLabels>
 
+  saveCover(input: z.infer<typeof CoverSchema>): Promise<Book>
   listBooks(): Promise<Book[]>
   importBooks(): Promise<Book[]>
   importDrop(files: File[]): Promise<Book[]>
@@ -266,3 +279,5 @@ export interface DogearAPI {
 }
 
 export const bookUrl = (id: BookId): string => `dogear://book/${id}`
+
+export const coverUrl = (id: BookId): string => `dogear://cover/${id}`
