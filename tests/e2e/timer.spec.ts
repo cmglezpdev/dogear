@@ -82,9 +82,9 @@ test('a short countdown ends by itself with a calm message and can continue as a
   const { app, page, errors } = await openPdf(data)
   try {
     await page.getByRole('button', { name: 'Temporizador' }).click()
-    await page.getByRole('button', { name: 'Cuenta atrás' }).click()
-    for (const minutes of [15, 25, 30, 45]) await expect(page.getByRole('button', { name: `${minutes} min`, exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Otra' }).click()
+    await page.getByRole('radio', { name: 'Cuenta atrás' }).click()
+    for (const minutes of [15, 25, 30, 45]) await expect(page.getByRole('radio', { name: `${minutes} min`, exact: true })).toBeVisible()
+    await page.getByRole('radio', { name: 'Otra' }).click()
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeDisabled()
     await page.getByRole('textbox', { name: 'Minutos de la cuenta atrás' }).fill('0,05')
     await page.getByRole('button', { name: 'Empezar' }).click()
