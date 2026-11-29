@@ -446,6 +446,13 @@ test('comment editors fix scheme-less links, refuse oversized comments and keep 
     await address.press('Enter')
     await expect(page.getByText('Usa una dirección http, https o mailto.')).toBeVisible()
     await expect(address).toHaveAttribute('aria-invalid', 'true')
+
+    // The refused address keeps the focus, so correcting it cannot type over the comment
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
+
+    await expect(address).toBeFocused()
     await address.fill('https://example.com/otra')
     await expect(page.getByText('Usa una dirección http, https o mailto.')).toBeHidden()
     await expect(address).toHaveAttribute('aria-invalid', 'false')

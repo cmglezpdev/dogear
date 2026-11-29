@@ -133,16 +133,20 @@ export function RichTextEditor({
   ]
 
   const applyLink = (): void => {
-    const chain = editor.chain().focus().extendMarkRange('link')
     const address = url.trim()
+    const href = withScheme(address)
 
-    if (address && !chain.setLink({ href: withScheme(address) }).run()) {
+    // Check first: a chain moves the focus to the editor, and closes the popover, even when it fails.
+    if (address && !editor.can().setLink({ href })) {
       setLinkInvalid(true)
 
       return
     }
 
-    if (!address) chain.unsetLink().run()
+    const chain = editor.chain().focus().extendMarkRange('link')
+
+    if (address) chain.setLink({ href }).run()
+    else chain.unsetLink().run()
 
     setLinkOpen(false)
   }
