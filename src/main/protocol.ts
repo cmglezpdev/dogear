@@ -26,17 +26,26 @@ export function parseRange(
     : null
 }
 
-// Serve books over dogear://book/<id>
+// Serve library files over dogear://book/<id> and dogear://cover/<id>
 
 export async function serveBook(request: Request, library: Library): Promise<Response> {
   const url = new URL(request.url)
   const id = BookIdSchema.safeParse(url.pathname.slice(1))
 
-  if (url.host !== 'book' || !id.success || !['GET', 'HEAD'].includes(request.method))
+  if (
+    !['book', 'cover'].includes(url.host) ||
+    !id.success ||
+    !['GET', 'HEAD'].includes(request.method)
+  )
     return new Response(null, { status: 404 })
 
   try {
-    const path = library.path(id.data)
+    const book = library.db.require(id.data)
+    const isCover = url.host === 'cover'
+
+    if (isCover && book.cover !== 'ready') return new Response(null, { status: 404 })
+
+    const path = isCover ? library.coverPath(id.data) : library.path(id.data)
     const size = (await stat(path)).size
     const rangeHeader = request.headers.get('Range')
     const range = parseRange(rangeHeader, size)
@@ -44,10 +53,12 @@ export async function serveBook(request: Request, library: Library): Promise<Res
     if (!range)
       return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
 
-    const book = library.db.require(id.data)
-
     const headers: Record<string, string> = {
-      'Content-Type': book.format === 'pdf' ? 'application/pdf' : 'application/epub+zip',
+      'Content-Type': isCover
+        ? 'image/jpeg'
+        : book.format === 'pdf'
+          ? 'application/pdf'
+          : 'application/epub+zip',
       'Accept-Ranges': 'bytes',
       'Content-Length': String(range.end - range.start + 1),
       'Access-Control-Allow-Origin': '*',

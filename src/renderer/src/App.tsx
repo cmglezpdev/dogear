@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
 import type { Book, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -11,6 +10,8 @@ import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
 import { StatsView } from './stats/StatsView'
 import { formatDuration } from '@shared/format'
+import { BookCover } from './library/BookCover'
+import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
 
 export function App() {
@@ -47,6 +48,8 @@ export function App() {
   useEffect(() => {
     void refresh().catch((error) => toast.error(String(error)))
   }, [refresh])
+
+  useCovers(books, setBooks)
 
   // Import
   const importBooks = async (files?: File[]): Promise<void> => {
@@ -195,16 +198,7 @@ export function App() {
                       .catch((error) => toast.error(String(error)))
                   }}
                 >
-                  <div className={`book-cover ${item.format}`}>
-                    <Badge
-                      variant="outline"
-                      className="w-fit border-current/20 text-[10px] tracking-[2px] text-inherit"
-                    >
-                      {item.format.toUpperCase()}
-                    </Badge>
-                    <BookOpen className="size-[42px]" strokeWidth={1} />
-                    <strong>{item.title}</strong>
-                  </div>
+                  <BookCover key={item.cover} book={item} />
 
                   <div className="book-info">
                     <h2>{item.title}</h2>

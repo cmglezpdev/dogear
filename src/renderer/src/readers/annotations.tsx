@@ -1,28 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  defaultColorLabels,
-  type Annotation,
-  type AnnotationColor,
-  type AnnotationDraft,
-  type BookId,
-  type ColorLabels,
-} from '@shared/contracts'
+import { Check } from 'lucide-react'
+import type { Annotation, AnnotationColor, AnnotationDraft, BookId } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RichTextEditor } from './RichText'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export const colors: AnnotationColor[] = ['yellow', 'red', 'green', 'blue']
 
-export const colorNames: ColorLabels = {
+export const colorNames: Record<AnnotationColor, string> = {
   yellow: 'Amarillo',
   red: 'Rojo',
   green: 'Verde',
   blue: 'Azul',
 }
 
-export const colorValues: ColorLabels = {
+export const colorValues: Record<AnnotationColor, string> = {
   yellow: '#f1cc43',
   red: '#ee7773',
   green: '#80bc79',
@@ -31,7 +26,6 @@ export const colorValues: ColorLabels = {
 
 export function useAnnotations(bookId: BookId) {
   const [annotations, setAnnotations] = useState<Annotation[]>([])
-  const [labels, setLabels] = useState(defaultColorLabels)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
 
@@ -41,11 +35,11 @@ export function useAnnotations(bookId: BookId) {
   useEffect(() => {
     alive.current = true
 
-    void Promise.all([window.dogear.listAnnotations(bookId), window.dogear.getColorLabels()])
-      .then(([items, labels]) => {
+    void window.dogear
+      .listAnnotations(bookId)
+      .then((items) => {
         if (alive.current) {
           setAnnotations(items)
-          setLabels(labels)
           setLoaded(true)
         }
       })
@@ -97,15 +91,7 @@ export function useAnnotations(bookId: BookId) {
     }
   }, [])
 
-  const saveLabels = useCallback(async (labels: ColorLabels) => {
-    try {
-      setLabels(await window.dogear.saveColorLabels(labels))
-    } catch (error) {
-      setError(`No se pudieron guardar los colores. ${String(error)}`)
-    }
-  }, [])
-
-  return { annotations, labels, create, update, remove, saveLabels, error, loaded }
+  return { annotations, create, update, remove, error, loaded }
 }
 
 export type AnnotationStore = ReturnType<typeof useAnnotations>
@@ -116,37 +102,54 @@ export interface PopoverSelection {
   y: number
 }
 
-export function ColorChoices({
-  labels,
-  value,
-  onChange,
-}: {
-  labels: ColorLabels
-  value: AnnotationColor
-  onChange: (color: AnnotationColor) => void
-}) {
+type ColorChoicesProps = { label: string } & (
+  | {
+      allowAll: true
+      value: AnnotationColor | null
+      onChange: (color: AnnotationColor | null) => void
+    }
+  | { allowAll?: false; value: AnnotationColor; onChange: (color: AnnotationColor) => void }
+)
+
+export function ColorChoices(props: ColorChoicesProps) {
   return (
     <ToggleGroup
       type="single"
       spacing={1.5}
       className="flex-wrap justify-start"
-      aria-label="Colores"
-      value={value}
-      onValueChange={(chosen) => onChange(colors.find((color) => color === chosen) ?? value)}
+      aria-label={props.label}
+      value={props.value ?? 'all'}
+      onValueChange={(chosen) => {
+        if (chosen === 'all' && props.allowAll) {
+          props.onChange(null)
+
+          return
+        }
+
+        const color = colors.find((color) => color === chosen) ?? props.value
+
+        if (color) props.onChange(color)
+      }}
     >
-      {colors.map((color) => (
-        <ToggleGroupItem
-          key={color}
-          value={color}
-          className="h-auto gap-1.5 p-1.5 text-left text-[11px] data-[state=on]:ring-1 data-[state=on]:ring-muted-foreground"
-          aria-label={`${colorNames[color]}: ${labels[color]}`}
-        >
-          <span
-            className="size-[13px] shrink-0 rounded-full"
-            style={{ background: colorValues[color] }}
-          />
-          <span>{labels[color]}</span>
+      {props.allowAll && (
+        <ToggleGroupItem value="all" className="h-7 px-2 text-[11px]">
+          Todos
         </ToggleGroupItem>
+      )}
+      {colors.map((color) => (
+        <Tooltip key={color}>
+          <TooltipTrigger asChild>
+            <ToggleGroupItem
+              value={color}
+              className="size-5 min-w-5 rounded-full p-0 text-(--note-foreground) hover:text-(--note-foreground)"
+              style={{ background: colorValues[color] }}
+              aria-label={colorNames[color]}
+            >
+              {props.value === color && <Check className="size-3" strokeWidth={3} />}
+            </ToggleGroupItem>
+          </TooltipTrigger>
+          <TooltipContent>{colorNames[color]}</TooltipContent>
+        </Tooltip>
       ))}
     </ToggleGroup>
   )
@@ -202,7 +205,7 @@ export function AnnotationPopover({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <ColorChoices
-          labels={store.labels}
+          label="Colores"
           value={color}
           onChange={(chosen) => {
             setColor(chosen)

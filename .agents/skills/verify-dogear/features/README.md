@@ -7,7 +7,7 @@ This folder is the maintained source for verifying what a reader can do in Dogea
 - `pnpm build` ran after the last source change.
 - `dg launch` printed `ready: true`, and `dg doctor` exits 0 with no `problems`.
 - The session started on an empty data folder: `0 libros` and the empty state `Tu próxima lectura empieza aquí`.
-- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`) and `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`).
+- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`), `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`, no cover) and `tests/fixtures/cover.epub` (`Un libro bajo el sol`, the same chapters with a declared cover image).
 - Every shell call starts with `dg() { node .agents/skills/verify-dogear/scripts/control-dogear.mjs "$@"; }`.
 - Never drive an app this run did not launch.
 
@@ -44,6 +44,6 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 - [Import books](./import.md) covers the import button, the empty-state button, file drop, the stored copy and duplicate imports.
 - [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
 - [Read an EPUB](./read-epub.md) covers opening, previous and next, the table of contents, and the position that survives a relaunch.
-- [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour meanings.
+- [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.
 - [Reading timer](./timer.md) covers the stopwatch, the countdown, and the sessions they save.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.

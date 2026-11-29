@@ -14,6 +14,11 @@ declare module 'foliate-js/epubcfi.js' {
   export function collapse(cfi: string): string
 }
 declare module 'foliate-js/view.js' {
+  export function makeBook(url: string): Promise<{
+    getCover(): Promise<Blob | null>
+    destroy?: () => void
+  }>
+
   export interface TocItem {
     label: string
     href: string

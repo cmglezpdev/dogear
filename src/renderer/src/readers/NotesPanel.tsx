@@ -1,22 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { compare } from 'foliate-js/epubcfi.js'
-import type { Annotation, AnnotationColor, ColorLabels } from '@shared/contracts'
+import type { Annotation, AnnotationColor } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { RichText, RichTextEditor } from './RichText'
-import { colors, colorNames, colorValues, type AnnotationStore } from './annotations'
+import { ColorChoices, colorValues, type AnnotationStore } from './annotations'
 
 function position(item: Annotation): number {
   if (item.mark.type === 'highlight' && 'rects' in item.mark) return item.mark.rects[0].y
@@ -37,8 +27,7 @@ export function NotesPanel({
   chapter?: (item: Annotation) => string
   children?: ReactNode
 }) {
-  const [filter, setFilter] = useState<AnnotationColor | ''>('')
-  const [settings, setSettings] = useState(false)
+  const [filter, setFilter] = useState<AnnotationColor | null>(null)
 
   const items = useMemo(
     () =>
@@ -84,50 +73,14 @@ export function NotesPanel({
           </TabsContent>
 
           <TabsContent value="notes">
-            <Label htmlFor="note-filter" className="text-[11px] text-muted-foreground">
-              Color
-            </Label>
-
-            <Select
-              value={filter || 'all'}
-              onValueChange={(value) => setFilter(colors.find((color) => color === value) ?? '')}
-            >
-              <SelectTrigger
-                id="note-filter"
-                aria-label="Filtrar por color"
-                className="mt-[5px] w-full text-[11px]"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los colores</SelectItem>
-                {colors.map((color) => (
-                  <SelectItem key={color} value={color}>
-                    {colorNames[color]}: {store.labels[color]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Collapsible open={settings} onOpenChange={setSettings}>
-              <CollapsibleTrigger asChild>
-                <Button
-                  variant="link"
-                  className="h-auto px-0 py-3 text-[11px] text-muted-foreground"
-                >
-                  Significado de los colores
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <LabelSettings
-                  labels={store.labels}
-                  onSave={(labels) => {
-                    void store.saveLabels(labels)
-                    setSettings(false)
-                  }}
-                />
-              </CollapsibleContent>
-            </Collapsible>
+            <div className="pb-3">
+              <ColorChoices
+                label="Filtrar por color"
+                allowAll
+                value={filter}
+                onChange={setFilter}
+              />
+            </div>
 
             {!items.length && (
               <p>
@@ -156,46 +109,6 @@ export function NotesPanel({
         </ScrollArea>
       </Tabs>
     </aside>
-  )
-}
-
-function LabelSettings({
-  labels,
-  onSave,
-}: {
-  labels: ColorLabels
-  onSave: (labels: ColorLabels) => void
-}) {
-  const [values, setValues] = useState(labels)
-
-  return (
-    <form
-      className="mb-[18px] grid gap-2.5 border-b border-border pb-[15px] text-[11px]"
-      onSubmit={(event) => {
-        event.preventDefault()
-        onSave(values)
-      }}
-    >
-      {colors.map((color) => (
-        <div key={color}>
-          <Label htmlFor={`color-label-${color}`} className="text-[11px]">
-            {colorNames[color]}
-          </Label>
-          <Input
-            id={`color-label-${color}`}
-            className="mt-[5px] text-[11px] md:text-[11px]"
-            aria-label={`Significado de ${colorNames[color].toLowerCase()}`}
-            required
-            maxLength={60}
-            value={values[color]}
-            onChange={(event) => setValues({ ...values, [color]: event.target.value })}
-          />
-        </div>
-      ))}
-      <Button type="submit" disabled={colors.some((color) => !values[color].trim())}>
-        Guardar colores
-      </Button>
-    </form>
   )
 }
 
@@ -241,32 +154,11 @@ function NoteItem({
         )}
       </Button>
 
-      <Label htmlFor={`note-color-${item.id}`} className="text-[11px] text-muted-foreground">
-        Color
-      </Label>
-      <Select
+      <ColorChoices
+        label="Color de la nota"
         value={item.color}
-        onValueChange={(value) => {
-          const color = colors.find((color) => color === value)
-
-          if (color) void store.update({ ...item, color, body })
-        }}
-      >
-        <SelectTrigger
-          id={`note-color-${item.id}`}
-          aria-label="Color de la nota"
-          className="mt-[5px] w-full text-[11px]"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {colors.map((color) => (
-            <SelectItem key={color} value={color}>
-              {colorNames[color]}: {store.labels[color]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        onChange={(color) => void store.update({ ...item, color, body })}
+      />
 
       {editing ? (
         <form

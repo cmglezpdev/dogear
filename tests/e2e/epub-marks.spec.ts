@@ -50,6 +50,12 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
 
     await selectHeading(page)
     await page.getByRole('button', { name: 'Comentar', exact: true }).click()
+
+    await page
+      .getByRole('dialog', { name: 'Editar nota' })
+      .getByRole('radio', { name: 'Azul', exact: true })
+      .click()
+
     await page.getByRole('textbox', { name: 'Comentario' }).fill('La entrada al jardín')
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
@@ -87,6 +93,14 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.getByRole('button', { name: 'Mostrar panel' }).click()
     await expect(page.locator('.note-item')).toContainText('El umbral')
+
+    await expect(
+      page.locator('.note-item').getByRole('radio', { name: 'Azul', exact: true }),
+    ).toHaveAttribute('aria-checked', 'true')
+
+    await expect(page.locator('body')).not.toContainText(
+      /Idea clave|Importante|Ejemplo o dato|Para revisar|Significado/i,
+    )
 
     await expect(page.locator('.note-item .rich-text-content')).toHaveText('La entrada al jardín')
 
