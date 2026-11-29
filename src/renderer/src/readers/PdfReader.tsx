@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -237,7 +238,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
               if (Number.isInteger(value)) goToPage(value)
             }}
           >
-            <label className="flex items-center">
+            <Label className="flex items-center text-xs font-normal">
               Página{' '}
               <Input className="ml-2 h-7 w-12 text-center text-xs"
                 aria-label="Ir a la página"
@@ -247,7 +248,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 value={pageInput}
                 onChange={(event) => setPageInput(event.target.value)}
               />
-            </label>
+            </Label>
             <span> / {pdf?.numPages ?? '…'}</span>
           </form>
           <Tooltip><TooltipTrigger asChild><Button
@@ -342,7 +343,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 <div className="pdf-highlights" aria-hidden="true">
                   {marks.annotations.filter(mark => mark.locator.kind === 'pdf' && mark.locator.page === item.page).map(annotation => annotation.mark.type === 'highlight' && 'rects' in annotation.mark && annotation.mark.rects.map((rect, index) => <div key={`${annotation.id}-${index}`} data-annotation-id={annotation.id} className={`pdf-highlight ${flash === annotation.id ? 'mark-flash' : ''}`} style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: colorValues[annotation.color] }} />))}
                 </div>
-                {marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page && annotation.mark.type === 'note').map(annotation => <Tooltip key={annotation.id}><TooltipTrigger asChild><button className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`} aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`} style={{ left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? .94) * 100 : 94}%`, top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? .04) * 100 : 4}%`, background: colorValues[annotation.color] }} onClick={event => { event.stopPropagation(); setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 }) }}><StickyNote size={17} /></button></TooltipTrigger><TooltipContent>{annotation.body || 'Nota adhesiva'}</TooltipContent></Tooltip>)}
+                {marks.annotations.filter(annotation => annotation.locator.kind === 'pdf' && annotation.locator.page === item.page && annotation.mark.type === 'note').map(annotation => <Tooltip key={annotation.id}><TooltipTrigger asChild><Button variant="ghost" size="icon" className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`} aria-label={`Abrir nota adhesiva: ${annotation.body || 'Sin comentario'}`} style={{ left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? .94) * 100 : 94}%`, top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? .04) * 100 : 4}%`, background: colorValues[annotation.color] }} onClick={event => { event.stopPropagation(); setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 }) }}><StickyNote size={17} /></Button></TooltipTrigger><TooltipContent>{annotation.body || 'Nota adhesiva'}</TooltipContent></Tooltip>)}
                 {tool === 'note' && <div className="pdf-note-target" aria-label="Colocar nota adhesiva" onClick={event => {
                   event.stopPropagation()
                   const bounds = event.currentTarget.getBoundingClientRect()

@@ -23,7 +23,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
     await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
     await expectEpubHeading(page, 'El umbral')
-    await expect(page.getByRole('button', { name: 'Lápiz', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('radio', { name: 'Lápiz', exact: true })).toHaveCount(0)
     await selectHeading(page)
     await page.getByRole('button', { name: 'Comentar', exact: true }).click()
     await page.getByRole('textbox', { name: 'Comentario' }).fill('La entrada al jardín')
