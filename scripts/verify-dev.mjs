@@ -8,7 +8,7 @@ import { chromium, expect } from '@playwright/test'
 
 // Temporary data folder
 const data = await mkdtemp(join(tmpdir(), 'dogear-dev-'))
-const env = { ...process.env, DOGEAR_USER_DATA: data }
+const env = { ...process.env, DOGEAR_USER_DATA: data, DOGEAR_BACKGROUND: '1' }
 
 delete env.ELECTRON_RUN_AS_NODE
 

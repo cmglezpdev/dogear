@@ -16,6 +16,7 @@ import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
 import { serveBook } from './protocol'
+import { background, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
 
 if (process.env.DOGEAR_USER_DATA) app.setPath('userData', process.env.DOGEAR_USER_DATA)
@@ -35,6 +36,8 @@ protocol.registerSchemesAsPrivileged([
   },
 ])
 
+startInBackground()
+
 let db: LibraryDatabase
 let progress: ProgressWriter
 
@@ -48,14 +51,17 @@ function createWindow(): void {
     minWidth: 760,
     minHeight: 560,
     backgroundColor: '#f8f7f3',
+    show: false,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      backgroundThrottling: !background,
     },
   })
 
+  win.once('ready-to-show', () => showWindow(win))
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
 

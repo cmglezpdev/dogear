@@ -16,6 +16,10 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
 
+  // Tests run invisible and never take focus. DOGEAR_E2E_VISIBLE=1 shows the windows again.
+  if (process.env.DOGEAR_E2E_VISIBLE === '1') delete env.DOGEAR_BACKGROUND
+  else env.DOGEAR_BACKGROUND = '1'
+
   return electron.launch({ args: [resolve('.')], env })
 }
 
