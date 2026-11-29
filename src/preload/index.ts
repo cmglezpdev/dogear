@@ -11,6 +11,7 @@ const api: DogearAPI = {
   updateAnnotation: (input) => ipcRenderer.invoke('annotations:update', input),
   deleteAnnotation: (input) => ipcRenderer.invoke('annotations:delete', input),
 
+  saveCover: (input) => ipcRenderer.invoke('books:cover', input),
   listBooks: () => ipcRenderer.invoke('books:list'),
   importBooks: () => ipcRenderer.invoke('books:import'),
   importDrop: (files) =>

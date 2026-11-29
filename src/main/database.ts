@@ -49,6 +49,7 @@ export const migrations = [
   CREATE INDEX reading_sessions_day ON reading_sessions(day);
   CREATE INDEX reading_sessions_book ON reading_sessions(book_id);`,
   `DROP TABLE color_labels;`,
+  `ALTER TABLE books ADD COLUMN cover TEXT NOT NULL DEFAULT 'pending' CHECK(cover IN ('pending','ready','none'));`,
 ]
 
 export class LibraryDatabase {
@@ -104,7 +105,7 @@ export class LibraryDatabase {
     return row ? parseRow(row) : null
   }
 
-  insert(book: Omit<Book, 'note_count' | 'seconds_read'>): Book {
+  insert(book: Omit<Book, 'note_count' | 'seconds_read' | 'cover'>): Book {
     this.db
       .prepare(
         `INSERT OR IGNORE INTO books (id,format,title,author,file_name,added_at,last_opened_at,locator,progress,total_pages) VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -141,6 +142,16 @@ export class LibraryDatabase {
       .run(this.clock.now().toISOString(), id)
 
     return this.require(id)
+  }
+
+  saveCover(id: BookId, cover: Exclude<Book['cover'], 'pending'>): Book {
+    this.db.prepare("UPDATE books SET cover = ? WHERE id = ? AND cover = 'pending'").run(cover, id)
+
+    return this.require(id)
+  }
+
+  resetCover(id: BookId): void {
+    this.db.prepare("UPDATE books SET cover = 'pending' WHERE id = ? AND cover = 'ready'").run(id)
   }
 
   // Progress

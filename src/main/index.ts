@@ -6,6 +6,7 @@ import {
   AnnotationDraftSchema,
   AnnotationSchema,
   AnnotationKeySchema,
+  CoverSchema,
   BookIdSchema,
   PageVisitSchema,
   ProgressSchema,
@@ -81,6 +82,8 @@ void app.whenReady().then(() => {
   progress = new ProgressWriter(db)
   protocol.handle('dogear', (request) => serveBook(request, library))
 
+  const coversChecked = library.checkCovers()
+
   // IPC handlers
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
     ipcMain.handle(channel, (event, input: unknown) => {
@@ -90,8 +93,9 @@ void app.whenReady().then(() => {
     })
   }
 
-  register('books:list', () => {
+  register('books:list', async () => {
     progress.flush()
+    await coversChecked
 
     return db.list()
   })
@@ -123,6 +127,12 @@ void app.whenReady().then(() => {
     progress.flush()
 
     return db.open(BookIdSchema.parse(input))
+  })
+
+  register('books:cover', (input) => {
+    const cover = CoverSchema.parse(input)
+
+    return library.saveCover(cover.id, cover.image)
   })
 
   register('books:progress', (input) => progress.schedule(ProgressSchema.parse(input)))

@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  getDocument,
-  GlobalWorkerOptions,
-  TextLayer,
-  type PDFDocumentProxy,
-  type RenderTask,
-} from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,7 +11,8 @@ import {
   Eraser,
   Undo2,
 } from 'lucide-react'
-import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '@shared/contracts'
+import type { Book, PageVisit, ReadingProgress } from '@shared/contracts'
+import { openPdf } from './pdf'
 import { useDwell } from './dwell'
 import {
   useAnnotations,
@@ -39,7 +33,6 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-GlobalWorkerOptions.workerSrc = workerUrl
 const GAP = 24
 
 interface Props {
@@ -134,13 +127,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
   // Load the document
   useEffect(() => {
-    const task = getDocument({
-      url: bookUrl(book.id),
-      cMapUrl: new URL('pdfjs/cmaps/', window.location.href).href,
-      cMapPacked: true,
-      standardFontDataUrl: new URL('pdfjs/standard_fonts/', window.location.href).href,
-      wasmUrl: new URL('pdfjs/wasm/', window.location.href).href,
-    })
+    const task = openPdf(book.id)
 
     let cancelled = false
 
