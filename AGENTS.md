@@ -14,6 +14,7 @@ Use Node 24 and pnpm 11.
 - `pnpm fixtures` regenerates original CC0 PDF/EPUB fixtures.
 - `pnpm verify:dev` launches the development app with temporary data and checks renderer errors.
 - `pnpm verify:reading-time` checks the reading-time rules over every timer action sequence up to a bound.
+- `bash scripts/setup-worktree.sh` copies the git-ignored local files listed in the script (`.claude/settings.json` today) from the main checkout into a worktree. T3 runs it when it creates a worktree (`t3.json`). Add new ignored files, such as `.env`, to its `FILES` list.
 
 Keep changes working in Codex and Claude Code. Use English identifiers and commits, Spanish product copy. Leave `.claude/settings.json` alone. Milestone 2 adds local highlights, comments, sticky notes and PDF ink. Milestone 3 adds a reading timer, pages read per day, and a statistics screen with streaks and a heatmap. Keep networking, accounts, sync, MCP, search, packaging, installers and updates out of scope.
 

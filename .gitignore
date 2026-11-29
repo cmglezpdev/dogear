@@ -5,5 +5,7 @@ playwright-report/
 test-results/
 .codebase-memory/
 src/renderer/public/pdfjs/
+.claude/*
+!.claude/skills/
 .pnpm-store/
 .verify-dogear/
