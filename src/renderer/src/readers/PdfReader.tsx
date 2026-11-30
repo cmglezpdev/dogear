@@ -1,4 +1,3 @@
-import { plainText } from '@shared/markdown'
 import {
   useCallback,
   useEffect,
@@ -36,6 +35,8 @@ import {
   type PopoverSelection,
 } from './annotations'
 import { PdfInk, type InkTool } from './PdfInk'
+import { PdfNoteMarker } from './PdfNoteMarker'
+import { hitsStroke } from './inkGeometry'
 import { NotesPanel } from './NotesPanel'
 import type { Annotation, AnnotationColor } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
@@ -76,6 +77,11 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
   useEffect(() => () => clearTimeout(flashTimer.current), [])
 
   const [selection, setSelection] = useState<PopoverSelection | null>(null)
+
+  const selectedInk =
+    selection && 'id' in selection.value && selection.value.mark.type === 'ink'
+      ? selection.value
+      : null
 
   const closeSelection = (): void => {
     setSelection(null)
@@ -389,11 +395,21 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
     flashTimer.current = setTimeout(() => setFlash(''), 1600)
   }
 
+  const inkAt = (number: number, x: number, y: number, width: number, height: number) =>
+    marks.annotations.findLast(
+      (annotation) =>
+        annotation.locator.kind === 'pdf' &&
+        annotation.locator.page === number &&
+        annotation.mark.type === 'ink' &&
+        annotation.mark.strokes.some((stroke) => hitsStroke(stroke, { x, y }, width, height, 6)),
+    )
+
   return (
     <>
       <div className="reader-area">
         <div
           className="pdf-reader"
+          data-tool={tool}
           onKeyDown={(event) => {
             if (event.defaultPrevented) return
 
@@ -404,6 +420,14 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
               (event.target instanceof HTMLElement && event.target.isContentEditable)
             )
               return
+
+            if (selectedInk && (event.key === 'Delete' || event.key === 'Backspace')) {
+              event.preventDefault()
+
+              void marks.remove(selectedInk).then((removed) => {
+                if (removed) closeSelection()
+              })
+            }
 
             if (event.key === 'Escape') {
               setTool('read')
@@ -671,6 +695,25 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
                     key={item.page}
                     className="pdf-position"
                     style={{ top: item.top, width: item.width, height: item.height }}
+                    onPointerMove={(event) => {
+                      if (tool !== 'read' || event.buttons) return
+
+                      const box = event.currentTarget.getBoundingClientRect()
+
+                      const hovering = !!inkAt(
+                        item.page,
+                        event.clientX - box.left,
+                        event.clientY - box.top,
+                        box.width,
+                        box.height,
+                      )
+
+                      if (event.currentTarget.hasAttribute('data-ink-hover') !== hovering)
+                        event.currentTarget.toggleAttribute('data-ink-hover', hovering)
+                    }}
+                    onPointerLeave={(event) =>
+                      event.currentTarget.removeAttribute('data-ink-hover')
+                    }
                     onClick={(event) => {
                       if (tool !== 'read' || window.getSelection()?.toString().trim()) return
 
@@ -678,20 +721,32 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
                       const x = (event.clientX - box.left) / box.width
                       const y = (event.clientY - box.top) / box.height
 
-                      const annotation = marks.annotations.find(
-                        (mark) =>
-                          mark.locator.kind === 'pdf' &&
-                          mark.locator.page === item.page &&
-                          mark.mark.type === 'highlight' &&
-                          'rects' in mark.mark &&
-                          mark.mark.rects.some(
-                            (rect) =>
-                              x >= rect.x &&
-                              x <= rect.x + rect.width &&
-                              y >= rect.y &&
-                              y <= rect.y + rect.height,
-                          ),
+                      const ink = inkAt(
+                        item.page,
+                        event.clientX - box.left,
+                        event.clientY - box.top,
+                        box.width,
+                        box.height,
                       )
+
+                      const annotation =
+                        ink ??
+                        marks.annotations.find(
+                          (mark) =>
+                            mark.locator.kind === 'pdf' &&
+                            mark.locator.page === item.page &&
+                            mark.mark.type === 'highlight' &&
+                            'rects' in mark.mark &&
+                            mark.mark.rects.some(
+                              (rect) =>
+                                x >= rect.x &&
+                                x <= rect.x + rect.width &&
+                                y >= rect.y &&
+                                y <= rect.y + rect.height,
+                            ),
+                        )
+
+                      if (ink) viewport.current?.focus({ preventScroll: true })
 
                       if (annotation)
                         setSelection({ value: annotation, x: event.clientX, y: event.clientY + 12 })
@@ -734,35 +789,14 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
                           annotation.mark.type === 'note',
                       )
                       .map((annotation) => (
-                        <Tooltip key={annotation.id}>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`}
-                              aria-label={`Open sticky note: ${plainText(annotation.body) || 'No comment'}`}
-                              style={{
-                                left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? 0.94) * 100 : 94}%`,
-                                top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? 0.04) * 100 : 4}%`,
-                                background: colorValues[annotation.color],
-                              }}
-                              onClick={(event) => {
-                                event.stopPropagation()
-
-                                setSelection({
-                                  value: annotation,
-                                  x: event.clientX,
-                                  y: event.clientY + 12,
-                                })
-                              }}
-                            >
-                              <StickyNote size={17} />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {plainText(annotation.body) || 'Sticky note'}
-                          </TooltipContent>
-                        </Tooltip>
+                        <PdfNoteMarker
+                          key={annotation.id}
+                          annotation={annotation}
+                          flash={flash}
+                          onOpen={setSelection}
+                          onDragStart={closeSelection}
+                          onMove={marks.update}
+                        />
                       ))}
 
                     {tool === 'note' && (
@@ -803,6 +837,7 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
                       tool={tool}
                       color={inkColor}
                       flash={flash}
+                      selected={selectedInk?.id}
                       annotations={marks.annotations.filter(
                         (annotation) =>
                           annotation.locator.kind === 'pdf' &&

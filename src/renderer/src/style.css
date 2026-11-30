@@ -12,6 +12,7 @@
   --page-shadow: #00000015;
   --text-selection: #8da6c880;
   --mark-flash: #ce8e38;
+  --ink-selection: #a855f7;
   --note-border: #77663388;
   --note-foreground: #493e20;
   --note-shadow: #0002;
@@ -650,7 +651,19 @@ foliate-view {
   transform: translate(-50%, -50%);
   color: var(--note-foreground);
   cursor: pointer;
+  touch-action: none;
+  transition: none;
   box-shadow: 1px 2px 3px var(--note-shadow);
+}
+.pdf-note-marker[data-dragging] {
+  cursor: grabbing;
+}
+.pdf-reader[data-tool='read'] .pdf-position[data-ink-hover],
+.pdf-reader[data-tool='read'] .pdf-position[data-ink-hover] .textLayer :is(span, br) {
+  cursor: pointer;
+}
+.ink-selection {
+  stroke: var(--ink-selection);
 }
 .pdf-note-target {
   position: absolute;

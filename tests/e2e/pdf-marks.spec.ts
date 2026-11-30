@@ -2,7 +2,14 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, fillEditor, selectWithMouse } from './helpers'
+import {
+  launch,
+  importThroughDialog,
+  collectErrors,
+  fillEditor,
+  selectWithMouse,
+  queryDb,
+} from './helpers'
 
 async function draw(
   page: Page,
@@ -518,6 +525,287 @@ test('comment editors fix scheme-less links, refuse oversized comments and keep 
     await pasteText(noteEditor, 'a'.repeat(100001))
     await expect(note.getByText('The comment is too long.')).toBeVisible()
     await expect(note.getByRole('button', { name: 'Save comment' })).toBeDisabled()
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+async function boxOf(target: Locator) {
+  const box = await target.boundingBox()
+
+  if (!box) throw new Error('Target is not visible')
+
+  return box
+}
+
+test('PDF sticky notes distinguish clicks from drags and keep their dropped position after relaunch', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-note-drag-'))
+  let app = await launch(data)
+
+  try {
+    let page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await expect(page.locator('[data-page="1"] .textLayer span').first()).toBeVisible()
+    await page.getByRole('radio', { name: 'Sticky note', exact: true }).click()
+    let paper = await boxOf(page.locator('[data-page="1"]'))
+
+    await page.mouse.click(paper.x + paper.width * 0.7, paper.y + paper.height * 0.1)
+    await fillEditor(page.getByRole('textbox', { name: 'Comment', exact: true }), 'Move this note')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeHidden()
+    let marker = page.getByRole('button', { name: 'Open sticky note: Move this note' })
+    let popover = page.getByRole('dialog', { name: 'Edit note' })
+
+    await marker.click()
+
+    await expect(popover.getByRole('textbox', { name: 'Comment', exact: true })).toHaveText(
+      'Move this note',
+    )
+
+    await expect(popover.getByRole('textbox', { name: 'Comment', exact: true })).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+    let box = await boxOf(marker)
+
+    await draw(page, { x: box.x + 13, y: box.y + 13 }, { x: box.x + 15, y: box.y + 14 })
+    await expect(popover).toBeVisible()
+    await expect(popover.getByRole('textbox', { name: 'Comment', exact: true })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+
+    box = await boxOf(marker)
+    const start = { x: box.x + 7, y: box.y + 9 }
+    const end = { x: start.x - 170, y: start.y + 90 }
+    const expected = { x: 0.7 - 170 / paper.width, y: 0.1 + 90 / paper.height }
+
+    await draw(page, start, end)
+    await expect(popover).toBeHidden()
+    await expect(page.locator('.pdf-highlight')).toHaveCount(0)
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('')
+
+    const storedPoint = () => {
+      const rows = queryDb<{ mark: string }>(
+        data,
+        "SELECT mark FROM annotations WHERE json_extract(mark, '$.type') = 'note'",
+      )
+
+      expect(rows).toHaveLength(1)
+
+      return JSON.parse(rows[0].mark).point
+    }
+
+    const verifyPoint = async (point: { x: number; y: number }) => {
+      await expect
+        .poll(async () => {
+          const markerBox = await boxOf(marker)
+
+          return {
+            x: (markerBox.x + markerBox.width / 2 - paper.x) / paper.width,
+            y: (markerBox.y + markerBox.height / 2 - paper.y) / paper.height,
+          }
+        })
+        .toEqual({ x: expect.closeTo(point.x, 3), y: expect.closeTo(point.y, 3) })
+
+      await expect
+        .poll(() => storedPoint())
+        .toEqual({ x: expect.closeTo(point.x, 3), y: expect.closeTo(point.y, 3) })
+
+      expect(storedPoint().x).toBeGreaterThanOrEqual(0)
+      expect(storedPoint().x).toBeLessThanOrEqual(1)
+      expect(storedPoint().y).toBeGreaterThanOrEqual(0)
+      expect(storedPoint().y).toBeLessThanOrEqual(1)
+    }
+
+    await verifyPoint(expected)
+
+    await marker.click()
+    await expect(popover).toBeVisible()
+    box = await boxOf(marker)
+    await draw(page, { x: box.x + 13, y: box.y + 13 }, { x: box.x + 43, y: box.y + 23 })
+    await expect(popover).toBeHidden()
+    await verifyPoint({ x: expected.x + 30 / paper.width, y: expected.y + 10 / paper.height })
+
+    box = await boxOf(marker)
+    await page.mouse.move(box.x + 13, box.y + 13)
+    await page.mouse.down()
+
+    await marker.evaluate(
+      (element, at) => {
+        for (const type of ['pointermove', 'pointerup'])
+          element.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: at.x, clientY: at.y }),
+          )
+      },
+      { x: box.x - 17, y: box.y + 3 },
+    )
+
+    await page.mouse.up()
+    await expect(popover).toBeHidden()
+    await verifyPoint(expected)
+
+    await marker.press('Enter')
+    await expect(popover).toBeVisible()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeHidden()
+    await verifyPoint(expected)
+    expect(errors).toEqual([])
+
+    await app.close()
+    app = await launch(data)
+    page = await app.firstWindow()
+    const reopenedErrors = collectErrors(page)
+
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    marker = page.getByRole('button', { name: 'Open sticky note: Move this note' })
+    popover = page.getByRole('dialog', { name: 'Edit note' })
+    await expect(marker).toBeVisible()
+    paper = await boxOf(page.locator('[data-page="1"]'))
+    await verifyPoint(expected)
+    box = await boxOf(marker)
+
+    await draw(page, { x: box.x + 13, y: box.y + 13 }, { x: paper.x - 20, y: paper.y + 100 })
+    await expect(popover).toBeHidden()
+    await verifyPoint({ x: 0, y: 100 / paper.height })
+    expect(reopenedErrors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('PDF ink passes text drags through and supports selection, comments and keyboard deletion', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-ink-select-'))
+  const app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    const phrase = page
+      .locator('[data-page="1"] .textLayer')
+      .getByText('Pagina 1: El jardin de las palabras', { exact: true })
+
+    const popover = page.getByRole('dialog', { name: 'Edit note' })
+    const pen = page.getByRole('radio', { name: 'Pen', exact: true })
+    const eraser = page.getByRole('radio', { name: 'Eraser', exact: true })
+
+    await expect(phrase).toBeVisible()
+    await expect(page.locator('[data-page="1"] canvas[data-rendered="true"]')).toBeVisible()
+    await selectWithMouse(page, phrase)
+    await popover.getByRole('radio', { name: 'Yellow', exact: true }).click()
+    await expect(popover).toBeHidden()
+    await expect(page.locator('.pdf-highlight')).toHaveCount(1)
+    const text = await boxOf(phrase)
+    const start = { x: text.x + 1, y: text.y + text.height / 2 }
+    const end = { x: text.x + text.width * 0.55, y: start.y }
+    const hit = { x: (start.x + end.x) / 2, y: start.y }
+
+    await pen.click()
+    await expect(page.locator('.pdf-ink').first()).toHaveAttribute('data-tool', 'pen')
+    await draw(page, start, end)
+    await expect(page.locator('.ink-stroke')).toHaveCount(1)
+    await pen.click()
+    await expect(page.locator('.pdf-ink').first()).toHaveAttribute('data-tool', 'read')
+    await page.mouse.move(hit.x, hit.y)
+    await expect(phrase).toHaveCSS('cursor', 'pointer')
+    await selectWithMouse(page, phrase)
+
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+      'Pagina 1: El jardin de las palabras',
+    )
+
+    await expect(popover).toBeVisible()
+    await expect(page.locator('.ink-selection')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+
+    await page.mouse.click(hit.x, hit.y)
+    await expect(popover).toBeVisible()
+    await expect(page.locator('.ink-selection')).toHaveCount(1)
+    await expect(page.locator('.pdf-scroll')).toBeFocused()
+    await expect(popover.getByRole('button', { name: 'Delete', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+    await expect(page.locator('.ink-selection')).toHaveCount(0)
+
+    await page.mouse.click(hit.x, hit.y)
+    const editor = popover.getByRole('textbox', { name: 'Comment', exact: true })
+
+    await editor.click()
+    await editor.pressSequentially('An ink comment!')
+    await editor.press('Backspace')
+    await expect(editor).toHaveText('An ink comment')
+    await editor.press('Delete')
+    await expect(page.locator('.ink-stroke')).toHaveCount(1)
+    await popover.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(popover).toBeHidden()
+    await page.mouse.click(hit.x, hit.y)
+    await expect(editor).toHaveText('An ink comment')
+    await editor.click()
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+    await expect(page.locator('.ink-selection')).toHaveCount(0)
+
+    await page.mouse.click(text.x + text.width * 0.85, start.y)
+    await expect(editor).toHaveText('')
+    await expect(editor).toBeFocused()
+    await expect(page.locator('.ink-selection')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+    await page.mouse.click(hit.x, hit.y)
+    await expect(editor).toHaveText('An ink comment')
+    const firstId = await page.locator('.ink-stroke').getAttribute('data-annotation-id')
+
+    await page.keyboard.press('Delete')
+    await expect(page.locator('.ink-stroke')).toHaveCount(0)
+    await expect(popover).toBeHidden()
+    expect(queryDb(data, 'SELECT id FROM annotations WHERE id = ?', firstId)).toHaveLength(0)
+
+    await pen.click()
+    await expect(page.locator('.pdf-ink').first()).toHaveAttribute('data-tool', 'pen')
+    await draw(page, start, end)
+    await expect(page.locator('.ink-stroke')).toHaveCount(1)
+    await expect(popover).toBeHidden()
+    await expect(page.locator('.ink-selection')).toHaveCount(0)
+    await pen.click()
+    await expect(page.locator('.pdf-ink').first()).toHaveAttribute('data-tool', 'read')
+    await page.mouse.click(hit.x, hit.y)
+    await expect(page.locator('.pdf-scroll')).toBeFocused()
+    const secondId = await page.locator('.ink-stroke').getAttribute('data-annotation-id')
+
+    await page.keyboard.press('Backspace')
+    await expect(page.locator('.ink-stroke')).toHaveCount(0)
+    expect(queryDb(data, 'SELECT id FROM annotations WHERE id = ?', secondId)).toHaveLength(0)
+
+    await pen.click()
+    await expect(page.locator('.pdf-ink').first()).toHaveAttribute('data-tool', 'pen')
+    await draw(page, start, end)
+    await expect(page.locator('.ink-stroke')).toHaveCount(1)
+    await draw(page, start, end)
+    await expect(page.locator('.ink-stroke')).toHaveCount(2)
+    const topId = await page.locator('.ink-stroke').last().getAttribute('data-annotation-id')
+    const bottomId = await page.locator('.ink-stroke').first().getAttribute('data-annotation-id')
+
+    await pen.click()
+    await expect(page.locator('.pdf-ink').first()).toHaveAttribute('data-tool', 'read')
+    await page.mouse.click(hit.x, hit.y)
+    await popover.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.locator('.ink-stroke')).toHaveCount(1)
+    expect(queryDb(data, 'SELECT id FROM annotations WHERE id = ?', topId)).toHaveLength(0)
+    expect(queryDb(data, 'SELECT id FROM annotations WHERE id = ?', bottomId)).toHaveLength(1)
+    await eraser.click()
+    await page.mouse.click(hit.x, hit.y)
+    await expect(page.locator('.ink-stroke')).toHaveCount(0)
+    await expect(popover).toBeHidden()
+    await expect(page.locator('.ink-selection')).toHaveCount(0)
     expect(errors).toEqual([])
   } finally {
     await app.close()
