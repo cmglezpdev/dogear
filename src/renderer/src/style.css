@@ -510,6 +510,8 @@
 }
 .pdf-page canvas {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 .textLayer {
   color-scheme: only light;
@@ -612,6 +614,7 @@ foliate-view {
   mix-blend-mode: var(--highlight-blend, multiply);
 }
 .pdf-page .textLayer {
+  transform: scale(calc(var(--live-scale) / var(--drawn-scale)));
   z-index: 2;
 }
 .mark-flash {
