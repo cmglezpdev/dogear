@@ -1,6 +1,6 @@
 # Dogear
 
-Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it, and return to the page or passage where you stopped. The interface is in Spanish and follows your system's light or dark theme.
+Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it, and return to the page or passage where you stopped. The interface is in English and follows your system's light or dark theme.
 
 ## Run
 
@@ -11,7 +11,7 @@ pnpm install
 pnpm dev
 ```
 
-Use **Importar** to choose PDF or EPUB files, or drag files into the window. Dogear copies each book into its library, so moving or deleting the original does not affect reading. Importing identical bytes again keeps the existing book and progress.
+Use **Import** to choose PDF or EPUB files, or drag files into the window. Dogear copies each book into its library, so moving or deleting the original does not affect reading. Importing identical bytes again keeps the existing book and progress.
 
 The PDF reader has continuous scroll, selectable text, page jump, zoom and fit-width. Arrow Left/Right and Page Up/Down turn pages; Home/End jump to the first/last page; + and - change zoom. EPUB has previous/next, keyboard page turns and a table of contents in the right panel. Use the panel button to show or hide it.
 
@@ -40,17 +40,17 @@ Book bytes travel over the private `dogear://book/<id>` protocol with byte-range
 
 ## Notes and marks
 
-Select text in a PDF or EPUB to highlight it in one of four colours, and add a comment if you like. Click an existing highlight to change its colour, edit its comment or delete it. **Nota adhesiva** pins a note to a PDF point or an EPUB position. In PDFs, **Lápiz** draws freehand ink in the chosen colour, **Borrador** removes whole strokes and the undo button removes the last stroke. Ink is stored as 0..1 page fractions, so it keeps its place when you zoom or scroll pages out of view. While the pen is off, ink never blocks text selection. EPUBs have no pen.
+Select text in a PDF or EPUB to highlight it in one of four colours, and add a comment if you like. Click an existing highlight to change its colour, edit its comment or delete it. **Sticky note** pins a note to a PDF point or an EPUB position. In PDFs, **Pen** draws freehand ink in the chosen colour, **Eraser** removes whole strokes and the undo button removes the last stroke. Ink is stored as 0..1 page fractions, so it keeps its place when you zoom or scroll pages out of view. While the pen is off, ink never blocks text selection. EPUBs have no pen.
 
-The right panel has two tabs. **Notas** lists every mark in reading order with a colour filter, in-place comment editing, delete, and a jump that briefly flashes the mark. **Contenido** holds the PDF page hint or the EPUB table of contents. **Significado de los colores** renames the four colours. The library shows a note count on each book. Every edit is saved immediately in the local database.
+The right panel has two tabs. **Notes** lists every mark in reading order with a colour filter, in-place comment editing, delete, and a jump that briefly flashes the mark. **Contents** holds the PDF page hint or the EPUB table of contents. The library shows a note count on each book. Every edit is saved immediately in the local database.
 
 ## Timer and statistics
 
-A small control in the bottom-left corner of the reader runs a timer for the open book. **Cronómetro** counts up; **Cuenta atrás** counts down from 15, 25, 30 or 45 minutes or a custom number of minutes (decimals allowed, from 0.05). Pause, resume and stop at any time. When a countdown ends it stops itself, plays no sound and shows **Tiempo cumplido**, with the option to keep reading on a stopwatch. Time is saved about every 15 seconds and when you pause, stop, leave the reader or quit, so a crash loses at most 15 seconds. Elapsed time comes from timestamps, so it stays right while the window is in the background.
+A small control in the bottom-left corner of the reader runs a timer for the open book. **Stopwatch** counts up; **Countdown** counts down from 15, 25, 30 or 45 minutes or a custom number of minutes (decimals allowed, from 0.05). Pause, resume and stop at any time. When a countdown ends it stops itself, plays no sound and shows **Time's up**, with the option to keep reading on a stopwatch. Time is saved about every 15 seconds and when you pause, stop, leave the reader or quit, so a crash loses at most 15 seconds. Elapsed time comes from timestamps, so it stays right while the window is in the background.
 
 A page counts as read after it has been the current page for about 3 seconds, with or without the timer. Jumping with go-to-page or the table of contents does not count the pages skipped. An EPUB has no fixed pages, so Dogear counts Foliate's reading positions, which are approximate.
 
-**Estadísticas** in the library header opens the statistics screen: a heatmap of the last 53 weeks (switch between pages and minutes, hover a day for its detail), your current and longest streak, totals for today, the last 7 days and all time, and a list of books with progress, pages read, time and last read date. A day counts for the streak when it has a page read or saved time; the current streak is still alive when the last such day was yesterday. Each library card shows the time spent on the book.
+**Statistics** in the library header opens the statistics screen: a heatmap of the last 53 weeks (switch between pages and minutes, hover a day for its detail), your current and longest streak, totals for today, the last 7 days and all time, and a list of books with progress, pages read, time and last read date. A day counts for the streak when it has a page read or saved time; the current streak is still alive when the last such day was yesterday. Each library card shows the time spent on the book. Saved reading time uses whole minutes, with `<1 min` for a positive duration under a minute; the running timer keeps its seconds.
 
 Dogear stores only the raw facts (`page_visits` and `reading_sessions`) and computes every statistic from them. Tests can set the app's clock with `DOGEAR_NOW=2026-03-10T09:00:00`, which makes the app start at that local time and then keep running.
 

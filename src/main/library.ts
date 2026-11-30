@@ -112,7 +112,7 @@ export class Library {
   async importFile(source: string): Promise<Book> {
     const format = z.enum(['pdf', 'epub']).safeParse(extname(source).slice(1).toLowerCase())
 
-    if (!format.success) throw new Error('Elige un archivo PDF o EPUB.')
+    if (!format.success) throw new Error('Choose a PDF or EPUB file.')
 
     await mkdir(this.folder, { recursive: true })
 

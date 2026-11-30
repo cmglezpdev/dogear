@@ -95,7 +95,7 @@ void app.whenReady().then(() => {
   // IPC handlers
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
     ipcMain.handle(channel, (event, input: unknown) => {
-      if (event.senderFrame !== event.sender.mainFrame) throw new Error('Origen no permitido.')
+      if (event.senderFrame !== event.sender.mainFrame) throw new Error('Origin not allowed.')
 
       return handler(input)
     })
@@ -111,7 +111,7 @@ void app.whenReady().then(() => {
   register('books:import', async () => {
     const result = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Libros', extensions: ['pdf', 'epub'] }],
+      filters: [{ name: 'Books', extensions: ['pdf', 'epub'] }],
     })
 
     const books = []

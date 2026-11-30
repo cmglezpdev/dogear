@@ -14,8 +14,8 @@ const card = (page: Page, name: string) => page.getByRole('group', { name, exact
 const filled = (page: Page) => page.locator('.heat-grid .heat-cell:not([data-level="0"])')
 
 async function openStats(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Estadísticas' }).click()
-  await expect(page.getByRole('heading', { name: 'Estadísticas' })).toBeVisible()
+  await page.getByRole('button', { name: 'Statistics' }).click()
+  await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible()
 }
 
 // Opens the book and rests on page 1 until its visit for `day` is saved.
@@ -41,19 +41,18 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
     await expect(page.getByRole('button', { name: /Un paseo entre páginas/ })).toBeVisible()
     page = await readPageOne(app, data, '2026-03-10')
     // On the first day, also time the reading with the stopwatch.
-    await page.getByRole('button', { name: 'Temporizador' }).click()
-    await page.getByRole('button', { name: 'Empezar' }).click()
+    await page.getByRole('button', { name: 'Timer' }).click()
+    await page.getByRole('button', { name: 'Start' }).click()
 
     await expect
       .poll(
-        async () =>
-          (await page.getByRole('timer', { name: 'Tiempo de lectura' }).textContent()) ?? '',
+        async () => (await page.getByRole('timer', { name: 'Reading time' }).textContent()) ?? '',
       )
       .toMatch(/^00:0[2-9]$/)
 
-    await page.getByRole('timer', { name: 'Tiempo de lectura' }).hover()
-    await page.getByRole('button', { name: 'Pausar' }).click()
-    await page.getByRole('button', { name: 'Biblioteca' }).click()
+    await page.getByRole('timer', { name: 'Reading time' }).hover()
+    await page.getByRole('button', { name: 'Pause' }).click()
+    await page.getByRole('button', { name: 'Library' }).click()
 
     await expect
       .poll(() => queryDb<{ seconds: number }>(data, 'SELECT seconds FROM reading_sessions').length)
@@ -65,7 +64,7 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
     const time = formatDuration(seconds)
 
     await expect(page.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
-      `${time} de lectura`,
+      `${time} reading`,
     )
 
     await app.close()
@@ -73,18 +72,18 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
     for (const date of [11, 12]) {
       app = await launch(data, at(date))
       page = await readPageOne(app, data, `2026-03-${date}`)
-      await page.getByRole('button', { name: 'Biblioteca' }).click()
+      await page.getByRole('button', { name: 'Library' }).click()
       if (date === 11) await app.close()
     }
 
     const errors = collectErrors(page)
 
     await openStats(page)
-    await expect(card(page, 'Racha actual')).toContainText('3 días')
-    await expect(card(page, 'Mejor racha')).toContainText('3 días')
-    await expect(card(page, 'Hoy')).toContainText('1 página · 0 min')
-    await expect(card(page, 'Últimos 7 días')).toContainText(`3 páginas · ${time}`)
-    await expect(card(page, 'Total')).toContainText(`3 páginas · ${time}`)
+    await expect(card(page, 'Current streak')).toContainText('3 days')
+    await expect(card(page, 'Longest streak')).toContainText('3 days')
+    await expect(card(page, 'Today')).toContainText('1 page · 0 min')
+    await expect(card(page, 'Last 7 days')).toContainText(`3 pages · ${time}`)
+    await expect(card(page, 'All time')).toContainText(`3 pages · ${time}`)
     await expect(page.locator('.heat-grid .heat-cell')).toHaveCount(53 * 7)
     await expect(filled(page)).toHaveCount(3)
 
@@ -101,18 +100,18 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
     ).toEqual(['4', '4', '4'])
 
     await filled(page).first().hover()
-    await expect(page.getByRole('tooltip')).toHaveText(`10 de marzo de 2026: 1 página, ${time}`)
-    await page.getByRole('radio', { name: 'Minutos' }).click()
+    await expect(page.getByRole('tooltip')).toHaveText(`March 10, 2026: 1 page, ${time}`)
+    await page.getByRole('radio', { name: 'Minutes' }).click()
     await expect(filled(page)).toHaveCount(1)
     await expect(filled(page)).toHaveAttribute('data-day', '2026-03-10')
-    await page.getByRole('radio', { name: 'Páginas' }).click()
+    await page.getByRole('radio', { name: 'Pages' }).click()
     await expect(filled(page)).toHaveCount(3)
     const row = page.getByRole('row', { name: /Un paseo entre páginas/ })
 
     await expect(row).toContainText('0%')
     await expect(row.getByRole('cell').nth(1)).toHaveText('3')
     await expect(row.getByRole('cell').nth(2)).toHaveText(time)
-    await expect(row.getByRole('cell').nth(3)).toHaveText(/12 mar 2026/)
+    await expect(row.getByRole('cell').nth(3)).toHaveText(/Mar 12, 2026/)
     await page.mouse.move(0, 0)
     await page.screenshot({ path: 'tests/e2e/screenshots/stats.png' })
     expect(errors).toEqual([])
@@ -136,10 +135,10 @@ test('a streak that last counted two days ago has ended, but stays the longest',
     app = await launch(data, at(12))
     page = await app.firstWindow()
     await openStats(page)
-    await expect(card(page, 'Racha actual')).toContainText('0 días')
-    await expect(card(page, 'Mejor racha')).toContainText('1 día')
-    await expect(card(page, 'Hoy')).toContainText('0 páginas')
-    await expect(card(page, 'Últimos 7 días')).toContainText('1 página')
+    await expect(card(page, 'Current streak')).toContainText('0 days')
+    await expect(card(page, 'Longest streak')).toContainText('1 day')
+    await expect(card(page, 'Today')).toContainText('0 pages')
+    await expect(card(page, 'Last 7 days')).toContainText('1 page')
     await expect(filled(page)).toHaveCount(1)
   } finally {
     await app?.close().catch(() => undefined)

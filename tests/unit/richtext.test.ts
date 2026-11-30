@@ -91,7 +91,7 @@ test.each([
 })
 
 test('level 3 headings, lists and marks still load as structure', () => {
-  const [heading, list] = codec.parse('### Título\n\n- **uno** y `dos`').content ?? []
+  const [heading, list] = codec.parse('### Heading\n\n- **uno** y `dos`').content ?? []
 
   expect(heading).toMatchObject({ type: 'heading', attrs: { level: 3 } })
   expect(list.type).toBe('bulletList')

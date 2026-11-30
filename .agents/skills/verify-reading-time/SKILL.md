@@ -25,7 +25,7 @@ Each rule is one test. "Read" means time the timer was running, by the clock.
 
 | Rule | What must hold | Harm when it breaks |
 | --- | --- | --- |
-| P1 | Main accepts every save the timer sends. | The reader sees `No se pudo guardar el tiempo de lectura` and that time is not stored. |
+| P1 | Main accepts every save the timer sends. | The reader sees `Could not save your reading time.` and that time is not stored. |
 | P2 | A session never stores more seconds than were read, and no session is stored that no timer ran. | Statistics and the library card show reading that did not happen. |
 | P3 | A session that is paused, finished, stopped or left stores all its whole seconds. | Reading time disappears from the totals, the heatmap and the streak. |
 | P4 | A running session is never more than 15 s ahead of what is stored. | A crash loses more than the 15 s the product promises. |
@@ -78,9 +78,9 @@ A failing rule prints the shortest sequence that breaks it, in the reader's word
 ```
 P4 a running session is never more than 15 s ahead of what is stored
 Broken after these steps (clock starts 2026-01-14 23:59:50.0):
-1. 23:59:50.0  choose Cronómetro and press Empezar
+1. 23:59:50.0  choose Stopwatch and press Start
 2. 23:59:50.0  16 s pass
-=> Cronómetro started 2026-01-14 23:59:50.0: 16 s were read, 0 s are stored. A crash now loses the difference.
+=> Stopwatch started 2026-01-14 23:59:50.0: 16 s were read, 0 s are stored. A crash now loses the difference.
 ```
 
 The time on each line is when the step begins. Button names are the ones in the app.
@@ -125,8 +125,8 @@ Run it after any change to the check, and after `git status` shows the three sou
 
 Verified: every sequence of up to 7 actions (8 with the deeper run) from this set, on one book, with one timer on screen.
 
-- `Empezar` with `Cronómetro`, a 3 s countdown or a 20 s countdown
-- `Pausar`, `Reanudar`, `Detener`, `Seguir leyendo`, `Cerrar`
+- `Start` with `Stopwatch`, a 3 s countdown or a 20 s countdown
+- `Pause`, `Resume`, `Stop`, `Keep reading`, `Close`
 - leaving the reader, closing the app
 - 0.3 s, 1 s or 16 s passing, and 16 s passing with the window throttled or asleep, so its timers fire late
 - a clock that starts 10 s before a local midnight

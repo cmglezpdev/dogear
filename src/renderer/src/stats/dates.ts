@@ -1,8 +1,8 @@
 import type { Day } from '@shared/contracts'
 
-const long = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' })
-const short = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' })
-const month = new Intl.DateTimeFormat('es', { month: 'short' })
+const long = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric' })
+const short = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' })
+const month = new Intl.DateTimeFormat('en', { month: 'short' })
 
 function local(day: Day): Date {
   const [year, monthIndex, date] = day.split('-').map(Number)
@@ -12,7 +12,7 @@ function local(day: Day): Date {
 
 export const longDate = (day: Day): string => long.format(local(day))
 export const shortDate = (day: Day): string => short.format(local(day))
-export const monthName = (day: Day): string => month.format(local(day)).replace('.', '')
+export const monthName = (day: Day): string => month.format(local(day))
 export const monthOf = (day: Day): number => Number(day.slice(5, 7))
 
 export const plural = (count: number, one: string, many: string): string =>

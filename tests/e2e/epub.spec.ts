@@ -20,29 +20,29 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
 
     await rm(source)
     await window.getByRole('button', { name: /El jardín de las palabras/ }).click()
-    await expect(window.getByRole('button', { name: 'Siguiente' })).toBeEnabled()
+    await expect(window.getByRole('button', { name: 'Next' })).toBeEnabled()
     await expectEpubHeading(window, 'El umbral')
 
     const firstCfi = await window.locator('.epub-content').getAttribute('data-cfi')
 
-    await window.getByRole('button', { name: 'Siguiente' }).click()
+    await window.getByRole('button', { name: 'Next' }).click()
     await expect(window.locator('.epub-content')).not.toHaveAttribute('data-cfi', firstCfi ?? '')
-    await window.getByRole('button', { name: 'Anterior' }).click()
+    await window.getByRole('button', { name: 'Previous' }).click()
     await expect(window.locator('.epub-content')).toHaveAttribute('data-cfi', firstCfi ?? '')
 
-    await window.getByRole('button', { name: 'Mostrar panel' }).click()
-    await window.getByRole('tab', { name: 'Contenido' }).click()
+    await window.getByRole('button', { name: 'Show panel' }).click()
+    await window.getByRole('tab', { name: 'Contents' }).click()
 
     await window
-      .getByRole('navigation', { name: 'Tabla de contenidos' })
+      .getByRole('navigation', { name: 'Table of contents' })
       .getByRole('button', { name: 'El jardín', exact: true })
       .click()
 
     await expectEpubHeading(window, 'El jardín')
     await window.screenshot({ path: 'tests/e2e/screenshots/epub-reader.png' })
 
-    await window.getByRole('button', { name: 'Mostrar panel' }).click()
-    await window.getByRole('button', { name: 'Siguiente' }).click()
+    await window.getByRole('button', { name: 'Show panel' }).click()
+    await window.getByRole('button', { name: 'Next' }).click()
 
     await expect
       .poll(() => window.locator('.epub-content').getAttribute('data-cfi'))
@@ -59,7 +59,7 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
     const reopenedErrors = collectErrors(window)
 
     await window.getByRole('button', { name: /El jardín de las palabras/ }).click()
-    await expect(window.getByRole('button', { name: 'Siguiente' })).toBeEnabled()
+    await expect(window.getByRole('button', { name: 'Next' })).toBeEnabled()
     await expect(window.locator('.epub-content')).toHaveAttribute('data-cfi', savedCfi ?? '')
     expect(reopenedErrors).toEqual([])
   } finally {

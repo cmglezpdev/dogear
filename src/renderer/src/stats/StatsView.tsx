@@ -29,7 +29,7 @@ function StatCard({ label, children }: { label: string; children: string }) {
 }
 
 const amount = (totals: Totals): string =>
-  `${plural(totals.pages, 'página', 'páginas')} · ${formatDuration(totals.seconds)}`
+  `${plural(totals.pages, 'page', 'pages')} · ${formatDuration(totals.seconds)}`
 
 export function StatsView() {
   const [stats, setStats] = useState<Stats | null>(null)
@@ -56,7 +56,7 @@ export function StatsView() {
     return (
       <main className="library stats">
         <Alert variant="destructive">
-          <AlertDescription>No se pudieron leer las estadísticas. {error}</AlertDescription>
+          <AlertDescription>Could not load statistics. {error}</AlertDescription>
         </Alert>
       </main>
     )
@@ -65,7 +65,7 @@ export function StatsView() {
       <main className="library stats">
         <p className="flex items-center justify-center gap-2 p-12 text-muted-foreground">
           <Spinner aria-hidden="true" />
-          Calculando…
+          Calculating…
         </p>
       </main>
     )
@@ -76,32 +76,32 @@ export function StatsView() {
     <main className="library stats">
       <div className="library-heading">
         <div>
-          <p className="eyebrow">TU LECTURA</p>
-          <h1>Estadísticas</h1>
+          <p className="eyebrow">YOUR READING</p>
+          <h1>Statistics</h1>
         </div>
       </div>
 
       <div className="stat-cards">
-        <StatCard label="Racha actual">{plural(stats.streak.current, 'día', 'días')}</StatCard>
-        <StatCard label="Mejor racha">{plural(stats.streak.longest, 'día', 'días')}</StatCard>
-        <StatCard label="Hoy">{amount(stats.totals.today)}</StatCard>
-        <StatCard label="Últimos 7 días">{amount(stats.totals.week)}</StatCard>
-        <StatCard label="Total">{amount(stats.totals.all)}</StatCard>
+        <StatCard label="Current streak">{plural(stats.streak.current, 'day', 'days')}</StatCard>
+        <StatCard label="Longest streak">{plural(stats.streak.longest, 'day', 'days')}</StatCard>
+        <StatCard label="Today">{amount(stats.totals.today)}</StatCard>
+        <StatCard label="Last 7 days">{amount(stats.totals.week)}</StatCard>
+        <StatCard label="All time">{amount(stats.totals.all)}</StatCard>
       </div>
 
       <Heatmap today={stats.today} activity={stats.heatmap} />
 
-      <section className="stats-section" aria-label="Libros">
-        <h2>Por libro</h2>
+      <section className="stats-section" aria-label="Books">
+        <h2>By book</h2>
         {stats.books.length ? (
           <Table className="text-[13px] [&_th]:py-[11px] [&_th]:pr-3 [&_th]:pl-0 [&_td]:py-[11px] [&_td]:pr-3 [&_td]:pl-0 [&_td]:tabular-nums">
             <TableHeader className="text-[11px] text-muted-foreground">
               <TableRow>
-                <TableHead className="font-normal text-muted-foreground">Libro</TableHead>
-                <TableHead className="font-normal text-muted-foreground">Progreso</TableHead>
-                <TableHead className="font-normal text-muted-foreground">Páginas leídas</TableHead>
-                <TableHead className="font-normal text-muted-foreground">Tiempo</TableHead>
-                <TableHead className="font-normal text-muted-foreground">Última lectura</TableHead>
+                <TableHead className="font-normal text-muted-foreground">Book</TableHead>
+                <TableHead className="font-normal text-muted-foreground">Progress</TableHead>
+                <TableHead className="font-normal text-muted-foreground">Pages read</TableHead>
+                <TableHead className="font-normal text-muted-foreground">Time</TableHead>
+                <TableHead className="font-normal text-muted-foreground">Last read</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -122,14 +122,14 @@ export function StatsView() {
             </TableBody>
           </Table>
         ) : (
-          <p className="stats-note">Aún no hay libros en tu biblioteca.</p>
+          <p className="stats-note">Your library is empty.</p>
         )}
 
         <p className="stats-note">
-          Una página cuenta cuando te quedas en ella unos 3 segundos.{' '}
+          A page counts as read after you stay on it for about 3 seconds.{' '}
           {hasEpub &&
-            'Un EPUB no tiene páginas fijas: sus páginas son posiciones aproximadas del libro (≈). '}
-          Un día cuenta para la racha si leíste alguna página o guardaste tiempo.
+            'An EPUB has no fixed pages: its pages are approximate positions in the book (≈). '}
+          A day counts toward your streak if you read a page or save reading time.
         </p>
       </section>
     </main>

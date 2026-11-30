@@ -11,10 +11,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 export const colors: AnnotationColor[] = ['yellow', 'red', 'green', 'blue']
 
 export const colorNames: Record<AnnotationColor, string> = {
-  yellow: 'Amarillo',
-  red: 'Rojo',
-  green: 'Verde',
-  blue: 'Azul',
+  yellow: 'Yellow',
+  red: 'Red',
+  green: 'Green',
+  blue: 'Blue',
 }
 
 export const colorValues: Record<AnnotationColor, string> = {
@@ -61,7 +61,7 @@ export function useAnnotations(bookId: BookId) {
 
       return item
     } catch (error) {
-      setError(`No se pudo guardar la nota. ${String(error)}`)
+      setError(`Could not save the note. ${String(error)}`)
     }
   }, [])
 
@@ -74,7 +74,7 @@ export function useAnnotations(bookId: BookId) {
 
       return saved
     } catch (error) {
-      setError(`No se pudo guardar la nota. ${String(error)}`)
+      setError(`Could not save the note. ${String(error)}`)
     }
   }, [])
 
@@ -85,7 +85,7 @@ export function useAnnotations(bookId: BookId) {
 
       return true
     } catch (error) {
-      setError(`No se pudo eliminar la nota. ${String(error)}`)
+      setError(`Could not delete the note. ${String(error)}`)
 
       return false
     }
@@ -133,7 +133,7 @@ export function ColorChoices(props: ColorChoicesProps) {
     >
       {props.allowAll && (
         <ToggleGroupItem value="all" className="h-7 px-2 text-[11px]">
-          Todos
+          All
         </ToggleGroupItem>
       )}
       {colors.map((color) => (
@@ -194,7 +194,7 @@ export function AnnotationPopover({
       </PopoverAnchor>
 
       <PopoverContent
-        aria-label="Editar nota"
+        aria-label="Edit note"
         className="w-80 rounded-[10px] p-3 text-xs"
         sideOffset={0}
         collisionPadding={12}
@@ -205,7 +205,7 @@ export function AnnotationPopover({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <ColorChoices
-          label="Colores"
+          label="Colors"
           value={color}
           onChange={(chosen) => {
             setColor(chosen)
@@ -219,19 +219,19 @@ export function AnnotationPopover({
               className="mt-3 text-xs text-muted-foreground"
               onClick={() => document.getElementById('annotation-comment')?.focus()}
             >
-              Comentario
+              Comment
             </Label>
             <RichTextEditor
               id="annotation-comment"
               className="my-1.5"
               autoFocus
-              label="Comentario"
+              label="Comment"
               value={body}
               onChange={setBody}
             />
             <div className="mt-2 flex gap-1">
               <Button disabled={busy || bodyTooLong(body)} onClick={() => void save(color)}>
-                Guardar
+                Save
               </Button>
               {'id' in selection.value && (
                 <Button
@@ -246,21 +246,21 @@ export function AnnotationPopover({
                       })
                   }}
                 >
-                  Eliminar
+                  Delete
                 </Button>
               )}
               <Button variant="ghost" disabled={busy} onClick={onClose}>
-                Cerrar
+                Close
               </Button>
             </div>
           </>
         ) : (
           <div className="mt-2 flex gap-1">
             <Button variant="ghost" onClick={() => setEditing(true)}>
-              Comentar
+              Add comment
             </Button>
             <Button variant="ghost" onClick={onClose}>
-              Cerrar
+              Close
             </Button>
           </div>
         )}

@@ -20,13 +20,13 @@ test('reader controls support keyboard tabs, colour choices, tools and popover d
 
     await expect(phrase).toBeVisible()
 
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
-    const notes = page.getByRole('tab', { name: /^Notas/ })
+    await page.getByRole('button', { name: 'Show panel' }).click()
+    const notes = page.getByRole('tab', { name: /^Notes/ })
 
     await notes.focus()
     await notes.press('ArrowRight')
 
-    await expect(page.getByRole('tab', { name: 'Contenido' })).toHaveAttribute(
+    await expect(page.getByRole('tab', { name: 'Contents' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -34,9 +34,9 @@ test('reader controls support keyboard tabs, colour choices, tools and popover d
     await page.keyboard.press('ArrowLeft')
     await expect(notes).toHaveAttribute('aria-selected', 'true')
 
-    const filter = page.getByRole('radiogroup', { name: 'Filtrar por color', exact: true })
-    const all = filter.getByRole('radio', { name: 'Todos', exact: true })
-    const blue = filter.getByRole('radio', { name: 'Azul', exact: true })
+    const filter = page.getByRole('radiogroup', { name: 'Filter by color', exact: true })
+    const all = filter.getByRole('radio', { name: 'All', exact: true })
+    const blue = filter.getByRole('radio', { name: 'Blue', exact: true })
 
     await all.focus()
     await all.press('End')
@@ -49,9 +49,9 @@ test('reader controls support keyboard tabs, colour choices, tools and popover d
     await expect(all).toHaveAttribute('aria-checked', 'true')
     await expect(blue).toHaveAttribute('aria-checked', 'false')
 
-    const note = page.getByRole('radio', { name: 'Nota adhesiva', exact: true })
-    const pen = page.getByRole('radio', { name: 'Lápiz', exact: true })
-    const eraser = page.getByRole('radio', { name: 'Borrador', exact: true })
+    const note = page.getByRole('radio', { name: 'Sticky note', exact: true })
+    const pen = page.getByRole('radio', { name: 'Pen', exact: true })
+    const eraser = page.getByRole('radio', { name: 'Eraser', exact: true })
 
     await note.focus()
     await note.press('ArrowRight')
@@ -67,10 +67,10 @@ test('reader controls support keyboard tabs, colour choices, tools and popover d
     await expect(page.locator('.pdf-scroll')).toHaveAttribute('data-current-page', '1')
 
     await selectWithMouse(page, phrase)
-    const popover = page.getByRole('dialog', { name: 'Editar nota' })
+    const popover = page.getByRole('dialog', { name: 'Edit note' })
 
     await expect(popover).toBeVisible()
-    await popover.getByRole('button', { name: 'Comentar', exact: true }).focus()
+    await popover.getByRole('button', { name: 'Add comment', exact: true }).focus()
     await page.keyboard.press('Escape')
     await expect(popover).toHaveCount(0)
 

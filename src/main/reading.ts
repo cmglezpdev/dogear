@@ -30,14 +30,14 @@ export class ReadingLog {
       .prepare('SELECT format, total_pages FROM books WHERE id = ?')
       .get(input.book_id)
 
-    if (!book) throw new Error('No se encontró el libro.')
+    if (!book) throw new Error('Book not found.')
 
     if (
       book.format === 'pdf' &&
       typeof book.total_pages === 'number' &&
       input.page > book.total_pages
     )
-      throw new Error('Página fuera del libro.')
+      throw new Error('Page is outside the book.')
 
     this.db
       .prepare('INSERT OR IGNORE INTO page_visits (book_id, day, page) VALUES (?, ?, ?)')
@@ -61,10 +61,10 @@ export class ReadingLog {
         existing.mode !== input.mode ||
         existing.target_seconds !== target)
     )
-      throw new Error('La sesión no coincide con la guardada.')
+      throw new Error('The session does not match the saved session.')
 
     if (!this.db.prepare('SELECT 1 FROM books WHERE id = ?').get(input.book_id))
-      throw new Error('No se encontró el libro.')
+      throw new Error('Book not found.')
 
     const now = this.clock.now()
     const startedAt = new Date(now.getTime() - input.started_ms_ago)

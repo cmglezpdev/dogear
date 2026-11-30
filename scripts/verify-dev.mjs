@@ -73,7 +73,7 @@ try {
   })
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
   expect(errors).toEqual([])
   console.log('pnpm dev: library visible; no renderer console errors or uncaught exceptions.')
   await browser.close()

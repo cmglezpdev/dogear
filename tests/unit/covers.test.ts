@@ -34,7 +34,7 @@ test('migration 5 preserves milestone 4 books and marks their covers pending', (
 
   old
     .prepare(
-      "INSERT INTO books (id,format,title,file_name,added_at,progress,total_pages) VALUES (?, 'pdf', 'Libro anterior', 'old.pdf', '2026-01-01', 0.5, 8)",
+      "INSERT INTO books (id,format,title,file_name,added_at,progress,total_pages) VALUES (?, 'pdf', 'Previous book', 'old.pdf', '2026-01-01', 0.5, 8)",
     )
     .run(id)
 
@@ -43,7 +43,7 @@ test('migration 5 preserves milestone 4 books and marks their covers pending', (
 
   try {
     expect(upgraded.require(id)).toMatchObject({
-      title: 'Libro anterior',
+      title: 'Previous book',
       progress: 0.5,
       cover: 'pending',
     })

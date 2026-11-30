@@ -32,11 +32,11 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await expect(phrase).toBeVisible()
 
     await selectWithMouse(page, phrase)
-    await expect(page.getByRole('dialog', { name: 'Editar nota' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
 
     await page
-      .getByRole('dialog', { name: 'Editar nota' })
-      .getByRole('radio', { name: 'Amarillo', exact: true })
+      .getByRole('dialog', { name: 'Edit note' })
+      .getByRole('radio', { name: 'Yellow', exact: true })
       .click()
 
     await expect(page.locator('.pdf-highlight')).toHaveCount(1)
@@ -65,101 +65,101 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
 
     await verifyCoverage()
     await phrase.click()
-    await page.getByRole('textbox', { name: 'Comentario' }).fill('Un comienzo para recordar')
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-    await page.getByRole('button', { name: 'Aumentar zoom' }).click()
+    await page.getByRole('textbox', { name: 'Comment' }).fill('Un comienzo para recordar')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('button', { name: 'Zoom in' }).click()
     await expect(page.locator('canvas[data-rendered=true]').first()).toBeVisible()
     await verifyCoverage()
 
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     const note = page.locator('.note-item').first()
 
     await expect(note).toContainText('Pagina 1: El jardin de las palabras')
-    await expect(note).toContainText('Página 1')
+    await expect(note).toContainText('Page 1')
 
     await expect(note.locator('.rich-text-content')).toHaveText('Un comienzo para recordar')
 
-    await page.getByRole('spinbutton', { name: 'Ir a la página' }).fill('7')
-    await page.getByRole('spinbutton', { name: 'Ir a la página' }).press('Enter')
+    await page.getByRole('spinbutton', { name: 'Go to page' }).fill('7')
+    await page.getByRole('spinbutton', { name: 'Go to page' }).press('Enter')
     await expect(page.locator('[data-current-page="7"]')).toBeVisible()
-    await note.getByRole('button', { name: /^Ir a/ }).click()
+    await note.getByRole('button', { name: /^Go to/ }).click()
     await expect(page.locator('[data-current-page="1"]')).toBeVisible()
     await expect(page.locator('.pdf-highlight.mark-flash')).toBeVisible()
 
-    const filter = page.getByRole('radiogroup', { name: 'Filtrar por color', exact: true })
+    const filter = page.getByRole('radiogroup', { name: 'Filter by color', exact: true })
 
-    await filter.getByRole('radio', { name: 'Azul', exact: true }).click()
+    await filter.getByRole('radio', { name: 'Blue', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(0)
-    await filter.getByRole('radio', { name: 'Todos', exact: true }).click()
+    await filter.getByRole('radio', { name: 'All', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(1)
 
-    const noteColors = note.getByRole('radiogroup', { name: 'Color de la nota', exact: true })
+    const noteColors = note.getByRole('radiogroup', { name: 'Note color', exact: true })
 
-    await noteColors.getByRole('radio', { name: 'Verde', exact: true }).click()
+    await noteColors.getByRole('radio', { name: 'Green', exact: true }).click()
 
-    await expect(noteColors.getByRole('radio', { name: 'Verde', exact: true })).toHaveAttribute(
+    await expect(noteColors.getByRole('radio', { name: 'Green', exact: true })).toHaveAttribute(
       'aria-checked',
       'true',
     )
 
-    await noteColors.getByRole('radio', { name: 'Verde', exact: true }).click()
+    await noteColors.getByRole('radio', { name: 'Green', exact: true }).click()
 
-    await expect(noteColors.getByRole('radio', { name: 'Verde', exact: true })).toHaveAttribute(
+    await expect(noteColors.getByRole('radio', { name: 'Green', exact: true })).toHaveAttribute(
       'aria-checked',
       'true',
     )
 
-    await note.getByRole('button', { name: 'Editar comentario' }).focus()
+    await note.getByRole('button', { name: 'Edit comment' }).focus()
 
     await expect(
-      noteColors.getByRole('radio', { name: 'Verde', exact: true }).locator('svg'),
+      noteColors.getByRole('radio', { name: 'Green', exact: true }).locator('svg'),
     ).toBeVisible()
 
     await expect(
-      noteColors.getByRole('radio', { name: 'Amarillo', exact: true }).locator('svg'),
+      noteColors.getByRole('radio', { name: 'Yellow', exact: true }).locator('svg'),
     ).toHaveCount(0)
 
     await expect(page.locator('.pdf-highlight')).toHaveCSS('background-color', 'rgb(128, 188, 121)')
-    await note.getByRole('button', { name: 'Editar comentario' }).click()
-    await expect(note.getByRole('button', { name: 'Guardar comentario' })).toBeDisabled()
+    await note.getByRole('button', { name: 'Edit comment' }).click()
+    await expect(note.getByRole('button', { name: 'Save comment' })).toBeDisabled()
 
-    await note.getByRole('textbox', { name: 'Comentario de la nota' }).fill('Revisión del jardín')
+    await note.getByRole('textbox', { name: 'Note comment' }).fill('Revisión del jardín')
 
-    await note.getByRole('button', { name: 'Guardar comentario' }).click()
+    await note.getByRole('button', { name: 'Save comment' }).click()
 
     await expect(page.locator('body')).not.toContainText(
-      /Idea clave|Importante|Ejemplo o dato|Para revisar|Significado/i,
+      /Key idea|Important|Example or fact|To review|Meaning/i,
     )
 
-    await page.getByRole('button', { name: 'Ajustar al ancho' }).click()
+    await page.getByRole('button', { name: 'Fit to width' }).click()
 
-    await page.getByRole('radio', { name: 'Nota adhesiva', exact: true }).click()
+    await page.getByRole('radio', { name: 'Sticky note', exact: true }).click()
     const paper = await page.locator('[data-page="1"]').boundingBox()
 
-    if (!paper) throw new Error('Página no visible')
+    if (!paper) throw new Error('Page not visible')
 
     await page.mouse.click(paper.x + paper.width * 0.78, paper.y + paper.height * 0.36)
-    await page.getByRole('textbox', { name: 'Comentario', exact: true }).fill('Volver a esta idea')
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Comment', exact: true }).fill('Volver a esta idea')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.pdf-note-marker')).toHaveCount(1)
-    await page.getByRole('button', { name: 'Abrir nota adhesiva: Volver a esta idea' }).click()
+    await page.getByRole('button', { name: 'Open sticky note: Volver a esta idea' }).click()
 
-    await expect(page.getByRole('textbox', { name: 'Comentario', exact: true })).toHaveText(
+    await expect(page.getByRole('textbox', { name: 'Comment', exact: true })).toHaveText(
       'Volver a esta idea',
     )
 
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
 
-    await page.getByRole('radio', { name: 'Lápiz', exact: true }).click()
+    await page.getByRole('radio', { name: 'Pen', exact: true }).click()
 
     await page
-      .getByRole('radiogroup', { name: 'Color de tinta', exact: true })
-      .getByRole('radio', { name: 'Rojo', exact: true })
+      .getByRole('radiogroup', { name: 'Ink color', exact: true })
+      .getByRole('radio', { name: 'Red', exact: true })
       .click()
 
     const inkPage = await page.locator('[data-page="1"]').boundingBox()
 
-    if (!inkPage) throw new Error('Página no visible')
+    if (!inkPage) throw new Error('Page not visible')
 
     const point = (x: number, y: number) => ({
       x: inkPage.x + inkPage.width * x,
@@ -171,15 +171,15 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await expect(page.locator('.ink-stroke')).toHaveAttribute('stroke', '#ee7773')
     await draw(page, point(0.25, 0.45), point(0.55, 0.45))
     await expect(page.locator('.ink-stroke')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Deshacer último trazo' }).click()
+    await page.getByRole('button', { name: 'Undo last stroke' }).click()
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
     await draw(page, point(0.25, 0.5), point(0.55, 0.55))
     await expect(page.locator('.ink-stroke')).toHaveCount(2)
 
-    await page.getByRole('radio', { name: 'Borrador', exact: true }).click()
+    await page.getByRole('radio', { name: 'Eraser', exact: true }).click()
     const eraserPage = await page.locator('[data-page="1"]').boundingBox()
 
-    if (!eraserPage) throw new Error('Página no visible')
+    if (!eraserPage) throw new Error('Page not visible')
 
     await draw(
       page,
@@ -189,34 +189,34 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
 
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
 
-    await page.getByRole('radio', { name: 'Borrador', exact: true }).click()
+    await page.getByRole('radio', { name: 'Eraser', exact: true }).click()
     await selectWithMouse(page, phrase)
-    await expect(page.getByRole('dialog', { name: 'Editar nota' })).toBeVisible()
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(3)
 
     await test.step('search notes by text and colour', async () => {
-      const search = page.getByRole('searchbox', { name: 'Buscar en las notas' })
-      const notesTab = page.getByRole('tab', { name: /^Notas/ })
+      const search = page.getByRole('searchbox', { name: 'Search notes' })
+      const notesTab = page.getByRole('tab', { name: /^Notes/ })
 
-      await expect(notesTab).toHaveText('Notas 3')
+      await expect(notesTab).toHaveText('Notes 3')
       await search.fill('REVISION')
       await expect(page.locator('.note-item')).toHaveCount(1)
       await expect(page.locator('.note-item')).toContainText('Revisión del jardín')
-      await expect(notesTab).toHaveText('Notas 1')
-      await filter.getByRole('radio', { name: 'Amarillo', exact: true }).click()
+      await expect(notesTab).toHaveText('Notes 1')
+      await filter.getByRole('radio', { name: 'Yellow', exact: true }).click()
       await expect(page.locator('.note-item')).toHaveCount(0)
-      await expect(notesTab).toHaveText('Notas 0')
-      await expect(page.getByText('Ninguna nota coincide con la búsqueda.')).toBeVisible()
-      await filter.getByRole('radio', { name: 'Verde', exact: true }).click()
+      await expect(notesTab).toHaveText('Notes 0')
+      await expect(page.getByText('No notes match your search.')).toBeVisible()
+      await filter.getByRole('radio', { name: 'Green', exact: true }).click()
       await expect(page.locator('.note-item')).toHaveCount(1)
-      await filter.getByRole('radio', { name: 'Todos', exact: true }).click()
+      await filter.getByRole('radio', { name: 'All', exact: true }).click()
       await search.fill('inexistente')
       await expect(page.locator('.note-item')).toHaveCount(0)
-      await expect(page.getByText('Ninguna nota coincide con la búsqueda.')).toBeVisible()
+      await expect(page.getByText('No notes match your search.')).toBeVisible()
       await search.fill('')
       await expect(page.locator('.note-item')).toHaveCount(3)
-      await expect(notesTab).toHaveText('Notas 3')
+      await expect(notesTab).toHaveText('Notes 3')
     })
 
     await page.screenshot({ path: 'tests/e2e/screenshots/pdf-marks.png' })
@@ -234,33 +234,31 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
       .click()
 
-    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveText(
-      'Revisión del jardín',
-    )
+    await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveText('Revisión del jardín')
 
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
 
     await expect(
-      page.getByRole('button', { name: 'Abrir nota adhesiva: Volver a esta idea' }),
+      page.getByRole('button', { name: 'Open sticky note: Volver a esta idea' }),
     ).toBeVisible()
 
-    await page.getByRole('button', { name: 'Biblioteca' }).click()
+    await page.getByRole('button', { name: 'Library' }).click()
 
     await expect(page.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
-      '3 notas',
+      '3 notes',
     )
 
     await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
     if (
-      (await page.getByRole('button', { name: 'Mostrar panel' }).getAttribute('aria-expanded')) !==
+      (await page.getByRole('button', { name: 'Show panel' }).getAttribute('aria-expanded')) !==
       'true'
     )
-      await page.getByRole('button', { name: 'Mostrar panel' }).click()
+      await page.getByRole('button', { name: 'Show panel' }).click()
 
     await page
       .locator('.note-item')
       .filter({ hasText: 'Pagina 1: El jardin de las palabras' })
-      .getByRole('button', { name: 'Eliminar nota' })
+      .getByRole('button', { name: 'Delete note' })
       .click()
 
     await expect(page.locator('.pdf-highlight')).toHaveCount(0)
@@ -273,7 +271,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
     await expect(page.locator('.pdf-note-marker')).toHaveCount(1)
 
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     await expect(page.locator('.note-item')).toHaveCount(2)
   } finally {
     await app.close()
@@ -297,8 +295,8 @@ test('rich comments persist formatting and reject unsafe links', async () => {
 
     await expect(phrase).toBeVisible()
     await selectWithMouse(page, phrase)
-    await page.getByRole('button', { name: 'Comentar', exact: true }).click()
-    const editor = page.getByRole('textbox', { name: 'Comentario', exact: true })
+    await page.getByRole('button', { name: 'Add comment', exact: true }).click()
+    const editor = page.getByRole('textbox', { name: 'Comment', exact: true })
 
     await expect(editor).toBeFocused()
     await editor.press('ControlOrMeta+b')
@@ -308,36 +306,34 @@ test('rich comments persist formatting and reject unsafe links', async () => {
         .getByRole('button', { name, exact: true })
         .evaluate((element) => getComputedStyle(element).backgroundColor)
 
-    expect(await background('Negrita')).not.toBe(await background('Cursiva'))
+    expect(await background('Bold')).not.toBe(await background('Italic'))
     await editor.press('ControlOrMeta+b')
     await editor.press('Enter')
     await editor.pressSequentially('- un elemento')
     await editor.press('Enter')
     await editor.press('Enter')
-    await page.getByRole('button', { name: 'Enlace', exact: true }).click()
+    await page.getByRole('button', { name: 'Link', exact: true }).click()
 
-    await page
-      .getByRole('textbox', { name: 'Dirección del enlace' })
-      .fill('https://example.com/lectura')
+    await page.getByRole('textbox', { name: 'Link address' }).fill('https://example.com/lectura')
 
-    await page.getByRole('textbox', { name: 'Dirección del enlace' }).press('Enter')
+    await page.getByRole('textbox', { name: 'Link address' }).press('Enter')
     await editor.pressSequentially('Lectura')
     await expect(editor.locator('strong')).toHaveText('Una idea en negrita')
     await expect(editor.locator('li')).toHaveText('un elemento')
     await expect(editor.locator('a')).toHaveAttribute('href', 'https://example.com/lectura')
     await expect(page.locator('[data-current-page="1"]')).toBeVisible()
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     const note = page.locator('.note-item').first()
 
-    await note.getByRole('button', { name: 'Editar comentario' }).click()
-    const noteEditor = note.getByRole('textbox', { name: 'Comentario de la nota' })
+    await note.getByRole('button', { name: 'Edit comment' }).click()
+    const noteEditor = note.getByRole('textbox', { name: 'Note comment' })
 
     await noteEditor.press('ControlOrMeta+End')
     await noteEditor.press('ArrowRight')
     await noteEditor.press('Space')
     await expect(page.locator('[data-current-page="1"]')).toBeVisible()
-    await note.getByRole('button', { name: 'Cancelar', exact: true }).click()
+    await note.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(note.locator('strong')).toHaveText('Una idea en negrita')
     expect(errors).toEqual([])
 
@@ -347,7 +343,7 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     const relaunchedErrors = collectErrors(page)
 
     await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     const restored = page.locator('.note-item').first()
 
     await expect(restored.locator('strong')).toHaveText('Una idea en negrita')
@@ -370,17 +366,17 @@ test('rich comments persist formatting and reject unsafe links', async () => {
       })
     })
 
-    await page.getByRole('button', { name: 'Biblioteca' }).click()
+    await page.getByRole('button', { name: 'Library' }).click()
     await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
     if (
-      (await page.getByRole('button', { name: 'Mostrar panel' }).getAttribute('aria-expanded')) !==
+      (await page.getByRole('button', { name: 'Show panel' }).getAttribute('aria-expanded')) !==
       'true'
     )
-      await page.getByRole('button', { name: 'Mostrar panel' }).click()
+      await page.getByRole('button', { name: 'Show panel' }).click()
 
     await expect(page.locator('.note-item')).toHaveCount(2)
     await expect(page.locator('.note-item a[href^="javascript:"]')).toHaveCount(0)
-    await expect(page.locator('.note-item').filter({ hasText: 'Nota adhesiva' })).toContainText('x')
+    await expect(page.locator('.note-item').filter({ hasText: 'Sticky note' })).toContainText('x')
     const appUrl = page.url()
 
     await app.evaluate(({ shell }) => {
@@ -393,7 +389,7 @@ test('rich comments persist formatting and reject unsafe links', async () => {
       }
     })
 
-    const stickyNote = page.locator('.note-item').filter({ hasText: 'Nota adhesiva' })
+    const stickyNote = page.locator('.note-item').filter({ hasText: 'Sticky note' })
 
     await stickyNote.getByText('x', { exact: true }).click()
     await stickyNote.getByRole('link', { name: 'correo', exact: true }).click()
@@ -443,23 +439,23 @@ test('comment editors fix scheme-less links, refuse oversized comments and keep 
 
     await expect(phrase).toBeVisible()
     await selectWithMouse(page, phrase)
-    const popover = page.getByRole('dialog', { name: 'Editar nota' })
+    const popover = page.getByRole('dialog', { name: 'Edit note' })
 
-    await popover.getByRole('button', { name: 'Comentar', exact: true }).click()
-    const editor = popover.getByRole('textbox', { name: 'Comentario', exact: true })
+    await popover.getByRole('button', { name: 'Add comment', exact: true }).click()
+    const editor = popover.getByRole('textbox', { name: 'Comment', exact: true })
 
     // Clicking the label puts the caret back in the editor
     await expect(editor).toBeFocused()
-    await popover.getByRole('button', { name: 'Cerrar', exact: true }).focus()
+    await popover.getByRole('button', { name: 'Close', exact: true }).focus()
     await expect(editor).not.toBeFocused()
-    await popover.locator('label').filter({ hasText: 'Comentario' }).click()
+    await popover.locator('label').filter({ hasText: 'Comment' }).click()
     await expect(editor).toBeFocused()
 
     // An address without a scheme becomes https
     await editor.pressSequentially('Lectura')
     await editor.press('ControlOrMeta+a')
-    await popover.getByRole('button', { name: 'Enlace', exact: true }).click()
-    const address = page.getByRole('textbox', { name: 'Dirección del enlace' })
+    await popover.getByRole('button', { name: 'Link', exact: true }).click()
+    const address = page.getByRole('textbox', { name: 'Link address' })
 
     await address.fill('example.com')
     await address.press('Enter')
@@ -467,10 +463,10 @@ test('comment editors fix scheme-less links, refuse oversized comments and keep 
 
     // An address the schema refuses keeps the popover open and says why
     await editor.press('ControlOrMeta+a')
-    await popover.getByRole('button', { name: 'Enlace', exact: true }).click()
+    await popover.getByRole('button', { name: 'Link', exact: true }).click()
     await address.fill('javascript:alert(1)')
     await address.press('Enter')
-    await expect(page.getByText('Usa una dirección http, https o mailto.')).toBeVisible()
+    await expect(page.getByText('Use an http, https or mailto address.')).toBeVisible()
     await expect(address).toHaveAttribute('aria-invalid', 'true')
 
     // The refused address keeps the focus, so correcting it cannot type over the comment
@@ -480,43 +476,43 @@ test('comment editors fix scheme-less links, refuse oversized comments and keep 
 
     await expect(address).toBeFocused()
     await address.fill('https://example.com/otra')
-    await expect(page.getByText('Usa una dirección http, https o mailto.')).toBeHidden()
+    await expect(page.getByText('Use an http, https or mailto address.')).toBeHidden()
     await expect(address).toHaveAttribute('aria-invalid', 'false')
     await address.press('Enter')
     await expect(editor.locator('a')).toHaveAttribute('href', 'https://example.com/otra')
 
     // A comment over the stored limit cannot be saved
-    const save = popover.getByRole('button', { name: 'Guardar', exact: true })
+    const save = popover.getByRole('button', { name: 'Save', exact: true })
 
     await editor.press('ControlOrMeta+a')
     await pasteText(editor, 'a'.repeat(100001))
-    await expect(popover.getByText('El comentario es demasiado largo.')).toBeVisible()
+    await expect(popover.getByText('The comment is too long.')).toBeVisible()
     await expect(save).toBeDisabled()
     await editor.press('ControlOrMeta+a')
-    await editor.pressSequentially('Comentario original')
-    await expect(popover.getByText('El comentario es demasiado largo.')).toBeHidden()
+    await editor.pressSequentially('Comment original')
+    await expect(popover.getByText('The comment is too long.')).toBeHidden()
     await save.click()
 
     // The notes panel applies the same limit, and a colour change leaves the draft alone
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     const note = page.locator('.note-item').first()
 
-    await note.getByRole('button', { name: 'Editar comentario' }).click()
-    const noteEditor = note.getByRole('textbox', { name: 'Comentario de la nota' })
+    await note.getByRole('button', { name: 'Edit comment' }).click()
+    const noteEditor = note.getByRole('textbox', { name: 'Note comment' })
 
     await noteEditor.press('ControlOrMeta+End')
     await noteEditor.pressSequentially(' borrador')
-    await note.getByRole('radio', { name: 'Rojo', exact: true }).click()
-    await expect(note.getByRole('radio', { name: 'Rojo', exact: true })).toBeChecked()
-    await note.getByRole('button', { name: 'Cancelar', exact: true }).click()
-    await expect(note).toContainText('Comentario original')
+    await note.getByRole('radio', { name: 'Red', exact: true }).click()
+    await expect(note.getByRole('radio', { name: 'Red', exact: true })).toBeChecked()
+    await note.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(note).toContainText('Comment original')
     await expect(note).not.toContainText('borrador')
 
-    await note.getByRole('button', { name: 'Editar comentario' }).click()
+    await note.getByRole('button', { name: 'Edit comment' }).click()
     await noteEditor.press('ControlOrMeta+a')
     await pasteText(noteEditor, 'a'.repeat(100001))
-    await expect(note.getByText('El comentario es demasiado largo.')).toBeVisible()
-    await expect(note.getByRole('button', { name: 'Guardar comentario' })).toBeDisabled()
+    await expect(note.getByText('The comment is too long.')).toBeVisible()
+    await expect(note.getByRole('button', { name: 'Save comment' })).toBeDisabled()
     expect(errors).toEqual([])
   } finally {
     await app.close()

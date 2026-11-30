@@ -142,10 +142,10 @@ test('a page visit is idempotent for a book, day and page, and a new day adds a 
 })
 
 test('main computes the day, rejects pages outside a PDF and unknown books, and ignores a day from the renderer', () => {
-  expect(() => db.reading.recordPageVisit({ book_id: pdf, page: 99 })).toThrow('Página')
+  expect(() => db.reading.recordPageVisit({ book_id: pdf, page: 99 })).toThrow('Page')
 
   expect(() => db.reading.recordPageVisit({ book_id: 'd'.repeat(64) as BookId, page: 1 })).toThrow(
-    'libro',
+    'Book',
   )
 
   expect(PageVisitSchema.safeParse({ book_id: pdf, page: 1, day: '2020-01-01' }).success).toBe(
@@ -193,7 +193,7 @@ test('saving a session again converges on one row and never loses seconds', () =
       seconds: 50,
       started_ms_ago: 60_000,
     }),
-  ).toThrow('sesión')
+  ).toThrow('session')
 
   expect(() =>
     db.reading.saveSession({
@@ -204,7 +204,7 @@ test('saving a session again converges on one row and never loses seconds', () =
       seconds: 50,
       started_ms_ago: 60_000,
     }),
-  ).toThrow('sesión')
+  ).toThrow('session')
 })
 
 test('a session belongs to the day it started even when saved after midnight', () => {
@@ -511,11 +511,11 @@ test('the heatmap grid has 53 Monday-first weeks ending with this week, and five
   ])
 })
 
-test('durations read as seconds, minutes, or hours with minutes', () => {
-  expect([0, 7, 59, 60, 725, 3599, 3600, 3900, 36000].map(formatDuration)).toEqual([
+test('durations use minutes, including for times under a minute', () => {
+  expect([0, 1, 59, 60, 725, 3599, 3600, 3900, 36000].map(formatDuration)).toEqual([
     '0 min',
-    '7 s',
-    '59 s',
+    '<1 min',
+    '<1 min',
     '1 min',
     '12 min',
     '59 min',

@@ -27,19 +27,19 @@ export function App() {
   const saveProgress = useCallback((progress: ReadingProgress) => {
     void window.dogear
       .saveProgress(progress)
-      .catch((error) => toast.error(`No se pudo guardar la posición. ${String(error)}`))
+      .catch((error) => toast.error(`Could not save your position. ${String(error)}`))
   }, [])
 
   const recordVisit = useCallback((visit: PageVisit) => {
     void window.dogear
       .recordPageVisit(visit)
-      .catch((error) => toast.error(`No se pudo registrar la lectura. ${String(error)}`))
+      .catch((error) => toast.error(`Could not record your reading. ${String(error)}`))
   }, [])
 
   const saveSession = useCallback((session: ReadingSession) => {
     void window.dogear
       .saveReadingSession(session)
-      .catch((error) => toast.error(`No se pudo guardar el tiempo de lectura. ${String(error)}`))
+      .catch((error) => toast.error(`Could not save your reading time. ${String(error)}`))
   }, [])
 
   // Library list
@@ -61,7 +61,7 @@ export function App() {
 
       await refresh()
     } catch (error) {
-      toast.error(`No se pudo importar el libro. ${String(error)}`)
+      toast.error(`Could not import the book. ${String(error)}`)
     } finally {
       setBusy(false)
     }
@@ -99,7 +99,7 @@ export function App() {
               void refresh()
             }}
           >
-            <ArrowLeft size={17} /> Biblioteca
+            <ArrowLeft size={17} /> Library
           </Button>
         ) : (
           <div className="brand">
@@ -111,9 +111,9 @@ export function App() {
         {book ? (
           <span className="reader-title">{book.title}</span>
         ) : stats ? (
-          <span className="reader-title">Estadísticas</span>
+          <span className="reader-title">Statistics</span>
         ) : (
-          <span className="local-label">Tu espacio de lectura</span>
+          <span className="local-label">Your reading space</span>
         )}
 
         {book ? (
@@ -122,25 +122,25 @@ export function App() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Mostrar panel"
+                aria-label="Show panel"
                 aria-expanded={panel}
                 onClick={() => setPanel(!panel)}
               >
                 <PanelRight size={18} />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Mostrar panel</TooltipContent>
+            <TooltipContent>Show panel</TooltipContent>
           </Tooltip>
         ) : stats ? (
           <span className="topbar-spacer" />
         ) : (
           <div className="topbar-actions">
             <Button variant="outline" onClick={() => setStats(true)}>
-              <ChartNoAxesColumn size={17} /> Estadísticas
+              <ChartNoAxesColumn size={17} /> Statistics
             </Button>
             <Button disabled={busy} onClick={() => void importBooks()}>
               <Plus size={17} />
-              {busy ? 'Importando…' : 'Importar'}
+              {busy ? 'Importing…' : 'Import'}
             </Button>
           </div>
         )}
@@ -176,11 +176,11 @@ export function App() {
           {/* Library */}
           <div className="library-heading">
             <div>
-              <p className="eyebrow">UN LIBRO A LA VEZ</p>
-              <h1>Tu biblioteca</h1>
+              <p className="eyebrow">ONE BOOK AT A TIME</p>
+              <h1>Your library</h1>
             </div>
             <p>
-              {books.length} {books.length === 1 ? 'libro' : 'libros'}
+              {books.length} {books.length === 1 ? 'book' : 'books'}
             </p>
           </div>
 
@@ -202,16 +202,16 @@ export function App() {
 
                   <div className="book-info">
                     <h2>{item.title}</h2>
-                    <p>{item.author ?? 'Autor desconocido'}</p>
+                    <p>{item.author ?? 'Unknown author'}</p>
                     <Progress
                       value={item.progress * 100}
-                      aria-label={`Progreso de ${item.title}`}
+                      aria-label={`Progress for ${item.title}`}
                       className="mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress"
                     />
-                    <span>{Math.round(item.progress * 100)}% leído</span>
+                    <span>{Math.round(item.progress * 100)}% read</span>
                     <span>
-                      {formatDuration(item.seconds_read)} de lectura · {item.note_count}{' '}
-                      {item.note_count === 1 ? 'nota' : 'notas'}
+                      {formatDuration(item.seconds_read)} reading · {item.note_count}{' '}
+                      {item.note_count === 1 ? 'note' : 'notes'}
                     </span>
                   </div>
                 </Button>
@@ -223,18 +223,18 @@ export function App() {
                 <BookOpen size={38} strokeWidth={1.2} />
               </EmptyMedia>
               <EmptyTitle className="font-serif text-[25px] font-normal">
-                Tu próxima lectura empieza aquí
+                Your next read starts here
               </EmptyTitle>
               <EmptyDescription className="my-3.5 mb-[25px] text-sm leading-[1.9]">
-                Importa un PDF o EPUB, o arrástralo a esta ventana.
+                Import a PDF or EPUB, or drag it into this window.
                 <br />
-                Guardaremos una copia y recordaremos dónde te quedaste.
+                We'll save a copy and remember where you left off.
               </EmptyDescription>
               <Button variant="outline" disabled={busy} onClick={() => void importBooks()}>
-                <Plus size={16} /> Importar un libro
+                <Plus size={16} /> Import a book
               </Button>
               <span className="mt-[35px] text-[11px] text-muted-foreground">
-                Solo en tu equipo. Siempre a mano.
+                On your device. Always at hand.
               </span>
             </Empty>
           )}
@@ -242,7 +242,7 @@ export function App() {
       )}
 
       {/* Drop overlay */}
-      {dragging && <div className="drop-overlay">Suelta tus libros aquí</div>}
+      {dragging && <div className="drop-overlay">Drop your books here</div>}
     </div>
   )
 }
