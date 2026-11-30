@@ -26,7 +26,10 @@ export function showWindow(window: BrowserWindow): void {
 
   // macOS moves an off-screen window back onto a display, so the window is made invisible instead.
   // It is still shown so Chromium keeps painting it for layout, IntersectionObserver and screenshots.
-  window.setOpacity(0)
+  // Chromium draws a fully transparent window at 1 frame per second on Linux, where the tests run
+  // in a virtual display anyway.
+  if (process.platform === 'darwin') window.setOpacity(0)
+
   window.setIgnoreMouseEvents(true)
   window.showInactive()
 }

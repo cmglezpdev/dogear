@@ -28,7 +28,7 @@ The Electron tests build and launch the real app with temporary data folders. Th
 
 The marks tests drive real mouse selection and pointer drags to highlight, comment, place sticky notes, draw and erase ink, jump from the panel and delete, then relaunch to check that everything persisted. Reader screenshots, with marks and the panel open, are saved to `tests/e2e/screenshots/` (`pdf-reader.png`, `epub-reader.png`, `pdf-marks.png`, `epub-marks.png`), the reader with the timer (`reader-timer.png`) and the statistics screen (`stats.png`). The page tracking, timer and statistics tests read the real database and relaunch the app on three consecutive days with `DOGEAR_NOW`. Regenerate the CC0 fixtures with `pnpm fixtures`. Run `pnpm verify:dev` to check the development window for console errors.
 
-GitHub Actions runs these four commands on a macOS runner for every pull request and every push to `main` (`.github/workflows/ci.yml`). A failed run uploads `test-results/` and the screenshots as an artifact.
+GitHub Actions runs these four commands on an Ubuntu runner for every pull request and every push to `main` (`.github/workflows/ci.yml`). A failed run uploads `test-results/` and the screenshots as an artifact.
 
 ## Local data
 
