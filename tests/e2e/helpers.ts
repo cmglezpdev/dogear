@@ -20,7 +20,14 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   if (process.env.DOGEAR_E2E_VISIBLE === '1') delete env.DOGEAR_BACKGROUND
   else env.DOGEAR_BACKGROUND = '1'
 
-  return electron.launch({ args: [resolve('.')], env })
+  const app = await electron.launch({ args: [resolve('.')], env })
+
+  // Chromium does not hit-test an element while it takes part in a view transition, so the reader
+  // ignores the mouse for the length of the morph. Specs that are not about the transition run
+  // with reduced motion; transition.spec.ts turns motion back on.
+  await (await app.firstWindow()).emulateMedia({ reducedMotion: 'reduce' })
+
+  return app
 }
 
 export async function importThroughDialog(app: ElectronApplication, source: string): Promise<void> {
