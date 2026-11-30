@@ -5,7 +5,14 @@ import { globSync, readFileSync } from 'node:fs'
 const colour = /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/g
 
 const selector = String.raw`(?::root|\[data-color[^\]]*\])`
-const tokenBlock = new RegExp(String.raw`${selector}(?:\s*,\s*${selector})*\s*\{[^}]*\}`, 'g')
+// A rule starts at the start of the file or after a brace, a semicolon or a comment, so a selector
+// that only ends in :root or [data-color...] (`.card [data-color='rose']`, `.a, :root`) is no token block.
+const ruleStart = String.raw`(?<=(?:^|[{};]|\*/)\s*)`
+
+const tokenBlock = new RegExp(
+  String.raw`${ruleStart}${selector}(?:\s*,\s*${selector})*\s*\{[^}]*\}`,
+  'g',
+)
 
 const files = globSync('src/renderer/src/**/*.css').filter(
   (file) => !file.includes('/components/ui/'),

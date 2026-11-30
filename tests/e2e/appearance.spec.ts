@@ -673,6 +673,35 @@ test('lowering contrast softens the text of an open EPUB in place and keeps the 
     await page.waitForTimeout(400)
     await page.screenshot({ path: 'tests/e2e/screenshots/appearance-reading-sliders.png' })
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Appearance settings' })).toBeHidden()
+
+    // A drag that ends with Escape, with no release on the slider, saves what the reader shows.
+    const thumb = (await openAppearance(page)).getByRole('slider', { name: 'Contrast' })
+    const box = await thumb.boundingBox()
+
+    if (!box) throw new Error('The contrast slider has no box.')
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 6 })
+    await expect.poll(() => thumb.getAttribute('aria-valuenow')).not.toBe('20')
+
+    const dragged = Number(await thumb.getAttribute('aria-valuenow'))
+
+    expect(await storedSettings(data)).toContain('"readingContrast":0.2')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Appearance settings' })).toBeHidden()
+    await page.waitForTimeout(600)
+
+    await expect
+      .poll(() => storedSettings(data))
+      .toContain(`"readingContrast":${String(dragged / 100)}`)
+
+    await page.mouse.up()
+
+    await moveSlider(page, 'Contrast', ['Home', 'PageUp', 'PageUp'])
+    await expect.poll(() => storedSettings(data)).toContain('"readingContrast":0.2')
+    await page.keyboard.press('Escape')
 
     expect(
       await page.evaluate(

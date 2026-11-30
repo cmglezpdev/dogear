@@ -161,7 +161,10 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
 
     const { css, column, highlight } = styleRef.current
 
-    element.renderer.setAttribute('max-inline-size', column)
+    // Foliate lays the book out again on every write of this attribute, even an unchanged one.
+    if (element.renderer.getAttribute('max-inline-size') !== column)
+      element.renderer.setAttribute('max-inline-size', column)
+
     element.renderer.setStyles(css)
 
     // Foliate's overlayer reads these two variables, which inherit into its shadow tree.

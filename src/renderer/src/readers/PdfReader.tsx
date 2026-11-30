@@ -802,6 +802,9 @@ function PdfPage({
 
     if (!element || !container) return
 
+    // The page is drawn again for a new scale or theme, so the last drawing no longer counts.
+    delete element.dataset.rendered
+
     void pdf
       .getPage(number)
       .then(async (page) => {

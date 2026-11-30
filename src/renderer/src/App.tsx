@@ -75,13 +75,25 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
     applyAppColor(settings.appColor)
   }, [settings.appColor])
 
+  // A save shows at once. When the latest save fails, the last record main stored comes back.
+  const stored = useRef(initialSettings)
+  const saves = useRef(0)
+
   const saveSettings = useCallback((next: Settings) => {
+    const save = ++saves.current
+
     setSettings(next)
 
-    void window.dogear.saveSettings(next).catch((error) => {
-      toast.error(`Could not save your settings. ${String(error)}`)
-      void window.dogear.getSettings().then(setSettings)
-    })
+    void window.dogear.saveSettings(next).then(
+      (record) => {
+        stored.current = record
+      },
+      (error) => {
+        toast.error(`Could not save your settings. ${String(error)}`)
+
+        if (save === saves.current) setSettings(stored.current)
+      },
+    )
   }, [])
 
   // Contrast and brightness. A slider drags a preview, which only the EPUB follows, and a release
@@ -107,6 +119,14 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
     })
 
     setPreview(null)
+  }
+
+  // A drag can end with no release on the slider (Escape, a cancelled pointer), which would leave
+  // the reader on a value that was never saved. Closing the popover saves what the reader shows.
+  const settleReading = (): void => {
+    if (preview && (preview.contrast !== saved.contrast || preview.brightness !== saved.brightness))
+      adjustReading(preview, true)
+    else setPreview(null)
   }
 
   // Library list
@@ -224,6 +244,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             settings={settings}
             adjust={preview ?? saved}
             onAdjust={adjustReading}
+            onClose={settleReading}
             format={view.kind === 'reader' ? view.book.format : null}
             onChange={saveSettings}
           />

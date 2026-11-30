@@ -45,6 +45,13 @@ let progress: ProgressWriter
 
 // Window
 
+// The renderer's olive --background in each scheme, so a dark app does not flash light.
+const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#20221e' : '#f8f7f3')
+
+nativeTheme.on('updated', () => {
+  for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(windowBackground())
+})
+
 function createWindow(): void {
   const win = new BrowserWindow({
     title: 'Dogear',
@@ -53,8 +60,7 @@ function createWindow(): void {
     height: 850,
     minWidth: 760,
     minHeight: 560,
-    // The renderer's --background in each scheme, so a dark app does not flash light.
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#20221e' : '#f8f7f3',
+    backgroundColor: windowBackground(),
     show: false,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),

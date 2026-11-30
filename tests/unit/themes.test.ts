@@ -8,6 +8,7 @@ import {
   hexToRgb,
   highlightStyle,
   isAdjusted,
+  minimumRatio,
   noAdjust,
   pdfPageColors,
   readingThemes,
@@ -209,5 +210,34 @@ test('lowering contrast moves the text toward the page and lowering brightness d
       expect(next, `${theme} ${brightness}`).toBeLessThanOrEqual(light)
       light = next
     }
+  }
+})
+
+test('a light page darkens as far as its body text allows, and its link keeps the floor', () => {
+  for (const theme of themes) {
+    const palette = readingThemes[theme]
+
+    if (palette.scheme === 'dark') continue
+
+    const dimmed = adjustPalette(palette, { contrast: 1, brightness: 0 })
+    const page = hexToRgb(dimmed.background)
+
+    // The sepia link starts near the floor, so it must not be what stops the page.
+    expect(luminanceOf(dimmed.background), theme).toBeLessThan(
+      luminanceOf(palette.background) * 0.8,
+    )
+
+    for (const adjust of grid) {
+      const { background, link } = adjustPalette(palette, adjust)
+
+      expect(
+        contrastRatio(hexToRgb(link), hexToRgb(background)),
+        `${theme} ${JSON.stringify(adjust)}`,
+      ).toBeGreaterThanOrEqual(minimumRatio)
+    }
+
+    expect(contrastRatio(hexToRgb(dimmed.foreground), page), theme).toBeGreaterThanOrEqual(
+      minimumRatio,
+    )
   }
 })

@@ -60,7 +60,7 @@ export function adjustPalette(palette: ReadingPalette, adjust: ReadingAdjust): R
   if (!isAdjusted(adjust)) return palette
 
   const designed = hexToRgb(palette.background)
-  const texts = [hexToRgb(palette.foreground), hexToRgb(palette.link)]
+  const text = hexToRgb(palette.foreground)
   const black: Rgb = [0, 0, 0]
 
   // Brightness mixes the page toward black.
@@ -69,15 +69,14 @@ export function adjustPalette(palette: ReadingPalette, adjust: ReadingAdjust): R
   const farthest =
     palette.scheme === 'dark'
       ? 1
-      : largestAmount((amount) =>
-          texts.every((text) => contrastRatio(text, toward(amount)) >= darkestLightPageRatio),
-        )
+      : largestAmount((amount) => contrastRatio(text, toward(amount)) >= darkestLightPageRatio)
 
   const page = toward((1 - adjust.brightness) * farthest)
 
   // Contrast then sets each text colour from its ratio on that page. Position 1 keeps the designed
   // colour, position 0 gives `minimumRatio`, and positions between interpolate the ratio.
-  const [foreground, link] = texts.map((text) => softenText(text, page, adjust.contrast))
+  const foreground = softenText(text, page, adjust.contrast)
+  const link = softenText(holdLink(hexToRgb(palette.link), text, page), page, adjust.contrast)
 
   return {
     ...palette,
@@ -85,6 +84,15 @@ export function adjustPalette(palette: ReadingPalette, adjust: ReadingAdjust): R
     foreground: rgbToHex(foreground),
     link: rgbToHex(link),
   }
+}
+
+// Only the body text limits how far a page darkens, so a link with less contrast than the text can
+// fall under the floor on a darkened page. It then moves toward the body text, which holds the
+// floor on every page, by the least amount that reaches `minimumRatio`.
+function holdLink(link: Rgb, text: Rgb, page: Rgb): Rgb {
+  const fromText = (amount: number): Rgb => roundRgb(mixRgb(text, link, amount))
+
+  return fromText(largestAmount((amount) => contrastRatio(fromText(amount), page) >= minimumRatio))
 }
 
 // The text colour the designed one becomes on `page` at this contrast: it moves toward the page

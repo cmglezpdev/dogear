@@ -63,12 +63,14 @@ interface Props {
   adjust: ReadingAdjust
   // Called on every move with `commit` false, and once on release with `commit` true.
   onAdjust: (adjust: ReadingAdjust, commit: boolean) => void
+  // Called when the popover closes.
+  onClose: () => void
   // The open book's format, or null in the library and statistics.
   format: Book['format'] | null
   onChange: (settings: Settings) => void
 }
 
-export function Appearance({ settings, adjust, onAdjust, format, onChange }: Props) {
+export function Appearance({ settings, adjust, onAdjust, onClose, format, onChange }: Props) {
   const { epub } = settings
 
   const setEpub = (change: Partial<Settings['epub']>): void =>
@@ -88,7 +90,11 @@ export function Appearance({ settings, adjust, onAdjust, format, onChange }: Pro
   }
 
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>

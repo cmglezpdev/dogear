@@ -57,31 +57,43 @@
   --hue: 350;
   --tint: 1.5;
   --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
 }
 [data-color='amber'] {
   --hue: 75;
   --tint: 1.5;
   --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
 }
 [data-color='emerald'] {
   --hue: 160;
   --tint: 1.5;
   --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
 }
 [data-color='cyan'] {
   --hue: 210;
   --tint: 1.5;
   --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
 }
 [data-color='blue'] {
   --hue: 255;
   --tint: 1.5;
   --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
 }
 [data-color='violet'] {
   --hue: 295;
   --tint: 1.5;
   --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
 }
 :root,
 [data-color] {
