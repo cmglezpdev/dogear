@@ -13,12 +13,20 @@ import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
+import { transition } from './viewTransition'
+
+// `focus` is the card that owns the shared `book-surface` transition name.
+type View =
+  { kind: 'library'; focus: string | null } | { kind: 'reader'; book: Book } | { kind: 'stats' }
+
+// Brings the card into view inside the transition update, so the new snapshot contains it.
+const showCard = (element: HTMLElement | null): void =>
+  element?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 
 export function App() {
   // Library and navigation state
   const [books, setBooks] = useState<Book[]>([])
-  const [book, setBook] = useState<Book | null>(null)
-  const [stats, setStats] = useState(false)
+  const [view, setView] = useState<View>({ kind: 'library', focus: null })
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
@@ -90,12 +98,16 @@ export function App() {
     >
       {/* Top bar */}
       <header className="topbar">
-        {book || stats ? (
+        {view.kind !== 'library' ? (
           <Button
             variant="ghost"
             onClick={() => {
-              setBook(null)
-              setStats(false)
+              if (view.kind === 'reader') {
+                const focus = view.book.id
+
+                transition(() => setView({ kind: 'library', focus }))
+              } else setView({ kind: 'library', focus: null })
+
               void refresh()
             }}
           >
@@ -108,15 +120,15 @@ export function App() {
           </div>
         )}
 
-        {book ? (
-          <span className="reader-title">{book.title}</span>
-        ) : stats ? (
+        {view.kind === 'reader' ? (
+          <span className="reader-title">{view.book.title}</span>
+        ) : view.kind === 'stats' ? (
           <span className="reader-title">Statistics</span>
         ) : (
           <span className="local-label">Your reading space</span>
         )}
 
-        {book ? (
+        {view.kind === 'reader' ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -131,11 +143,11 @@ export function App() {
             </TooltipTrigger>
             <TooltipContent>Show panel</TooltipContent>
           </Tooltip>
-        ) : stats ? (
+        ) : view.kind === 'stats' ? (
           <span className="topbar-spacer" />
         ) : (
           <div className="topbar-actions">
-            <Button variant="outline" onClick={() => setStats(true)}>
+            <Button variant="outline" onClick={() => setView({ kind: 'stats' })}>
               <ChartNoAxesColumn size={17} /> Statistics
             </Button>
             <Button disabled={busy} onClick={() => void importBooks()}>
@@ -147,29 +159,34 @@ export function App() {
       </header>
 
       {/* Main view: reader, statistics or library */}
-      {book ? (
+      {view.kind === 'reader' ? (
         <div className="reader-layout">
-          {book.format === 'pdf' ? (
+          {view.book.format === 'pdf' ? (
             <PdfReader
-              key={book.id}
-              book={book}
+              key={view.book.id}
+              book={view.book}
               panel={panel}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />
           ) : (
             <EpubReader
-              key={book.id}
-              book={book}
+              key={view.book.id}
+              book={view.book}
               panel={panel}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />
           )}
 
-          <ReadingTimer key={book.id} bookId={book.id} format={book.format} onSave={saveSession} />
+          <ReadingTimer
+            key={view.book.id}
+            bookId={view.book.id}
+            format={view.book.format}
+            onSave={saveSession}
+          />
         </div>
-      ) : stats ? (
+      ) : view.kind === 'stats' ? (
         <StatsView />
       ) : (
         <main className="library">
@@ -191,14 +208,17 @@ export function App() {
                   variant="ghost"
                   className="book-card block h-auto max-w-[245px] rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
                   key={item.id}
+                  ref={item.id === view.focus ? showCard : undefined}
                   onClick={() => {
+                    setView({ kind: 'library', focus: item.id })
+
                     void window.dogear
                       .openBook(item.id)
-                      .then(setBook)
+                      .then((book) => transition(() => setView({ kind: 'reader', book })))
                       .catch((error) => toast.error(String(error)))
                   }}
                 >
-                  <BookCover key={item.cover} book={item} />
+                  <BookCover key={item.cover} book={item} surface={item.id === view.focus} />
 
                   <div className="book-info">
                     <h2>{item.title}</h2>

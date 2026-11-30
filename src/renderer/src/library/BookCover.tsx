@@ -3,11 +3,11 @@ import { BookOpen } from 'lucide-react'
 import { coverUrl, type Book } from '@shared/contracts'
 import { Badge } from '@/components/ui/badge'
 
-export function BookCover({ book }: { book: Book }) {
+export function BookCover({ book, surface = false }: { book: Book; surface?: boolean }) {
   const [failed, setFailed] = useState(false)
 
   return (
-    <div className={`book-cover ${book.format}`}>
+    <div className={`book-cover ${book.format}`} data-surface={surface || undefined}>
       {book.cover === 'ready' && !failed ? (
         <img src={coverUrl(book.id)} alt="" onError={() => setFailed(true)} />
       ) : (
