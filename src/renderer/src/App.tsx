@@ -184,6 +184,7 @@ export function App() {
               key={book.id}
               book={book}
               panel={panel}
+              theme={settings.readingTheme}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />

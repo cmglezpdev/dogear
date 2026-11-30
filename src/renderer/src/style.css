@@ -318,7 +318,7 @@
   transform: translateX(-50%);
 }
 .pdf-page {
-  background: white;
+  background: var(--page-background, white);
   position: relative;
   width: 100%;
   height: 100%;

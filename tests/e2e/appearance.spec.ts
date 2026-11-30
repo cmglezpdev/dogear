@@ -9,6 +9,7 @@ import {
   useAppColorScheme,
   importThroughDialog,
   expectEpubHeading,
+  selectWithMouse,
 } from './helpers'
 
 const prefersDark = (page: Page): Promise<boolean> =>
@@ -240,6 +241,77 @@ test('an EPUB takes its reading theme and typography in place and keeps them aft
     }
 
     expect(reopenedErrors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+// The first pixel of a PDF page's canvas, where the page is blank paper.
+const paperPixel = (page: Page): Promise<number[]> =>
+  page.locator('[data-page="1"] canvas').evaluate((canvas) => {
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Not a canvas.')
+
+    return Array.from(canvas.getContext('2d')?.getImageData(4, 4, 1, 1).data ?? [])
+  })
+
+const brightness = ([r, g, b]: number[]): number => (r + g + b) / 3
+
+test('a PDF recolours its pages with the reading theme and keeps its text selectable', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-appearance-pdf-'))
+  let app = await launch(data)
+
+  try {
+    let page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+
+    const phrase = page
+      .locator('[data-page="1"] .textLayer')
+      .getByText('Pagina 1: El jardin de las palabras', { exact: true })
+
+    await expect(phrase).toBeVisible()
+
+    // Light draws the page as the PDF made it.
+    await chooseReadingTheme(page, 'Light')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeGreaterThan(240)
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.screenshot({ path: 'tests/e2e/screenshots/pdf-theme-light.png' })
+
+    await chooseReadingTheme(page, 'Dark')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(60)
+    await expect(phrase).toBeVisible()
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.screenshot({ path: 'tests/e2e/screenshots/pdf-theme-dark.png' })
+
+    await chooseReadingTheme(page, 'Sepia')
+    await expect.poll(() => paperPixel(page)).toEqual([244, 236, 216, 255])
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.screenshot({ path: 'tests/e2e/screenshots/pdf-theme-sepia.png' })
+
+    await chooseReadingTheme(page, 'High contrast')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(10)
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.screenshot({ path: 'tests/e2e/screenshots/pdf-theme-contrast.png' })
+
+    // The text layer still selects.
+    await selectWithMouse(page, phrase)
+    await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    expect(errors).toEqual([])
+
+    await app.close()
+    app = await launch(data)
+    page = await app.firstWindow()
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(10)
+
+    // Back to Light restores the paper.
+    await chooseReadingTheme(page, 'Light')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeGreaterThan(240)
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

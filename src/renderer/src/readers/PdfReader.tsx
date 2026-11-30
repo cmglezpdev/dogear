@@ -1,5 +1,13 @@
 import { plainText } from '@shared/markdown'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
 import {
   ChevronLeft,
@@ -12,9 +20,11 @@ import {
   Eraser,
   Undo2,
 } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress } from '@shared/contracts'
+import type { Book, PageVisit, ReadingProgress, ReadingTheme } from '@shared/contracts'
 import { openPdf } from './pdf'
 import { useDwell } from './dwell'
+import { pdfPageColors } from './themes'
+import { useReadingTheme } from './useReadingTheme'
 import {
   useAnnotations,
   AnnotationPopover,
@@ -39,12 +49,14 @@ const GAP = 24
 interface Props {
   book: Book
   panel: boolean
+  theme: ReadingTheme
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
+export function PdfReader({ book, panel, theme, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
+  const pageColors = pdfPageColors(useReadingTheme(theme))
 
   // Tool, ink and selection state
   const [tool, setTool] = useState<InkTool>('read')
@@ -538,6 +550,11 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             tabIndex={0}
             aria-label="PDF reader"
             data-current-page={page}
+            style={
+              pageColors
+                ? ({ '--page-background': pageColors.background } as CSSProperties)
+                : undefined
+            }
             onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
           >
             {!pdf && !error && (
@@ -727,6 +744,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                       pdf={pdf}
                       number={item.page}
                       scale={scale}
+                      background={pageColors?.background}
+                      foreground={pageColors?.foreground}
                       onSize={measure}
                       onError={setError}
                     />
@@ -747,12 +766,17 @@ function PdfPage({
   pdf,
   number,
   scale,
+  background,
+  foreground,
   onSize,
   onError,
 }: {
   pdf: PDFDocumentProxy
   number: number
   scale: number
+  // PDF.js page colours. Both are unset for a page drawn as the PDF made it.
+  background?: string
+  foreground?: string
   onSize: (page: number, width: number, height: number) => void
   onError: (error: string) => void
 }) {
@@ -800,6 +824,7 @@ function PdfPage({
           canvas: element,
           viewport: view,
           transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+          pageColors: background && foreground ? { background, foreground } : undefined,
         })
 
         await Promise.all([render.promise, layer.render()])
@@ -815,7 +840,7 @@ function PdfPage({
       layer?.cancel()
       container.replaceChildren()
     }
-  }, [pdf, number, scale, onSize, onError])
+  }, [pdf, number, scale, background, foreground, onSize, onError])
 
   return (
     <div className="pdf-page" aria-label={`Page ${number}`} data-page={number}>
