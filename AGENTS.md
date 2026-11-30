@@ -12,6 +12,7 @@ Use Node 24 and pnpm 11.
 - `pnpm test`
 - `pnpm test:e2e`
 - `pnpm fixtures` regenerates original CC0 PDF/EPUB fixtures.
+- `pnpm icons` regenerates the app icon in `resources/icons/` (PNG from 16 to 1024 px and `icon.icns`) from `design/icons/icon.html`.
 - `pnpm verify:dev` launches the development app with temporary data and checks renderer errors.
 - `pnpm verify:reading-time` checks the reading-time rules over every timer action sequence up to a bound.
 - `bash scripts/setup-worktree.sh` copies the git-ignored local files listed in the script (`.claude/settings.json` today) from the main checkout into a worktree. T3 runs it when it creates a worktree (`t3.json`). Add new ignored files, such as `.env`, to its `FILES` list.
