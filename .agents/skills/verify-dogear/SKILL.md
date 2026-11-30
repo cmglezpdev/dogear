@@ -47,7 +47,7 @@ Read-only. Run it first whenever a step fails in a way you do not understand. It
 - the session exists, its daemon is alive and answers with the session's token
 - the Electron process is alive, with its window title and URL
 - no renderer console errors or uncaught exceptions since launch
-- the data folder has a database (`schemaVersion` is `PRAGMA user_version`, 4 after the colour-label removal)
+- the data folder has a database (`schemaVersion` is `PRAGMA user_version`, 6 with the settings table)
 - `out/` is not older than `src/`, was not rebuilt after launch, and `HEAD` has not moved since launch
 
 A stale-build problem means the app you are driving is not the code you changed. Run `pnpm build` and `dg relaunch`.
@@ -131,4 +131,4 @@ The harness imports `launch`, `selectWithMouse` and `clickText` from `tests/e2e/
 
 ## Feature map
 
-`features/README.md` indexes one recipe per feature: import, PDF reading, EPUB reading, notes and marks, the timer, and statistics. When the app gains or changes a feature, update the map in the same change.
+`features/README.md` indexes one recipe per feature: import, PDF reading, EPUB reading, notes and marks, the timer, appearance, and statistics. When the app gains or changes a feature, update the map in the same change.

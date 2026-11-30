@@ -46,4 +46,5 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 - [Read an EPUB](./read-epub.md) covers opening, previous and next, the table of contents, and the position that survives a relaunch.
 - [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.
 - [Reading timer](./timer.md) covers the stopwatch, the countdown, and the sessions they save.
+- [Appearance](./appearance.md) covers the app theme, the reading themes for PDF and EPUB, EPUB typography, legible marks and persistence.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.
