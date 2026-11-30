@@ -242,12 +242,72 @@ export const StatsSchema = z.object({
 
 export type Stats = z.infer<typeof StatsSchema>
 
+// Settings. One global record, owned by main and stored as a single JSON row.
+// Every field has a default, so a record written before a later field existed still parses.
+export const AppThemeSchema = z.enum(['system', 'light', 'dark'])
+export type AppTheme = z.infer<typeof AppThemeSchema>
+
+// The colour of the app's surfaces. `olive` is the original look, `graphite` has no tint. The CSS
+// registry in `style.css` (`[data-color]`) holds what each one looks like.
+export const AppColorSchema = z.enum([
+  'olive',
+  'graphite',
+  'rose',
+  'amber',
+  'emerald',
+  'cyan',
+  'blue',
+  'violet',
+])
+
+export type AppColor = z.infer<typeof AppColorSchema>
+
+// `auto` follows the app theme.
+export const ReadingThemeSchema = z.enum(['auto', 'light', 'sepia', 'dark', 'contrast'])
+export type ReadingTheme = z.infer<typeof ReadingThemeSchema>
+
+export const EpubFontSchema = z.enum(['serif', 'sans'])
+export const EpubMarginsSchema = z.enum(['narrow', 'medium', 'wide'])
+
+export const EpubTypographySchema = z
+  .object({
+    font: EpubFontSchema.default('serif'),
+    fontSize: z.number().int().min(12).max(32).default(19),
+    lineHeight: z.number().min(1.2).max(2.4).default(1.85),
+    margins: EpubMarginsSchema.default('medium'),
+  })
+  .strict()
+
+export type EpubTypography = z.infer<typeof EpubTypographySchema>
+
+export const SettingsSchema = z
+  .object({
+    appTheme: AppThemeSchema.default('system'),
+    appColor: AppColorSchema.default('olive'),
+    readingTheme: ReadingThemeSchema.default('auto'),
+    // Manual adjustments on top of any reading theme. 1 is the theme as designed: contrast below 1
+    // moves the text toward the page, brightness below 1 darkens the page.
+    readingContrast: z.number().min(0).max(1).default(1),
+    readingBrightness: z.number().min(0).max(1).default(1),
+    epub: EpubTypographySchema.default(() => EpubTypographySchema.parse({})),
+  })
+  .strict()
+
+export type Settings = z.infer<typeof SettingsSchema>
+
+// Reproduces the look the app had before settings existed.
+export const defaultSettings: Settings = SettingsSchema.parse({})
+
 // IPC API exposed through preload
 
 export interface DogearAPI {
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
   getStats(): Promise<Stats>
+
+  getSettings(): Promise<Settings>
+  // Sends the whole record and replaces the stored one, so repeating a save converges.
+  saveSettings(input: Settings): Promise<Settings>
 
   listAnnotations(bookId: BookId): Promise<Annotation[]>
   createAnnotation(input: AnnotationDraft): Promise<Annotation>

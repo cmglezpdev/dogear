@@ -1,5 +1,13 @@
 import { plainText } from '@shared/markdown'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
 import {
   ChevronLeft,
@@ -12,9 +20,12 @@ import {
   Eraser,
   Undo2,
 } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress } from '@shared/contracts'
+import type { Book, PageVisit, ReadingProgress, ReadingTheme } from '@shared/contracts'
 import { openPdf } from './pdf'
 import { useDwell } from './dwell'
+import { hexToRgb, highlightStyle, pdfPageColors, type ReadingAdjust } from './themes'
+import { recolourPage } from './pdfRecolour'
+import { useReadingTheme } from './useReadingTheme'
 import {
   useAnnotations,
   AnnotationPopover,
@@ -39,12 +50,19 @@ const GAP = 24
 interface Props {
   book: Book
   panel: boolean
+  theme: ReadingTheme
+  // Manual contrast and brightness. A PDF takes them when a slider is released, not while it
+  // drags, because every change draws each mounted page again.
+  adjust: ReadingAdjust
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
+export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
+  const resolvedTheme = useReadingTheme(theme)
+  const pageColors = pdfPageColors(resolvedTheme, adjust)
+  const highlight = highlightStyle(resolvedTheme)
 
   // Tool, ink and selection state
   const [tool, setTool] = useState<InkTool>('read')
@@ -538,6 +556,13 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             tabIndex={0}
             aria-label="PDF reader"
             data-current-page={page}
+            style={
+              {
+                '--page-background': pageColors?.background,
+                '--highlight-opacity': highlight.opacity,
+                '--highlight-blend': highlight.blend,
+              } as CSSProperties
+            }
             onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
           >
             {!pdf && !error && (
@@ -727,6 +752,8 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                       pdf={pdf}
                       number={item.page}
                       scale={scale}
+                      background={pageColors?.background}
+                      foreground={pageColors?.foreground}
                       onSize={measure}
                       onError={setError}
                     />
@@ -747,12 +774,17 @@ function PdfPage({
   pdf,
   number,
   scale,
+  background,
+  foreground,
   onSize,
   onError,
 }: {
   pdf: PDFDocumentProxy
   number: number
   scale: number
+  // The reading theme's page colours. Both are unset for a page drawn as the PDF made it.
+  background?: string
+  foreground?: string
   onSize: (page: number, width: number, height: number) => void
   onError: (error: string) => void
 }) {
@@ -769,6 +801,9 @@ function PdfPage({
     const container = text.current
 
     if (!element || !container) return
+
+    // The page is drawn again for a new scale or theme, so the last drawing no longer counts.
+    delete element.dataset.rendered
 
     void pdf
       .getPage(number)
@@ -796,13 +831,36 @@ function PdfPage({
           viewport: view,
         })
 
+        // A themed page is drawn off screen, then recoloured onto the visible canvas.
+        const colors =
+          background && foreground
+            ? { background: hexToRgb(background), foreground: hexToRgb(foreground) }
+            : null
+
+        const target = colors ? document.createElement('canvas') : element
+
+        target.width = element.width
+        target.height = element.height
+
         render = page.render({
-          canvas: element,
+          canvas: target,
           viewport: view,
           transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+          recordImages: colors !== null,
         })
 
         await Promise.all([render.promise, layer.render()])
+        if (cancelled) return
+
+        if (colors) {
+          const image = target.getContext('2d')?.getImageData(0, 0, target.width, target.height)
+
+          if (!image) throw new Error('Could not read the rendered page.')
+
+          recolourPage(image.data, image.width, image.height, colors, page.imageCoordinates ?? [])
+          element.getContext('2d')?.putImageData(image, 0, 0)
+        }
+
         if (!cancelled) element.dataset.rendered = 'true'
       })
       .catch((error) => {
@@ -815,7 +873,7 @@ function PdfPage({
       layer?.cancel()
       container.replaceChildren()
     }
-  }, [pdf, number, scale, onSize, onError])
+  }, [pdf, number, scale, background, foreground, onSize, onError])
 
   return (
     <div className="pdf-page" aria-label={`Page ${number}`} data-page={number}>

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
-import type { Book, Locator, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
+import {
+  type Book,
+  type Locator,
+  type PageVisit,
+  type ReadingProgress,
+  type ReadingSession,
+  type Settings,
+} from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
@@ -13,6 +20,9 @@ import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
+import { Appearance } from './settings/Appearance'
+import type { ReadingAdjust } from './readers/themes'
+import { applyAppColor } from './settings/appColor'
 import { hingeOf, transition } from './viewTransition'
 
 // `focus` is the card that owns the shared `book-surface` transition name.
@@ -23,13 +33,14 @@ type View =
 const showCard = (element: HTMLElement | null): void =>
   element?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 
-export function App() {
+export function App({ initialSettings }: { initialSettings: Settings }) {
   // Library and navigation state
   const [books, setBooks] = useState<Book[]>([])
   const [view, setView] = useState<View>({ kind: 'library', focus: null })
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
+  const [settings, setSettings] = useState<Settings>(initialSettings)
 
   // The last position a reader reported, newer than the `Book` it was opened with.
   const latest = useRef<{ id: string; locator: Locator } | null>(null)
@@ -57,6 +68,66 @@ export function App() {
       .saveReadingSession(session)
       .catch((error) => toast.error(`Could not save your reading time. ${String(error)}`))
   }, [])
+
+  // Settings. Main owns the record and applies the app theme; the renderer shows it at once.
+  // main.tsx loads the record before the first render and sets the app colour.
+  useEffect(() => {
+    applyAppColor(settings.appColor)
+  }, [settings.appColor])
+
+  // A save shows at once. When the latest save fails, the last record main stored comes back.
+  const stored = useRef(initialSettings)
+  const saves = useRef(0)
+
+  const saveSettings = useCallback((next: Settings) => {
+    const save = ++saves.current
+
+    setSettings(next)
+
+    void window.dogear.saveSettings(next).then(
+      (record) => {
+        stored.current = record
+      },
+      (error) => {
+        toast.error(`Could not save your settings. ${String(error)}`)
+
+        if (save === saves.current) setSettings(stored.current)
+      },
+    )
+  }, [])
+
+  // Contrast and brightness. A slider drags a preview, which only the EPUB follows, and a release
+  // saves it. A PDF draws each mounted page again for every change, so it waits for the release.
+  const [preview, setPreview] = useState<ReadingAdjust | null>(null)
+
+  const saved: ReadingAdjust = {
+    contrast: settings.readingContrast,
+    brightness: settings.readingBrightness,
+  }
+
+  const adjustReading = (next: ReadingAdjust, commit: boolean): void => {
+    if (!commit) {
+      setPreview(next)
+
+      return
+    }
+
+    saveSettings({
+      ...settings,
+      readingContrast: next.contrast,
+      readingBrightness: next.brightness,
+    })
+
+    setPreview(null)
+  }
+
+  // A drag can end with no release on the slider (Escape, a cancelled pointer), which would leave
+  // the reader on a value that was never saved. Closing the popover saves what the reader shows.
+  const settleReading = (): void => {
+    if (preview && (preview.contrast !== saved.contrast || preview.brightness !== saved.brightness))
+      adjustReading(preview, true)
+    else setPreview(null)
+  }
 
   // Library list
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
@@ -139,34 +210,45 @@ export function App() {
           <span className="local-label">Your reading space</span>
         )}
 
-        {view.kind === 'reader' ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Show panel"
-                aria-expanded={panel}
-                onClick={() => setPanel(!panel)}
-              >
-                <PanelRight size={18} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Show panel</TooltipContent>
-          </Tooltip>
-        ) : view.kind === 'stats' ? (
-          <span className="topbar-spacer" />
-        ) : (
-          <div className="topbar-actions">
-            <Button variant="outline" onClick={() => setView({ kind: 'stats' })}>
-              <ChartNoAxesColumn size={17} /> Statistics
-            </Button>
-            <Button disabled={busy} onClick={() => void importBooks()}>
-              <Plus size={17} />
-              {busy ? 'Importing…' : 'Import'}
-            </Button>
-          </div>
-        )}
+        <div className="topbar-actions">
+          {view.kind === 'reader' ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Show panel"
+                  aria-expanded={panel}
+                  onClick={() => setPanel(!panel)}
+                >
+                  <PanelRight size={18} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Show panel</TooltipContent>
+            </Tooltip>
+          ) : (
+            view.kind === 'library' && (
+              <>
+                <Button variant="outline" onClick={() => setView({ kind: 'stats' })}>
+                  <ChartNoAxesColumn size={17} /> Statistics
+                </Button>
+                <Button disabled={busy} onClick={() => void importBooks()}>
+                  <Plus size={17} />
+                  {busy ? 'Importing…' : 'Import'}
+                </Button>
+              </>
+            )
+          )}
+
+          <Appearance
+            settings={settings}
+            adjust={preview ?? saved}
+            onAdjust={adjustReading}
+            onClose={settleReading}
+            format={view.kind === 'reader' ? view.book.format : null}
+            onChange={saveSettings}
+          />
+        </div>
       </header>
 
       {/* Main view: reader, statistics or library */}
@@ -177,6 +259,8 @@ export function App() {
               key={view.book.id}
               book={view.book}
               panel={panel}
+              theme={settings.readingTheme}
+              adjust={saved}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />
@@ -185,6 +269,9 @@ export function App() {
               key={view.book.id}
               book={view.book}
               panel={panel}
+              theme={settings.readingTheme}
+              adjust={preview ?? saved}
+              typography={settings.epub}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />

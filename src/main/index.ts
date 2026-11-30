@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -11,6 +11,7 @@ import {
   PageVisitSchema,
   ProgressSchema,
   ReadingSessionSchema,
+  SettingsSchema,
 } from '@shared/contracts'
 import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
@@ -44,6 +45,13 @@ let progress: ProgressWriter
 
 // Window
 
+// The renderer's olive --background in each scheme, so a dark app does not flash light.
+const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#20221e' : '#f8f7f3')
+
+nativeTheme.on('updated', () => {
+  for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(windowBackground())
+})
+
 function createWindow(): void {
   const win = new BrowserWindow({
     title: 'Dogear',
@@ -52,7 +60,7 @@ function createWindow(): void {
     height: 850,
     minWidth: 760,
     minHeight: 560,
-    backgroundColor: '#f8f7f3',
+    backgroundColor: windowBackground(),
     show: false,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
@@ -93,6 +101,8 @@ void app.whenReady().then(() => {
   protocol.handle('dogear', (request) => serveBook(request, library))
 
   const coversChecked = library.checkCovers()
+
+  nativeTheme.themeSource = db.settings().appTheme
 
   // IPC handlers
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
@@ -155,6 +165,17 @@ void app.whenReady().then(() => {
     const key = AnnotationKeySchema.parse(input)
 
     db.deleteAnnotation(key.book_id, key.id)
+  })
+
+  register('settings:get', () => db.settings())
+
+  register('settings:save', (input) => {
+    const settings = db.saveSettings(SettingsSchema.parse(input))
+
+    // Main owns the app theme. prefers-color-scheme in the renderer follows it.
+    nativeTheme.themeSource = settings.appTheme
+
+    return settings
   })
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))

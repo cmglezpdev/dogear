@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -7,33 +7,9 @@ import {
   importThroughDialog,
   collectErrors,
   expectEpubHeading,
-  selectWithMouse,
   clickText,
+  selectEpubHeading,
 } from './helpers'
-
-async function selectHeading(page: Page): Promise<void> {
-  await expect
-    .poll(async () => {
-      for (const frame of page.frames()) {
-        if (!frame.url().startsWith('blob:')) continue
-
-        const heading = frame.getByRole('heading', { name: 'El umbral', exact: true })
-
-        if (!(await heading.isVisible().catch(() => false))) continue
-
-        try {
-          await selectWithMouse(page, heading)
-
-          return true
-        } catch {
-          /* Foliate can replace a frame during reflow. */
-        }
-      }
-
-      return false
-    })
-    .toBe(true)
-}
 
 test('EPUB highlights retain their range and comment through reflow and relaunch', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-epub-marks-'))
@@ -48,7 +24,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     await expectEpubHeading(page, 'El umbral')
     await expect(page.getByRole('radio', { name: 'Pen', exact: true })).toHaveCount(0)
 
-    await selectHeading(page)
+    await selectEpubHeading(page)
     await page.getByRole('button', { name: 'Add comment', exact: true }).click()
 
     await page

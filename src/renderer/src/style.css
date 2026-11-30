@@ -4,35 +4,11 @@
 :root {
   color-scheme: light;
   --radius: 0.5rem;
-  --background: #f8f7f3;
-  --foreground: #292b26;
-  --card: #fffefa;
-  --card-foreground: #292b26;
-  --popover: #fffefa;
-  --popover-foreground: #292b26;
-  --primary: #33372e;
-  --primary-foreground: #fffefa;
-  --secondary: #e9e9e2;
-  --secondary-foreground: #292b26;
-  --muted: #efefe8;
-  --muted-foreground: #777a70;
-  --accent: #e9e9e2;
-  --accent-foreground: #292b26;
   --destructive: #b85c46;
-  --border: #e4e4dc;
-  --input: #e4e4dc;
-  --ring: #7b856c;
-  --reader: #e9e9e2;
-  --progress: #7c886a;
-  --empty-media: #e9ecdf;
-  --empty-media-foreground: #737f60;
-  --cover-pdf: #dfe4d5;
-  --cover-pdf-foreground: #424d37;
   --cover-epub: #e4ddd2;
   --cover-epub-foreground: #685846;
   --cover-spine: #0001;
   --cover-shadow: #0000000c;
-  --drop-border: #7b856c;
   --page-shadow: #00000015;
   --text-selection: #8da6c880;
   --mark-flash: #ce8e38;
@@ -40,36 +16,160 @@
   --note-foreground: #493e20;
   --note-shadow: #0002;
   --note-target: #f1cc4305;
+  --reading-background: var(--background);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: #20221e;
-    --foreground: #e3e5db;
-    --card: #242720;
-    --card-foreground: #e3e5db;
-    --popover: #242720;
-    --popover-foreground: #e3e5db;
-    --primary: #e3e5db;
-    --primary-foreground: #20221e;
-    --secondary: #33372e;
-    --secondary-foreground: #e3e5db;
-    --muted: #2e3229;
-    --muted-foreground: #a0a696;
-    --accent: #33372e;
-    --accent-foreground: #e3e5db;
     --destructive: #d9826c;
-    --border: #3b4035;
-    --input: #3b4035;
-    --ring: #adbc98;
-    --reader: #171a16;
-    --empty-media: #343e2b;
-    --empty-media-foreground: #adbc98;
-    --cover-pdf: #3e4b32;
-    --cover-pdf-foreground: #d8e0cd;
     --cover-epub: #4e4537;
     --cover-epub-foreground: #e4d9c8;
   }
+}
+/* App colours. The registry is data: each colour sets a hue and four scales, and the two blocks
+   below derive every tinted token from them. The blocks match any element with data-color, so a
+   swatch with data-color="rose" shows rose in the current scheme through the normal tokens.
+   --tint scales the surfaces, --vivid the accents (primary, ring, progress, empty media and PDF
+   covers), --heat the statistics heatmap, and --depth darkens the dark surfaces. Olive is the
+   original look; the numbers are its colours converted to oklch. */
+:root {
+  --hue: 125;
+  --tint: 1;
+  --vivid: 1;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='olive'] {
+  --hue: 125;
+  --tint: 1;
+  --vivid: 1;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='graphite'] {
+  --hue: 0;
+  --tint: 0;
+  --vivid: 0;
+  --heat: 0;
+  --depth: 0.55;
+}
+[data-color='rose'] {
+  --hue: 350;
+  --tint: 1.5;
+  --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='amber'] {
+  --hue: 75;
+  --tint: 1.5;
+  --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='emerald'] {
+  --hue: 160;
+  --tint: 1.5;
+  --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='cyan'] {
+  --hue: 210;
+  --tint: 1.5;
+  --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='blue'] {
+  --hue: 255;
+  --tint: 1.5;
+  --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
+}
+[data-color='violet'] {
+  --hue: 295;
+  --tint: 1.5;
+  --vivid: 3.2;
+  --heat: 1;
+  --depth: 1;
+}
+:root,
+[data-color] {
+  --background: oklch(0.9758 calc(0.0054 * var(--tint)) var(--hue));
+  --foreground: oklch(0.2852 calc(0.0094 * var(--tint)) var(--hue));
+  --card: oklch(0.9967 calc(0.0054 * var(--tint)) var(--hue));
+  --card-foreground: oklch(0.2852 calc(0.0094 * var(--tint)) var(--hue));
+  --popover: oklch(0.9967 calc(0.0054 * var(--tint)) var(--hue));
+  --popover-foreground: oklch(0.2852 calc(0.0094 * var(--tint)) var(--hue));
+  --primary: oklch(0.3299 calc(0.0164 * var(--vivid)) var(--hue));
+  --primary-foreground: oklch(0.9967 calc(0.0054 * var(--tint)) var(--hue));
+  --secondary: oklch(0.9321 calc(0.0093 * var(--tint)) var(--hue));
+  --secondary-foreground: oklch(0.2852 calc(0.0094 * var(--tint)) var(--hue));
+  --muted: oklch(0.9502 calc(0.0093 * var(--tint)) var(--hue));
+  --muted-foreground: oklch(0.5739 calc(0.0154 * var(--tint)) var(--hue));
+  --accent: oklch(0.9321 calc(0.0093 * var(--tint)) var(--hue));
+  --accent-foreground: oklch(0.2852 calc(0.0094 * var(--tint)) var(--hue));
+  --border: oklch(0.9166 calc(0.0107 * var(--tint)) var(--hue));
+  --input: oklch(0.9166 calc(0.0107 * var(--tint)) var(--hue));
+  --ring: oklch(0.6013 calc(0.0386 * var(--vivid)) var(--hue));
+  --reader: oklch(0.9321 calc(0.0093 * var(--tint)) var(--hue));
+  --progress: oklch(0.6085 calc(0.046 * var(--vivid)) var(--hue));
+  --empty-media: oklch(0.9372 calc(0.0176 * var(--vivid)) var(--hue));
+  --empty-media-foreground: oklch(0.5779 calc(0.0479 * var(--vivid)) var(--hue));
+  --cover-pdf: oklch(0.9109 calc(0.0208 * var(--vivid)) var(--hue));
+  --cover-pdf-foreground: oklch(0.4038 calc(0.0383 * var(--vivid)) var(--hue));
+  --drop-border: oklch(0.6013 calc(0.0386 * var(--vivid)) var(--hue));
+  --heat-0: oklch(0.9288 calc(0.0107 * var(--tint)) var(--hue));
+  --heat-1: oklch(0.8739 calc(0.0497 * var(--heat)) calc(var(--hue) + 10));
+  --heat-2: oklch(0.7731 calc(0.0904 * var(--heat)) calc(var(--hue) + 10));
+  --heat-3: oklch(0.6459 calc(0.1056 * var(--heat)) calc(var(--hue) + 10));
+  --heat-4: oklch(0.51 calc(0.1009 * var(--heat)) calc(var(--hue) + 10));
+}
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-color] {
+    --background: oklch(calc(0.2484 * var(--depth)) calc(0.008 * var(--tint)) var(--hue));
+    --foreground: oklch(0.9176 calc(0.0135 * var(--tint)) var(--hue));
+    --card: oklch(calc(0.2672 * var(--depth)) calc(0.0134 * var(--tint)) var(--hue));
+    --card-foreground: oklch(0.9176 calc(0.0135 * var(--tint)) var(--hue));
+    --popover: oklch(calc(0.2672 * var(--depth)) calc(0.0134 * var(--tint)) var(--hue));
+    --popover-foreground: oklch(0.9176 calc(0.0135 * var(--tint)) var(--hue));
+    --primary: oklch(0.9176 calc(0.0135 * var(--vivid)) var(--hue));
+    --primary-foreground: oklch(0.2484 calc(0.008 * var(--tint)) var(--hue));
+    --secondary: oklch(calc(0.3299 * var(--depth)) calc(0.0164 * var(--tint)) var(--hue));
+    --secondary-foreground: oklch(0.9176 calc(0.0135 * var(--tint)) var(--hue));
+    --muted: oklch(calc(0.3101 * var(--depth)) calc(0.0166 * var(--tint)) var(--hue));
+    --muted-foreground: oklch(0.7157 calc(0.0237 * var(--tint)) var(--hue));
+    --accent: oklch(calc(0.3299 * var(--depth)) calc(0.0164 * var(--tint)) var(--hue));
+    --accent-foreground: oklch(0.9176 calc(0.0135 * var(--tint)) var(--hue));
+    --border: oklch(calc(0.3631 * var(--depth)) calc(0.0196 * var(--tint)) var(--hue));
+    --input: oklch(calc(0.3631 * var(--depth)) calc(0.0196 * var(--tint)) var(--hue));
+    --ring: oklch(0.774 calc(0.0524 * var(--vivid)) var(--hue));
+    --reader: oklch(calc(0.213 * var(--depth)) calc(0.009 * var(--tint)) var(--hue));
+    --empty-media: oklch(0.3487 calc(0.0345 * var(--vivid)) var(--hue));
+    --empty-media-foreground: oklch(0.774 calc(0.0524 * var(--vivid)) var(--hue));
+    --cover-pdf: oklch(0.3939 calc(0.0438 * var(--vivid)) var(--hue));
+    --cover-pdf-foreground: oklch(0.8954 calc(0.0269 * var(--vivid)) var(--hue));
+    --heat-0: oklch(calc(0.3101 * var(--depth)) calc(0.0166 * var(--tint)) var(--hue));
+    --heat-1: oklch(0.4065 calc(0.0601 * var(--heat)) calc(var(--hue) + 10));
+    --heat-2: oklch(0.5279 calc(0.0951 * var(--heat)) calc(var(--hue) + 10));
+    --heat-3: oklch(0.6368 calc(0.1155 * var(--heat)) calc(var(--hue) + 10));
+    --heat-4: oklch(0.7609 calc(0.132 * var(--heat)) calc(var(--hue) + 10));
+  }
+}
+:root:not([data-color]) body {
+  display: none;
+}
+/* A colour swatch in the Appearance popover: the page colour and the accent of its own colour. */
+.swatch {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent);
+  background: linear-gradient(135deg, var(--background) 50%, var(--progress) 50%);
 }
 @theme inline {
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
@@ -401,7 +501,7 @@
   transform: translateX(-50%);
 }
 .pdf-page {
-  background: white;
+  background: var(--page-background, white);
   position: relative;
   width: 100%;
   height: 100%;
@@ -454,6 +554,7 @@
   background: var(--text-selection);
 }
 .epub-reader {
+  background: var(--reading-background);
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -507,8 +608,8 @@ foliate-view {
 }
 .pdf-highlight {
   position: absolute;
-  opacity: 0.36;
-  mix-blend-mode: multiply;
+  opacity: var(--highlight-opacity, 0.36);
+  mix-blend-mode: var(--highlight-blend, multiply);
 }
 .pdf-page .textLayer {
   z-index: 2;
@@ -601,28 +702,10 @@ foliate-view {
 .reading-timer[data-format='epub'] {
   bottom: 78px;
 }
-:root {
-  --heat-0: #e8e8e0;
-  --heat-1: #cddcb9;
-  --heat-2: #a3c183;
-  --heat-3: #739c58;
-  --heat-4: #4a7336;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --heat-0: #2e3229;
-    --heat-1: #3a5130;
-    --heat-2: #4f7840;
-    --heat-3: #6a9b52;
-    --heat-4: #8cc46c;
-  }
-}
 .topbar-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
-}
-.topbar-spacer {
-  width: 120px;
 }
 .book-info > span {
   display: block;
