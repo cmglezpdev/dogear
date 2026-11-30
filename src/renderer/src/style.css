@@ -535,10 +535,8 @@ foliate-view {
 }
 .topbar-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
-}
-.topbar-spacer {
-  width: 120px;
 }
 .book-info > span {
   display: block;

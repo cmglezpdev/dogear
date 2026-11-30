@@ -23,6 +23,12 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   return electron.launch({ args: [resolve('.')], env })
 }
 
+// Playwright emulates `prefers-color-scheme: light` in every window it opens, which would hide what
+// the app's own theme does to the media query. A test that checks the app theme drops the emulation.
+export async function useAppColorScheme(page: Page): Promise<void> {
+  await page.emulateMedia({ colorScheme: null })
+}
+
 export async function importThroughDialog(app: ElectronApplication, source: string): Promise<void> {
   await app.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })

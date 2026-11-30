@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -52,7 +52,8 @@ function createWindow(): void {
     height: 850,
     minWidth: 760,
     minHeight: 560,
-    backgroundColor: '#f8f7f3',
+    // The renderer's --background in each scheme, so a dark app does not flash light.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#20221e' : '#f8f7f3',
     show: false,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
@@ -92,6 +93,8 @@ void app.whenReady().then(() => {
   protocol.handle('dogear', (request) => serveBook(request, library))
 
   const coversChecked = library.checkCovers()
+
+  nativeTheme.themeSource = db.settings().appTheme
 
   // IPC handlers
   const register = (channel: string, handler: (input: unknown) => unknown): void => {
@@ -157,7 +160,15 @@ void app.whenReady().then(() => {
   })
 
   register('settings:get', () => db.settings())
-  register('settings:save', (input) => db.saveSettings(SettingsSchema.parse(input)))
+
+  register('settings:save', (input) => {
+    const settings = db.saveSettings(SettingsSchema.parse(input))
+
+    // Main owns the app theme. prefers-color-scheme in the renderer follows it.
+    nativeTheme.themeSource = settings.appTheme
+
+    return settings
+  })
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))

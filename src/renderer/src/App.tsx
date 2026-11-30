@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
+import {
+  defaultSettings,
+  type Book,
+  type PageVisit,
+  type ReadingProgress,
+  type ReadingSession,
+  type Settings,
+} from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
@@ -13,6 +20,7 @@ import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
+import { Appearance } from './settings/Appearance'
 
 export function App() {
   // Library and navigation state
@@ -22,6 +30,7 @@ export function App() {
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
+  const [settings, setSettings] = useState<Settings>(defaultSettings)
 
   // Persistence callbacks
   const saveProgress = useCallback((progress: ReadingProgress) => {
@@ -40,6 +49,23 @@ export function App() {
     void window.dogear
       .saveReadingSession(session)
       .catch((error) => toast.error(`Could not save your reading time. ${String(error)}`))
+  }, [])
+
+  // Settings. Main owns the record and applies the app theme; the renderer shows it at once.
+  useEffect(() => {
+    void window.dogear
+      .getSettings()
+      .then(setSettings)
+      .catch((error) => toast.error(`Could not load your settings. ${String(error)}`))
+  }, [])
+
+  const saveSettings = useCallback((next: Settings) => {
+    setSettings(next)
+
+    void window.dogear.saveSettings(next).catch((error) => {
+      toast.error(`Could not save your settings. ${String(error)}`)
+      void window.dogear.getSettings().then(setSettings)
+    })
   }, [])
 
   // Library list
@@ -116,34 +142,38 @@ export function App() {
           <span className="local-label">Your reading space</span>
         )}
 
-        {book ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Show panel"
-                aria-expanded={panel}
-                onClick={() => setPanel(!panel)}
-              >
-                <PanelRight size={18} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Show panel</TooltipContent>
-          </Tooltip>
-        ) : stats ? (
-          <span className="topbar-spacer" />
-        ) : (
-          <div className="topbar-actions">
-            <Button variant="outline" onClick={() => setStats(true)}>
-              <ChartNoAxesColumn size={17} /> Statistics
-            </Button>
-            <Button disabled={busy} onClick={() => void importBooks()}>
-              <Plus size={17} />
-              {busy ? 'Importing…' : 'Import'}
-            </Button>
-          </div>
-        )}
+        <div className="topbar-actions">
+          {book ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Show panel"
+                  aria-expanded={panel}
+                  onClick={() => setPanel(!panel)}
+                >
+                  <PanelRight size={18} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Show panel</TooltipContent>
+            </Tooltip>
+          ) : (
+            !stats && (
+              <>
+                <Button variant="outline" onClick={() => setStats(true)}>
+                  <ChartNoAxesColumn size={17} /> Statistics
+                </Button>
+                <Button disabled={busy} onClick={() => void importBooks()}>
+                  <Plus size={17} />
+                  {busy ? 'Importing…' : 'Import'}
+                </Button>
+              </>
+            )
+          )}
+
+          <Appearance settings={settings} format={book?.format ?? null} onChange={saveSettings} />
+        </div>
       </header>
 
       {/* Main view: reader, statistics or library */}
