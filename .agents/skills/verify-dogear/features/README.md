@@ -6,8 +6,8 @@ This folder is the maintained source for verifying what a reader can do in Dogea
 
 - `pnpm build` ran after the last source change.
 - `dg launch` printed `ready: true`, and `dg doctor` exits 0 with no `problems`.
-- The session started on an empty data folder: `0 libros` and the empty state `Tu próxima lectura empieza aquí`.
-- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`), `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`, no cover) and `tests/fixtures/cover.epub` (`Un libro bajo el sol`, the same chapters with a declared cover image).
+- The session started on an empty data folder: `0 books` and the empty state `Your next read starts here`.
+- The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre p\u00e1ginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`), `tests/fixtures/garden.epub` (`El jard\u00edn de las palabras`, chapters `El umbral`, `El jard\u00edn`, `La vuelta`, no cover) and `tests/fixtures/cover.epub` (`Un libro bajo el sol`, the same chapters with a declared cover image).
 - Every shell call starts with `dg() { node .agents/skills/verify-dogear/scripts/control-dogear.mjs "$@"; }`.
 - Never drive an app this run did not launch.
 
@@ -15,8 +15,8 @@ This folder is the maintained source for verifying what a reader can do in Dogea
 
 - Start each recipe from the baseline unless its preconditions say otherwise. A recipe that needs a book imports it first with `dg import`.
 - Prefer `--role` and `--name` to `--css`. Use `--css` for the state attributes the recipes name.
-- Treat every command as literal. Keep quotes, accents and flags unchanged. The PDF fixture's text has no accents (`Pagina`, `jardin`); the UI does (`Página`).
-- `Biblioteca` in the top bar returns to the library from a reader or from statistics.
+- Treat every command as literal. Keep quotes and flags unchanged. Fixture book content stays in Spanish. Regex selectors below use a dot for accented letters in fixture titles; prose spells them with Unicode escapes.
+- `Library` in the top bar returns to the library from a reader or from statistics.
 - Wait with `dg wait` on the state the step names. Sleep only for the two timed product rules: a page counts after about 3 s, and the timer saves about every 15 s.
 - One session holds one data folder. To start again from empty, `dg stop` and `dg launch`.
 

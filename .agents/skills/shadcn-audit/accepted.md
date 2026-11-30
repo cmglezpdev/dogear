@@ -4,7 +4,7 @@ The audit reports none of these. Add a line when the user keeps a finding as it 
 
 - `timer/ReadingTimer.tsx`: the idle timer chip is an outline Button with `bg-card`, `rounded-full`, `shadow-md`, its own height and the opacity classes. It floats over the page, so it takes the card colour.
 - `timer/ReadingTimer.tsx`: the running pill sizes its icon Buttons with `[&_button]:size-7 [&_button]:rounded-full`, and the finished card sizes its two Buttons with `[&_button]:h-[34px]`. Both keep the pill and card at 34 px.
-- `timer/ReadingTimer.tsx`: the finished "Tiempo cumplido" Card lays out its own title, text and actions with its own padding.
+- `timer/ReadingTimer.tsx`: the finished "Time's up" Card lays out its own title, text and actions with its own padding.
 - `stats/StatsView.tsx`: StatCard is a Card with its own label, value and padding.
 - `stats/Heatmap.tsx`: the cell TooltipContent looks like a small card (border, `bg-card`, no arrow) and is hidden while closed.
 - `App.tsx`: the book tile is a ghost Button with its own look turned off, around the cover and the book details.

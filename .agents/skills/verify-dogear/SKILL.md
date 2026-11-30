@@ -1,6 +1,6 @@
 ---
 name: verify-dogear
-description: "Drive the real Dogear desktop app (Electron, Spanish UI) the way a reader does and capture proof: import a PDF or EPUB, read, highlight, annotate, run the timer, open statistics, relaunch, and read the SQLite database. Use after changing main, preload, renderer or shared code, when asked to verify, prove, reproduce or screenshot behavior in the running app, or when the unit and E2E tests do not cover what you changed."
+description: "Drive the real Dogear desktop app (Electron, English UI) the way a reader does and capture proof: import a PDF or EPUB, read, highlight, annotate, run the timer, open statistics, relaunch, and read the SQLite database. Use after changing main, preload, renderer or shared code, when asked to verify, prove, reproduce or screenshot behavior in the running app, or when the unit and E2E tests do not cover what you changed."
 ---
 
 # Verify Dogear
@@ -27,10 +27,10 @@ pnpm build            # after every source change: the harness runs out/, not th
 dg launch             # add --now 2026-03-10T09:00:00 to start the app's clock on a chosen day
 ```
 
-`launch` creates an empty data folder with `mkdtemp` (`$TMPDIR/dogear-verify-XXXXXX`), starts Electron with `DOGEAR_USER_DATA` set to it and `DOGEAR_BACKGROUND=1`, and returns only after the heading `Tu biblioteca` is visible. By then main has run every migration and answered `books:list`, so the app is usable, with an empty library. It prints `ready: true`, the `data` folder and the `evidence` folder.
+`launch` creates an empty data folder with `mkdtemp` (`$TMPDIR/dogear-verify-XXXXXX`), starts Electron with `DOGEAR_USER_DATA` set to it and `DOGEAR_BACKGROUND=1`, and returns only after the heading `Your library` is visible. By then main has run every migration and answered `books:list`, so the app is usable, with an empty library. It prints `ready: true`, the `data` folder and the `evidence` folder.
 
 - The window is invisible and never takes focus. Screenshots still work. `dg launch --visible` shows it, and then it does take focus.
-- There is no seed data. Import the CC0 fixtures `tests/fixtures/walk.pdf` (8 pages, title `Un paseo entre páginas`) and `tests/fixtures/garden.epub` (title `El jardín de las palabras`). `pnpm fixtures` regenerates them.
+- There is no seed data. Import the CC0 fixtures `tests/fixtures/walk.pdf` (8 pages, title `Un paseo entre p\u00e1ginas`) and `tests/fixtures/garden.epub` (title `El jard\u00edn de las palabras`). `pnpm fixtures` regenerates them.
 - `dg relaunch [--now <ISO>]` quits the app normally and starts it again on the same data. Use it to prove persistence, to load a new build, and to move to another day.
 - Teardown is `dg stop`. See Cleanup.
 
@@ -54,11 +54,11 @@ A stale-build problem means the app you are driving is not the code you changed.
 
 ## Drive
 
-Targets use accessible roles and names first. The UI is in Spanish, and names are literal: keep the accents.
+Targets use accessible roles and names first. The UI is in English, and names are literal.
 
 | Target flag | Meaning |
 | --- | --- |
-| `--role <role> --name <name>` | Accessible role and name. The name matches as a substring unless `--exact`. `--name '/^Notas/'` is a regular expression. |
+| `--role <role> --name <name>` | Accessible role and name. The name matches as a substring unless `--exact`. `--name '/^Notes/'` is a regular expression. |
 | `--text <text>` | Visible text, with the same `--exact` and regex rules. |
 | `--css <selector>` | For state the app exposes as attributes: `[data-current-page="5"]`, `.pdf-highlight`, `.reading-timer`. |
 | `--in <css>` | Narrows any target to inside this element. Give one of `--role`, `--text`, `--css`, plus `--in` if needed. |
@@ -67,7 +67,7 @@ Targets use accessible roles and names first. The UI is in Spanish, and names ar
 
 | Command | What it does |
 | --- | --- |
-| `dg import <file> [--name "Importar un libro"]` | Answers the native file dialog with `<file>` and clicks the import button (`Importar` by default). |
+| `dg import <file> [--name "Import a book"]` | Answers the native file dialog with `<file>` and clicks the import button (`Import` by default). |
 | `dg drop <file>` | Drops the file on the window as an OS file drag. |
 | `dg click`, `dg hover` + target | Real pointer click or hover. |
 | `dg fill` + target `--value <text>` | Replaces a field's content. |
