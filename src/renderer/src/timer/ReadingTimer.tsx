@@ -50,7 +50,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
       className="reading-timer"
       data-format={format}
       data-status={state.status}
-      aria-label="Temporizador de lectura"
+      aria-label="Reading timer"
     >
       {/* Start timer popover */}
       {state.status === 'idle' && (
@@ -61,27 +61,27 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                 <Button
                   variant="outline"
                   size="icon"
-                  aria-label="Temporizador"
+                  aria-label="Timer"
                   className="size-[34px] rounded-full bg-card text-muted-foreground opacity-[.82] shadow-md hover:opacity-100 data-[state=open]:opacity-100 dark:bg-card dark:hover:bg-card"
                 >
                   <Timer size={15} />
                 </Button>
               </TooltipTrigger>
             </PopoverTrigger>
-            <TooltipContent>Temporizador</TooltipContent>
+            <TooltipContent>Timer</TooltipContent>
           </Tooltip>
           <PopoverContent
             onFocusOutside={(event) => event.preventDefault()}
             side="top"
             align="start"
             className="grid w-[250px] gap-2.5 rounded-xl p-3.5 text-xs"
-            aria-label="Temporizador"
+            aria-label="Timer"
           >
             <ToggleGroup
               type="single"
               variant="outline"
               className="w-full"
-              aria-label="Tipo de temporizador"
+              aria-label="Timer type"
               value={mode}
               onValueChange={(value) => {
                 if (value === 'stopwatch' || value === 'countdown') setMode(value)
@@ -91,13 +91,13 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                 value="stopwatch"
                 className="h-auto flex-1 px-1.5 py-[7px] text-[11px]"
               >
-                Cronómetro
+                Stopwatch
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="countdown"
                 className="h-auto flex-1 px-1.5 py-[7px] text-[11px]"
               >
-                Cuenta atrás
+                Countdown
               </ToggleGroupItem>
             </ToggleGroup>
 
@@ -108,7 +108,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                   variant="outline"
                   spacing={1}
                   className="w-full flex-wrap"
-                  aria-label="Duración"
+                  aria-label="Duration"
                   value={String(preset)}
                   onValueChange={(value) => {
                     if (value === 'custom') setPreset('custom')
@@ -132,19 +132,19 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                     value="custom"
                     className="h-auto flex-1 px-1.5 py-[7px] text-[11px]"
                   >
-                    Otra
+                    Custom
                   </ToggleGroupItem>
                 </ToggleGroup>
 
                 {preset === 'custom' && (
                   <div className="flex items-center justify-between text-muted-foreground">
                     <Label htmlFor="timer-minutes" className="text-xs font-normal">
-                      Minutos
+                      Minutes
                     </Label>
                     <Input
                       id="timer-minutes"
                       className="h-[30px] w-20 text-center text-xs md:text-xs"
-                      aria-label="Minutos de la cuenta atrás"
+                      aria-label="Countdown minutes"
                       inputMode="decimal"
                       placeholder="20"
                       value={custom}
@@ -156,7 +156,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
             )}
 
             <Button disabled={mode === 'countdown' && target === null} onClick={begin}>
-              Empezar
+              Start
             </Button>
           </PopoverContent>
         </Popover>
@@ -167,7 +167,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
         <div className="group inline-flex h-[34px] items-center rounded-full border border-border bg-card px-2.5 shadow-md [&_button]:size-7 [&_button]:rounded-full">
           <span
             role="timer"
-            aria-label="Tiempo de lectura"
+            aria-label="Reading time"
             className={`min-w-[42px] text-sm font-medium tabular-nums ${state.status === 'paused' ? 'text-muted-foreground' : ''}`}
           >
             {clockText(timer.seconds)}
@@ -177,35 +177,30 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
               {state.status === 'running' ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label="Pausar" onClick={timer.pause}>
+                    <Button variant="ghost" size="icon" aria-label="Pause" onClick={timer.pause}>
                       <Pause size={15} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Pausar</TooltipContent>
+                  <TooltipContent>Pause</TooltipContent>
                 </Tooltip>
               ) : (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Reanudar"
-                      onClick={timer.resume}
-                    >
+                    <Button variant="ghost" size="icon" aria-label="Resume" onClick={timer.resume}>
                       <Play size={15} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Reanudar</TooltipContent>
+                  <TooltipContent>Resume</TooltipContent>
                 </Tooltip>
               )}
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label="Detener" onClick={timer.stop}>
+                  <Button variant="ghost" size="icon" aria-label="Stop" onClick={timer.stop}>
                     <Square size={14} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Detener</TooltipContent>
+                <TooltipContent>Stop</TooltipContent>
               </Tooltip>
             </div>
           </div>
@@ -215,15 +210,15 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
       {/* Countdown finished */}
       {state.status === 'finished' && (
         <Card className="grid w-[250px] gap-2.5 rounded-xl p-3.5 text-xs shadow-lg" role="status">
-          <strong className="font-serif text-base font-normal">Tiempo cumplido</strong>
+          <strong className="font-serif text-base font-normal">Time's up</strong>
           <p className="m-0 leading-[1.7] text-muted-foreground">
-            Terminó tu cuenta atrás de {formatDuration(state.plan.targetSeconds)}. Puedes parar aquí
-            o seguir leyendo con el cronómetro.
+            Your {formatDuration(state.plan.targetSeconds)} countdown has ended. You can stop here
+            or keep reading with the stopwatch.
           </p>
           <div className="flex gap-1 [&_button]:h-[34px] [&_button]:px-3 [&_button]:text-xs">
-            <Button onClick={timer.keepReading}>Seguir leyendo</Button>
+            <Button onClick={timer.keepReading}>Keep reading</Button>
             <Button variant="ghost" onClick={timer.stop}>
-              Cerrar
+              Close
             </Button>
           </div>
         </Card>

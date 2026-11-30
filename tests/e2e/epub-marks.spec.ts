@@ -46,18 +46,18 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
     await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
     await expectEpubHeading(page, 'El umbral')
-    await expect(page.getByRole('radio', { name: 'Lápiz', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('radio', { name: 'Pen', exact: true })).toHaveCount(0)
 
     await selectHeading(page)
-    await page.getByRole('button', { name: 'Comentar', exact: true }).click()
+    await page.getByRole('button', { name: 'Add comment', exact: true }).click()
 
     await page
-      .getByRole('dialog', { name: 'Editar nota' })
-      .getByRole('radio', { name: 'Azul', exact: true })
+      .getByRole('dialog', { name: 'Edit note' })
+      .getByRole('radio', { name: 'Blue', exact: true })
       .click()
 
-    await page.getByRole('textbox', { name: 'Comentario' }).fill('La entrada al jardín')
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Comment' }).fill('La entrada al jardín')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
 
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0].setSize(1050, 780)
@@ -86,40 +86,43 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       })
       .toBe(true)
 
-    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveText(
-      'La entrada al jardín',
-    )
+    await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveText('La entrada al jardín')
 
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     await expect(page.locator('.note-item')).toContainText('El umbral')
 
     await expect(
-      page.locator('.note-item').getByRole('radio', { name: 'Azul', exact: true }),
+      page.locator('.note-item').getByRole('radio', { name: 'Blue', exact: true }),
     ).toHaveAttribute('aria-checked', 'true')
 
     await expect(page.locator('body')).not.toContainText(
-      /Idea clave|Importante|Ejemplo o dato|Para revisar|Significado/i,
+      /Key idea|Important|Example or fact|To review|Meaning/i,
     )
 
     await expect(page.locator('.note-item .rich-text-content')).toHaveText('La entrada al jardín')
 
-    await page.getByRole('tab', { name: 'Contenido' }).click()
+    await page.getByRole('tab', { name: 'Contents' }).click()
 
     await page
-      .getByRole('navigation', { name: 'Tabla de contenidos' })
+      .getByRole('navigation', { name: 'Table of contents' })
       .getByRole('button', { name: 'El jardín', exact: true })
       .click()
 
     await expectEpubHeading(page, 'El jardín')
 
-    await page.getByRole('tab', { name: /^Notas/ }).click()
-    await page.locator('.note-item').getByRole('button', { name: /^Ir a/ }).click()
+    await page.getByRole('tab', { name: /^Notes/ }).click()
+
+    await page
+      .locator('.note-item')
+      .getByRole('button', { name: /^Go to/ })
+      .click()
+
     await expectEpubHeading(page, 'El umbral')
 
-    await page.getByRole('button', { name: 'Nota adhesiva', exact: true }).click()
-    await page.getByRole('textbox', { name: 'Comentario', exact: true }).fill('Una nota al margen')
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('button', { name: 'Sticky note', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Comment', exact: true }).fill('Una nota al margen')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(2)
 
     await expect
@@ -157,14 +160,14 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       })
       .toBe(true)
 
-    await expect(page.getByRole('textbox', { name: 'Comentario', exact: true })).toHaveText(
+    await expect(page.getByRole('textbox', { name: 'Comment', exact: true })).toHaveText(
       'Una nota al margen',
     )
 
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
 
     await expect(
-      page.locator('.note-item').filter({ hasText: 'Nota adhesiva' }).locator('.rich-text-content'),
+      page.locator('.note-item').filter({ hasText: 'Sticky note' }).locator('.rich-text-content'),
     ).toHaveText('Una nota al margen')
 
     await page.screenshot({ path: 'tests/e2e/screenshots/epub-marks.png' })
@@ -197,18 +200,16 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
       })
       .toBe(true)
 
-    await expect(page.getByRole('textbox', { name: 'Comentario' })).toHaveText(
-      'La entrada al jardín',
-    )
+    await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveText('La entrada al jardín')
 
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     await expect(page.locator('.note-item')).toHaveCount(2)
 
     await page
       .locator('.note-item')
-      .filter({ hasText: 'Nota adhesiva' })
-      .getByRole('button', { name: 'Eliminar nota' })
+      .filter({ hasText: 'Sticky note' })
+      .getByRole('button', { name: 'Delete note' })
       .click()
 
     await expect(page.locator('.note-item')).toHaveCount(1)
@@ -217,7 +218,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     app = await launch(data)
     page = await app.firstWindow()
     await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
-    await page.getByRole('button', { name: 'Mostrar panel' }).click()
+    await page.getByRole('button', { name: 'Show panel' }).click()
     await expect(page.locator('.note-item')).toHaveCount(1)
     await expect(page.locator('.note-item')).toContainText('El umbral')
   } finally {

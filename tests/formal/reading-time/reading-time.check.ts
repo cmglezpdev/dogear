@@ -44,24 +44,24 @@ const WAIT_LONG: Action = { type: 'wait', ms: 16_000 }
 const WAKE_LATE: Action = { type: 'wait', ms: 16_000, late: true }
 
 const describePlan = (plan: Plan): string =>
-  plan.mode === 'stopwatch' ? 'Cronómetro' : `Cuenta atrás de ${plan.targetSeconds} s`
+  plan.mode === 'stopwatch' ? 'Stopwatch' : `Countdown of ${plan.targetSeconds} s`
 
 function describe(action: Action): string {
   switch (action.type) {
     case 'start':
-      return `choose ${describePlan(action.plan)} and press Empezar`
+      return `choose ${describePlan(action.plan)} and press Start`
     case 'pause':
-      return 'press Pausar'
+      return 'press Pause'
     case 'resume':
-      return 'press Reanudar'
+      return 'press Resume'
     case 'stop':
-      return 'press Detener'
+      return 'press Stop'
     case 'keepReading':
-      return 'press Seguir leyendo'
+      return 'press Keep reading'
     case 'close':
-      return 'press Cerrar on "Tiempo cumplido"'
+      return `press Close on "Time's up"`
     case 'leave':
-      return 'leave the reader (Biblioteca, or open another book)'
+      return 'leave the reader (Library, or open another book)'
     case 'quit':
       return 'close the app'
     case 'wait':

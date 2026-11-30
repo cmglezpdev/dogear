@@ -101,7 +101,7 @@ export function PdfInk({
     <svg
       className={`pdf-ink ${active ? 'ink-active' : ''}`}
       data-tool={tool}
-      aria-label={tool === 'eraser' ? 'Borrar trazos' : 'Dibujar en la página'}
+      aria-label={tool === 'eraser' ? 'Erase strokes' : 'Draw on the page'}
       viewBox={`0 0 ${width} ${height}`}
       style={{ cursor: tool === 'eraser' ? 'cell' : 'crosshair' }}
       onPointerDown={(event) => {

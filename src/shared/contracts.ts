@@ -180,7 +180,7 @@ const sessionFields = {
 const startedBeforeItsTime = (session: { seconds: number; started_ms_ago: number }): boolean =>
   session.seconds * 1000 <= session.started_ms_ago
 
-const startedMessage = 'El tiempo supera lo transcurrido desde el inicio.'
+const startedMessage = 'Reading time exceeds the time since the session started.'
 
 // A target belongs to a countdown only, so the other combinations cannot be built.
 export const ReadingSessionSchema = z.discriminatedUnion('mode', [
@@ -198,7 +198,7 @@ export const ReadingSessionSchema = z.discriminatedUnion('mode', [
     .refine(startedBeforeItsTime, startedMessage)
     .refine(
       (session) => session.seconds <= session.target_seconds,
-      'El tiempo supera la cuenta atrás.',
+      'Reading time exceeds the countdown duration.',
     ),
 ])
 

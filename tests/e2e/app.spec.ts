@@ -15,7 +15,7 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     let window = await app.firstWindow()
     const errors = collectErrors(window)
 
-    await expect(window.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible()
+    await expect(window.getByRole('heading', { name: 'Your library' })).toBeVisible()
 
     await importThroughDialog(app, source)
     const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
@@ -48,8 +48,8 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     expect(selected).toContain('Un paseo')
     expect(await window.locator('.pdf-page canvas').count()).toBeLessThan(8)
 
-    await window.getByRole('spinbutton', { name: 'Ir a la página' }).fill('5')
-    await window.getByRole('spinbutton', { name: 'Ir a la página' }).press('Enter')
+    await window.getByRole('spinbutton', { name: 'Go to page' }).fill('5')
+    await window.getByRole('spinbutton', { name: 'Go to page' }).press('Enter')
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
 
     await expect(
@@ -62,8 +62,8 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     await window.keyboard.press('ArrowLeft')
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
 
-    await window.getByRole('button', { name: 'Aumentar zoom' }).click()
-    await window.getByRole('button', { name: 'Ajustar al ancho' }).click()
+    await window.getByRole('button', { name: 'Zoom in' }).click()
+    await window.getByRole('button', { name: 'Fit to width' }).click()
     await window.screenshot({ path: 'tests/e2e/screenshots/pdf-reader.png' })
 
     expect(errors).toEqual([])
@@ -73,7 +73,7 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     const reopenedErrors = collectErrors(window)
 
     await expect(window.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
-      '57% leído',
+      '57% read',
     )
 
     await window.getByRole('button', { name: /Un paseo entre páginas/ }).click()

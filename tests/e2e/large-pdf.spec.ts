@@ -32,8 +32,8 @@ test('a 500-page PDF keeps a bounded number of canvases while jumping and scroll
     await expect(window.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
     expect(await window.locator('.pdf-page canvas').count()).toBeLessThan(10)
 
-    await window.getByRole('spinbutton', { name: 'Ir a la página' }).fill('450')
-    await window.getByRole('spinbutton', { name: 'Ir a la página' }).press('Enter')
+    await window.getByRole('spinbutton', { name: 'Go to page' }).fill('450')
+    await window.getByRole('spinbutton', { name: 'Go to page' }).press('Enter')
 
     await expect(
       window.locator('[data-page="450"] .textLayer').getByText('Pagina 450 de 500'),

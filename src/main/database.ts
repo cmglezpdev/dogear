@@ -66,7 +66,7 @@ export class LibraryDatabase {
     const version = this.db.prepare('PRAGMA user_version').get()?.user_version
 
     if (typeof version !== 'number' || version > migrations.length)
-      throw new Error('Versión de biblioteca no compatible.')
+      throw new Error('Unsupported library version.')
 
     for (let i = version; i < migrations.length; i++) {
       this.db.exec('BEGIN IMMEDIATE')
@@ -129,7 +129,7 @@ export class LibraryDatabase {
   require(id: BookId): Book {
     const book = this.get(id)
 
-    if (!book) throw new Error('No se encontró el libro.')
+    if (!book) throw new Error('Book not found.')
 
     return book
   }
@@ -160,14 +160,14 @@ export class LibraryDatabase {
     const book = this.require(input.id)
 
     if (book.format !== input.locator.kind)
-      throw new Error('La posición no corresponde al formato del libro.')
+      throw new Error('The position does not match the book format.')
 
     const total = input.totalPages ?? book.total_pages
 
     if (book.format === 'epub' && input.totalPages !== undefined)
-      throw new Error('Un EPUB no tiene páginas fijas.')
+      throw new Error('An EPUB has no fixed pages.')
     if (input.locator.kind === 'pdf' && total !== null && input.locator.page > total)
-      throw new Error('Página fuera del libro.')
+      throw new Error('Page is outside the book.')
   }
 
   save(input: ReadingProgress): void {
@@ -226,7 +226,7 @@ export class LibraryDatabase {
 
     const existing = this.listAnnotations(input.book_id).find((item) => item.id === input.id)
 
-    if (!existing) throw new Error('No se encontró la nota.')
+    if (!existing) throw new Error('Note not found.')
 
     const annotation = {
       ...input,
@@ -259,13 +259,13 @@ export class LibraryDatabase {
     const book = this.require(input.book_id)
 
     if (input.locator.kind !== book.format)
-      throw new Error('La nota no corresponde al formato del libro.')
+      throw new Error('The note does not match the book format.')
     if (
       input.locator.kind === 'pdf' &&
       book.total_pages !== null &&
       input.locator.page > book.total_pages
     )
-      throw new Error('Página fuera del libro.')
+      throw new Error('Page is outside the book.')
   }
 
   // Lifecycle

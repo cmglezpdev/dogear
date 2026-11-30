@@ -28,7 +28,7 @@ export async function importThroughDialog(app: ElectronApplication, source: stri
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
   }, source)
 
-  await (await app.firstWindow()).getByRole('button', { name: 'Importar', exact: true }).click()
+  await (await app.firstWindow()).getByRole('button', { name: 'Import', exact: true }).click()
 }
 
 export function collectErrors(page: Page): string[] {
@@ -69,7 +69,7 @@ export async function selectWithMouse(
 ): Promise<void> {
   const box = await target.boundingBox()
 
-  if (!box) throw new Error('El texto no está visible.')
+  if (!box) throw new Error('Text is not visible.')
 
   await page.mouse.move(box.x + 1, box.y + box.height / 2)
   await page.mouse.down()
@@ -83,7 +83,7 @@ export async function clickText(
 ): Promise<void> {
   const box = await target.boundingBox()
 
-  if (!box) throw new Error('El texto no está visible.')
+  if (!box) throw new Error('Text is not visible.')
 
   const glyph = await target.evaluate((element) => {
     const range = document.createRange()

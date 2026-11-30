@@ -13,7 +13,7 @@ export function clockFromEnv(value: string | undefined, real: Clock = systemCloc
 
   const start = new Date(value)
 
-  if (Number.isNaN(start.getTime())) throw new Error(`DOGEAR_NOW no es una fecha válida: ${value}`)
+  if (Number.isNaN(start.getTime())) throw new Error(`DOGEAR_NOW is not a valid date: ${value}`)
 
   const offset = start.getTime() - real.now().getTime()
 

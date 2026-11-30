@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/sonner'
 
 const root = document.getElementById('root')
 
-if (!root) throw new Error('No se encontró la ventana principal.')
+if (!root) throw new Error('Main window not found.')
 
 createRoot(root).render(
   <TooltipProvider>

@@ -342,14 +342,14 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Página anterior"
+                    aria-label="Previous page"
                     disabled={page <= 1}
                     onClick={() => goToPage(page - 1)}
                   >
                     <ChevronLeft size={17} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Página anterior</TooltipContent>
+                <TooltipContent>Previous page</TooltipContent>
               </Tooltip>
 
               <form
@@ -362,10 +362,10 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                 }}
               >
                 <Label className="flex items-center text-xs font-normal">
-                  Página{' '}
+                  Page{' '}
                   <Input
                     className="ml-2 h-7 w-12 text-center text-xs"
-                    aria-label="Ir a la página"
+                    aria-label="Go to page"
                     type="number"
                     min={1}
                     max={pdf?.numPages ?? 1}
@@ -381,14 +381,14 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Página siguiente"
+                    aria-label="Next page"
                     disabled={!pdf || page >= pdf.numPages}
                     onClick={() => goToPage(page + 1)}
                   >
                     <ChevronRight size={17} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Página siguiente</TooltipContent>
+                <TooltipContent>Next page</TooltipContent>
               </Tooltip>
             </div>
 
@@ -407,30 +407,30 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
               >
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <ToggleGroupItem value="note" aria-label="Nota adhesiva">
+                    <ToggleGroupItem value="note" aria-label="Sticky note">
                       <StickyNote size={16} />
-                      <span className="tool-label">Nota adhesiva</span>
+                      <span className="tool-label">Sticky note</span>
                     </ToggleGroupItem>
                   </TooltipTrigger>
-                  <TooltipContent>Colocar una nota en la página</TooltipContent>
+                  <TooltipContent>Place a note on the page</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <ToggleGroupItem value="pen" aria-label="Lápiz">
+                    <ToggleGroupItem value="pen" aria-label="Pen">
                       <PenLine size={16} />
-                      <span className="tool-label">Lápiz</span>
+                      <span className="tool-label">Pen</span>
                     </ToggleGroupItem>
                   </TooltipTrigger>
-                  <TooltipContent>Dibujar a mano</TooltipContent>
+                  <TooltipContent>Draw freehand</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <ToggleGroupItem value="eraser" aria-label="Borrador">
+                    <ToggleGroupItem value="eraser" aria-label="Eraser">
                       <Eraser size={16} />
-                      <span className="tool-label">Borrador</span>
+                      <span className="tool-label">Eraser</span>
                     </ToggleGroupItem>
                   </TooltipTrigger>
-                  <TooltipContent>Borrar trazos completos</TooltipContent>
+                  <TooltipContent>Erase whole strokes</TooltipContent>
                 </Tooltip>
               </ToggleGroup>
 
@@ -439,7 +439,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Deshacer último trazo"
+                    aria-label="Undo last stroke"
                     disabled={!undo.some((id) => marks.annotations.some((item) => item.id === id))}
                     onClick={() => {
                       const id = [...undo]
@@ -457,12 +457,12 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                     <Undo2 size={16} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Deshacer último trazo</TooltipContent>
+                <TooltipContent>Undo last stroke</TooltipContent>
               </Tooltip>
             </div>
 
             {tool === 'pen' && (
-              <ColorChoices label="Color de tinta" value={inkColor} onChange={setInkColor} />
+              <ColorChoices label="Ink color" value={inkColor} onChange={setInkColor} />
             )}
 
             <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
@@ -474,13 +474,13 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Reducir zoom"
+                    aria-label="Zoom out"
                     onClick={() => changeZoom(-1)}
                   >
                     <Minus size={16} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Reducir zoom</TooltipContent>
+                <TooltipContent>Zoom out</TooltipContent>
               </Tooltip>
 
               <span className="w-11 text-center text-[11px]">{Math.round(scale * 100)}%</span>
@@ -489,26 +489,22 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Aumentar zoom"
+                    aria-label="Zoom in"
                     onClick={() => changeZoom(1)}
                   >
                     <Plus size={16} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Aumentar zoom</TooltipContent>
+                <TooltipContent>Zoom in</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    aria-label="Ajustar al ancho"
-                    onClick={() => setZoom('fit')}
-                  >
+                  <Button variant="ghost" aria-label="Fit to width" onClick={() => setZoom('fit')}>
                     <Maximize size={15} />
-                    <span>Ajustar</span>
+                    <span>Fit</span>
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Ajustar al ancho</TooltipContent>
+                <TooltipContent>Fit to width</TooltipContent>
               </Tooltip>
             </div>
           </div>
@@ -531,7 +527,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
 
           {error && (
             <Alert variant="destructive" className="m-4 w-auto">
-              <AlertDescription>No se pudo abrir el PDF. {error}</AlertDescription>
+              <AlertDescription>Could not open the PDF. {error}</AlertDescription>
             </Alert>
           )}
 
@@ -540,14 +536,14 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
             className="pdf-scroll"
             ref={viewport}
             tabIndex={0}
-            aria-label="Lectura del PDF"
+            aria-label="PDF reader"
             data-current-page={page}
             onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
           >
             {!pdf && !error && (
               <p className="flex items-center justify-center gap-2 p-12 text-muted-foreground">
                 <Spinner aria-hidden="true" />
-                Abriendo el libro…
+                Opening book…
               </p>
             )}
 
@@ -634,7 +630,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                               variant="ghost"
                               size="icon"
                               className={`pdf-note-marker ${flash === annotation.id ? 'mark-flash' : ''}`}
-                              aria-label={`Abrir nota adhesiva: ${plainText(annotation.body) || 'Sin comentario'}`}
+                              aria-label={`Open sticky note: ${plainText(annotation.body) || 'No comment'}`}
                               style={{
                                 left: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.x ?? 0.94) * 100 : 94}%`,
                                 top: `${annotation.mark.type === 'note' && 'point' in annotation.mark ? (annotation.mark.point?.y ?? 0.04) * 100 : 4}%`,
@@ -654,7 +650,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            {plainText(annotation.body) || 'Nota adhesiva'}
+                            {plainText(annotation.body) || 'Sticky note'}
                           </TooltipContent>
                         </Tooltip>
                       ))}
@@ -662,7 +658,7 @@ export function PdfReader({ book, panel, onProgress, onVisit }: Props) {
                     {tool === 'note' && (
                       <div
                         className="pdf-note-target"
-                        aria-label="Colocar nota adhesiva"
+                        aria-label="Place sticky note"
                         onClick={(event) => {
                           event.stopPropagation()
                           const bounds = event.currentTarget.getBoundingClientRect()
@@ -822,7 +818,7 @@ function PdfPage({
   }, [pdf, number, scale, onSize, onError])
 
   return (
-    <div className="pdf-page" aria-label={`Página ${number}`} data-page={number}>
+    <div className="pdf-page" aria-label={`Page ${number}`} data-page={number}>
       <canvas ref={canvas} />
       <div className="textLayer" ref={text} />
     </div>

@@ -161,10 +161,10 @@ test('main rejects an annotation anchored to another format or beyond the final 
 
   expect(() =>
     db.createAnnotation({ ...common, locator: { kind: 'epub', cfi: 'epubcfi(/6/2)' } }),
-  ).toThrow('formato')
+  ).toThrow('format')
 
   expect(() => db.createAnnotation({ ...common, locator: { kind: 'pdf', page: 999 } })).toThrow(
-    'Página',
+    'Page',
   )
 })
 

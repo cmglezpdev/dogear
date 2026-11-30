@@ -35,7 +35,7 @@ test('PDF pages count after resting about 3 seconds, and jumping over pages coun
     expect(visits(data).map((visit) => visit.page)).toEqual([1, 2, 3])
 
     // Jump over pages 4 to 7 to page 8, then back to page 5, and leave before either rests 3 seconds.
-    const jump = window.getByRole('spinbutton', { name: 'Ir a la página' })
+    const jump = window.getByRole('spinbutton', { name: 'Go to page' })
 
     await jump.fill('8')
     await jump.press('Enter')
@@ -44,8 +44,8 @@ test('PDF pages count after resting about 3 seconds, and jumping over pages coun
     await jump.press('Enter')
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
 
-    await window.getByRole('button', { name: 'Biblioteca' }).click()
-    await expect(window.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible()
+    await window.getByRole('button', { name: 'Library' }).click()
+    await expect(window.getByRole('heading', { name: 'Your library' })).toBeVisible()
 
     expect(errors).toEqual([])
     await app.close()
@@ -70,11 +70,11 @@ test('an EPUB records its location after it rests, and a later chapter adds anot
 
     await expect.poll(() => visits(data).length).toBe(1)
 
-    await window.getByRole('button', { name: 'Mostrar panel' }).click()
-    await window.getByRole('tab', { name: 'Contenido' }).click()
+    await window.getByRole('button', { name: 'Show panel' }).click()
+    await window.getByRole('tab', { name: 'Contents' }).click()
 
     await window
-      .getByRole('navigation', { name: 'Tabla de contenidos' })
+      .getByRole('navigation', { name: 'Table of contents' })
       .getByRole('button', { name: 'El jardín', exact: true })
       .click()
 

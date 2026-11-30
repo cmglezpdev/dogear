@@ -21,10 +21,10 @@ describe('renderer controls come from shadcn', () => {
     ['<textarea />', 'Textarea'],
     ['<input type="number" />', 'Input'],
     ['<table><tbody><tr><td>1</td></tr></tbody></table>', 'Table'],
-    ['<div role="dialog">Hola</div>', 'Dialog'],
+    ['<div role="dialog">Hello</div>', 'Dialog'],
     ['<div role="tablist" />', 'TabsList'],
-    ['<span aria-pressed>Lápiz</span>', 'ToggleGroup'],
-    ['<span title="Ayuda">?</span>', 'Tooltip'],
+    ['<span aria-pressed>Pen</span>', 'ToggleGroup'],
+    ['<span title="Help">?</span>', 'Tooltip'],
   ])('rejects %s', async (jsx, replacement) => {
     const messages = await violations(`export const Example = () => ${jsx}\n`)
 

@@ -15,7 +15,7 @@ test.each([
   ['- uno\n- dos', 'uno\ndos'],
   ['1. uno\n2. dos', 'uno\ndos'],
   ['> una cita\n> seguida', 'una cita\nseguida'],
-  ['### Título', 'Título'],
+  ['### Heading', 'Heading'],
   ['2 \\* 3', '2 * 3'],
   ['<span>literal</span>', '<span>literal</span>'],
   ['', ''],

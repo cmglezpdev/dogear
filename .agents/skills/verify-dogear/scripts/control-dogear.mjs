@@ -31,7 +31,7 @@ const root = resolve(dirname(self), '../../../..')
 const home = join(root, '.verify-dogear')
 const built = join(root, 'out/main/index.js')
 const DATA_PREFIX = 'dogear-verify-'
-const READY_HEADING = 'Tu biblioteca'
+const READY_HEADING = 'Your library'
 
 const statePath = (session) => join(home, 'sessions', `${session}.json`)
 
@@ -251,7 +251,7 @@ async function daemon(session, options) {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
       }, args.file)
 
-      await page.getByRole('button', { name: args.name ?? 'Importar', exact: true }).click()
+      await page.getByRole('button', { name: args.name ?? 'Import', exact: true }).click()
     },
     async drop(args) {
       if (!existsSync(args.file)) throw new Error(`No such file: ${args.file}`)

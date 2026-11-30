@@ -89,43 +89,43 @@ export function RichTextEditor({
 
   const controls = [
     {
-      label: 'Negrita',
+      label: 'Bold',
       icon: Bold,
       active: active.bold,
       run: () => editor.chain().focus().toggleBold().run(),
     },
     {
-      label: 'Cursiva',
+      label: 'Italic',
       icon: Italic,
       active: active.italic,
       run: () => editor.chain().focus().toggleItalic().run(),
     },
     {
-      label: 'Código',
+      label: 'Code',
       icon: Code,
       active: active.code,
       run: () => editor.chain().focus().toggleCode().run(),
     },
     {
-      label: 'Lista',
+      label: 'Bullet list',
       icon: List,
       active: active.bulletList,
       run: () => editor.chain().focus().toggleBulletList().run(),
     },
     {
-      label: 'Lista numerada',
+      label: 'Numbered list',
       icon: ListOrdered,
       active: active.orderedList,
       run: () => editor.chain().focus().toggleOrderedList().run(),
     },
     {
-      label: 'Cita',
+      label: 'Quote',
       icon: Quote,
       active: active.blockquote,
       run: () => editor.chain().focus().toggleBlockquote().run(),
     },
     {
-      label: 'Título',
+      label: 'Heading',
       icon: Heading3,
       active: active.heading,
       run: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
@@ -186,18 +186,18 @@ export function RichTextEditor({
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="Enlace"
+              aria-label="Link"
               onMouseDown={(event) => event.preventDefault()}
             >
               <Link className="size-3.5" />
             </Button>
           </PopoverTrigger>
           <PopoverContent
-            aria-label="Editar enlace"
+            aria-label="Edit link"
             className="space-y-2"
             onCloseAutoFocus={(event) => event.preventDefault()}
           >
-            <Label htmlFor={`${id}-url`}>Dirección del enlace</Label>
+            <Label htmlFor={`${id}-url`}>Link address</Label>
             <Input
               id={`${id}-url`}
               value={url}
@@ -217,11 +217,11 @@ export function RichTextEditor({
             />
             {linkInvalid && (
               <Alert variant="destructive" id={`${id}-url-error`} className="px-3 py-2 text-xs">
-                <AlertDescription>Usa una dirección http, https o mailto.</AlertDescription>
+                <AlertDescription>Use an http, https or mailto address.</AlertDescription>
               </Alert>
             )}
             <Button type="button" onClick={applyLink}>
-              Aplicar enlace
+              Apply link
             </Button>
           </PopoverContent>
         </Popover>
@@ -229,7 +229,7 @@ export function RichTextEditor({
       <EditorContent editor={editor} />
       {bodyTooLong(value) && (
         <Alert variant="destructive" className="px-3 py-2 text-xs">
-          <AlertDescription>El comentario es demasiado largo.</AlertDescription>
+          <AlertDescription>The comment is too long.</AlertDescription>
         </Alert>
       )}
     </div>

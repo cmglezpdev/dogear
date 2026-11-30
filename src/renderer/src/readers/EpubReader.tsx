@@ -258,7 +258,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
             marker.style.cursor = 'pointer'
             marker.setAttribute('role', 'button')
             marker.setAttribute('tabindex', '0')
-            marker.setAttribute('aria-label', 'Abrir nota adhesiva')
+            marker.setAttribute('aria-label', 'Open sticky note')
 
             const open = (): void => {
               const item = marksRef.current.annotations.find((item) => item.id === annotation.id)
@@ -502,7 +502,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
 
         {/* Toolbar */}
         <div className="reader-toolbar">
-          <span>{label || 'Lectura'}</span>
+          <span>{label || 'Reading'}</span>
           <Button
             variant="ghost"
             disabled={!ready || !cfi}
@@ -524,21 +524,21 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
             }}
           >
             <StickyNote size={16} />
-            Nota adhesiva
+            Sticky note
           </Button>
-          <span aria-label="Progreso de lectura">{Math.round(progress * 100)}% leído</span>
+          <span aria-label="Reading progress">{Math.round(progress * 100)}% read</span>
         </div>
 
         {/* Load state */}
         {error && (
           <Alert variant="destructive" className="m-4 w-auto">
-            <AlertDescription>No se pudo abrir el EPUB. {error}</AlertDescription>
+            <AlertDescription>Could not open the EPUB. {error}</AlertDescription>
           </Alert>
         )}
         {!ready && !error && (
           <p className="epub-loading flex items-center justify-center gap-2 p-12 text-muted-foreground">
             <Spinner aria-hidden="true" />
-            Abriendo el libro…
+            Opening book…
           </p>
         )}
 
@@ -547,18 +547,18 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           className="epub-content"
           ref={container}
           tabIndex={0}
-          aria-label="Lectura del EPUB"
+          aria-label="EPUB reader"
           data-cfi={cfi}
         />
 
         {/* Page navigation */}
         <div className="epub-navigation">
           <Button variant="ghost" disabled={!ready || navigating} onClick={() => navigate('prev')}>
-            <ChevronLeft size={17} /> Anterior
+            <ChevronLeft size={17} /> Previous
           </Button>
           <span>{label}</span>
           <Button variant="ghost" disabled={!ready || navigating} onClick={() => navigate('next')}>
-            Siguiente <ChevronRight size={17} />
+            Next <ChevronRight size={17} />
           </Button>
         </div>
       </div>
@@ -587,11 +587,11 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
           }}
         >
           {toc.length ? (
-            <nav aria-label="Tabla de contenidos">
+            <nav aria-label="Table of contents">
               <Toc items={toc} onNavigate={navigate} disabled={navigating} />
             </nav>
           ) : (
-            <p>Este libro no tiene tabla de contenidos.</p>
+            <p>This book has no table of contents.</p>
           )}
         </NotesPanel>
       )}

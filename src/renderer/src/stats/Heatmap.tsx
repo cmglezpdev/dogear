@@ -7,10 +7,10 @@ import { formatDuration } from '@shared/format'
 import { buildHeatmap, type HeatmapCell, type HeatmapMetric } from '@shared/stats'
 import { longDate, monthName, monthOf, plural } from './dates'
 
-const ROW_LABELS = ['Lun', '', 'Mié', '', 'Vie', '', '']
+const ROW_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 
 const describe = (cell: HeatmapCell): string =>
-  `${longDate(cell.day)}: ${plural(cell.pages, 'página', 'páginas')}, ${formatDuration(cell.seconds)}`
+  `${longDate(cell.day)}: ${plural(cell.pages, 'page', 'pages')}, ${formatDuration(cell.seconds)}`
 
 export function Heatmap({ today, activity }: { today: Day; activity: DayActivity[] }) {
   const [metric, setMetric] = useState<HeatmapMetric>('pages')
@@ -25,23 +25,23 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
   })
 
   return (
-    <section className="stats-section" aria-label="Mapa de calor">
+    <section className="stats-section" aria-label="Heatmap">
       <div className="stats-section-head">
-        <h2>Días de lectura</h2>
+        <h2>Reading days</h2>
         <ToggleGroup
           type="single"
           variant="outline"
-          aria-label="Medir por"
+          aria-label="Measure by"
           value={metric}
           onValueChange={(value) => {
             if (value === 'pages' || value === 'seconds') setMetric(value)
           }}
         >
           <ToggleGroupItem value="pages" className="h-auto px-3 py-1.5 text-[11px]">
-            Páginas
+            Pages
           </ToggleGroupItem>
           <ToggleGroupItem value="seconds" className="h-auto px-3 py-1.5 text-[11px]">
-            Minutos
+            Minutes
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -59,7 +59,7 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
                 <span key={index}>{label}</span>
               ))}
             </div>
-            <div className="heat-grid" role="group" aria-label="Últimas 53 semanas">
+            <div className="heat-grid" role="group" aria-label="Last 53 weeks">
               {weeks.flat().map((cell) =>
                 cell.future ? (
                   <div
@@ -94,11 +94,11 @@ export function Heatmap({ today, activity }: { today: Day; activity: DayActivity
       </ScrollArea>
 
       <div className="heat-legend" aria-hidden="true">
-        Menos{' '}
+        Less{' '}
         {[0, 1, 2, 3, 4].map((level) => (
           <span key={level} className="heat-cell" data-level={level} />
         ))}{' '}
-        Más
+        More
       </div>
     </section>
   )

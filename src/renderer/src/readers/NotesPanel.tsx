@@ -49,44 +49,39 @@ export function NotesPanel({
   )
 
   return (
-    <aside className="side-panel" aria-label="Panel de lectura">
+    <aside className="side-panel" aria-label="Reading panel">
       <Tabs defaultValue="notes" className="min-h-0 flex-1 gap-5">
         <TabsList
           variant="line"
           className="w-full shrink-0 border-b border-border"
-          aria-label="Panel de lectura"
+          aria-label="Reading panel"
         >
           <TabsTrigger value="notes" className="text-[13px]">
-            Notas{' '}
+            Notes{' '}
             <Badge variant="secondary" className="px-1.5 text-[10px]">
               {store.annotations.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="contents" className="text-[13px]">
-            Contenido
+            Contents
           </TabsTrigger>
         </TabsList>
 
         <ScrollArea className="min-h-0 flex-1">
           <TabsContent value="contents">
-            {children ?? <p>Usa el número de página para moverte por este PDF.</p>}
+            {children ?? <p>Use the page number to navigate this PDF.</p>}
           </TabsContent>
 
           <TabsContent value="notes">
             <div className="pb-3">
-              <ColorChoices
-                label="Filtrar por color"
-                allowAll
-                value={filter}
-                onChange={setFilter}
-              />
+              <ColorChoices label="Filter by color" allowAll value={filter} onChange={setFilter} />
             </div>
 
             {!items.length && (
               <p>
                 {filter
-                  ? 'No hay notas de este color.'
-                  : 'Selecciona un pasaje para subrayarlo y comentar.'}
+                  ? 'No notes in this color.'
+                  : 'Select a passage to highlight it and add a comment.'}
               </p>
             )}
 
@@ -99,8 +94,8 @@ export function NotesPanel({
                   onJump={onJump}
                   location={
                     item.locator.kind === 'pdf'
-                      ? `Página ${item.locator.page}`
-                      : chapter?.(item) || 'Posición en el EPUB'
+                      ? `Page ${item.locator.page}`
+                      : chapter?.(item) || 'EPUB position'
                   }
                 />
               ))}
@@ -142,7 +137,7 @@ function NoteItem({
         variant="ghost"
         className="mb-3 h-auto w-full flex-col items-start gap-0 whitespace-normal rounded-none p-0 text-left text-xs leading-[1.7] hover:bg-transparent hover:[&_q]:underline"
         onClick={() => onJump(item)}
-        aria-label={`Ir a ${location}: ${item.mark.type === 'highlight' ? item.mark.quote : item.mark.type === 'ink' ? 'Trazo a mano' : 'Nota adhesiva'}`}
+        aria-label={`Go to ${location}: ${item.mark.type === 'highlight' ? item.mark.quote : item.mark.type === 'ink' ? 'Freehand stroke' : 'Sticky note'}`}
       >
         <span className="mb-1.5 block text-[10px] text-muted-foreground">{location}</span>
         {item.mark.type === 'highlight' ? (
@@ -150,12 +145,12 @@ function NoteItem({
             {item.mark.quote}
           </q>
         ) : (
-          <span>{item.mark.type === 'ink' ? '〰 Trazo a mano' : '▣ Nota adhesiva'}</span>
+          <span>{item.mark.type === 'ink' ? '〰 Freehand stroke' : '▣ Sticky note'}</span>
         )}
       </Button>
 
       <ColorChoices
-        label="Color de la nota"
+        label="Note color"
         value={item.color}
         onChange={(color) => void store.update({ ...item, color })}
       />
@@ -173,9 +168,9 @@ function NoteItem({
           <RichTextEditor
             id={`note-comment-${item.id}`}
             className="mt-2.5"
-            label="Comentario de la nota"
+            label="Note comment"
             autoFocus
-            placeholder="Añadir comentario…"
+            placeholder="Add a comment…"
             value={body}
             onChange={setBody}
           />
@@ -185,7 +180,7 @@ function NoteItem({
               type="submit"
               disabled={body === item.body || bodyTooLong(body)}
             >
-              Guardar comentario
+              Save comment
             </Button>
             <Button
               variant="ghost"
@@ -195,7 +190,7 @@ function NoteItem({
                 setEditing(false)
               }}
             >
-              Cancelar
+              Cancel
             </Button>
           </div>
         </form>
@@ -204,14 +199,14 @@ function NoteItem({
           {item.body ? (
             <RichText value={item.body} className="mt-2.5" />
           ) : (
-            <p className="mt-2.5 text-muted-foreground">Sin comentario</p>
+            <p className="mt-2.5 text-muted-foreground">No comment</p>
           )}
           <Button
             variant="ghost"
             className="h-7 px-1.5 text-[10px]"
             onClick={() => setEditing(true)}
           >
-            Editar comentario
+            Edit comment
           </Button>
         </>
       )}
@@ -220,7 +215,7 @@ function NoteItem({
         className="h-7 px-1.5 text-[10px]"
         onClick={() => void store.remove(item)}
       >
-        Eliminar nota
+        Delete note
       </Button>
     </article>
   )
