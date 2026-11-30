@@ -203,13 +203,30 @@ test('an EPUB takes its reading theme and typography in place and keeps them aft
       ),
     ).toBe(true)
 
-    // The reader is still at the same place. A larger font shortens the visible range, so its end
-    // moves but its start does not.
-    const start = (cfi: string | null): string => (cfi ?? '').split(',').slice(0, 2).join(',')
+    // The reader is still at the same place: the text that started the page is still on the page.
+    // A larger font lays the pages out again, so the page may now start a little earlier and end
+    // earlier, but its range still holds the old start.
+    const range = (cfi: string | null): number[][] =>
+      (cfi ?? '')
+        .split(',')
+        .slice(1)
+        .map((part) => (part.match(/\d+/g) ?? []).map(Number))
+
+    const before = (a: number[], b: number[]): boolean => {
+      for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i]
+
+      return a.length <= b.length
+    }
+
+    const [anchor] = range(location)
 
     await expect
-      .poll(async () => start(await page.locator('.epub-content').getAttribute('data-cfi')))
-      .toBe(start(location))
+      .poll(async () => {
+        const [from, to] = range(await page.locator('.epub-content').getAttribute('data-cfi'))
+
+        return from !== undefined && to !== undefined && before(from, anchor) && before(anchor, to)
+      })
+      .toBe(true)
 
     const restyled = await page.locator('.epub-content').getAttribute('data-cfi')
 
