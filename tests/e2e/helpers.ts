@@ -2,6 +2,7 @@ import {
   _electron as electron,
   expect,
   type ElectronApplication,
+  type Locator,
   type Page,
 } from '@playwright/test'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
@@ -28,6 +29,47 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
 export async function useAppColorScheme(page: Page): Promise<void> {
   await page.emulateMedia({ colorScheme: null })
 }
+
+// An element's computed colour as sRGB. Chromium keeps oklch() as written, so a canvas converts it.
+export function elementRgb(
+  target: Locator,
+  property: 'color' | 'backgroundColor' | 'borderTopColor',
+): Promise<number[]> {
+  return target.evaluate((element, name) => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+
+    if (!context) throw new Error('No canvas.')
+
+    context.fillStyle = getComputedStyle(element)[name]
+    context.fillRect(0, 0, 1, 1)
+
+    return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3))
+  }, property)
+}
+
+// A colour token on the root, such as `--primary`, as sRGB.
+export function tokenRgb(page: Page, token: string): Promise<number[]> {
+  return page.evaluate((name) => {
+    const probe = document.createElement('div')
+
+    probe.style.color = `var(${name})`
+    document.documentElement.append(probe)
+
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+
+    if (!context) throw new Error('No canvas.')
+
+    context.fillStyle = getComputedStyle(probe).color
+    probe.remove()
+    context.fillRect(0, 0, 1, 1)
+
+    return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3))
+  }, token)
+}
+
+// The largest difference between two colours in any channel.
+export const rgbDistance = (a: number[], b: number[]): number =>
+  Math.max(...a.map((channel, index) => Math.abs(channel - b[index])))
 
 export async function importThroughDialog(app: ElectronApplication, source: string): Promise<void> {
   await app.evaluate(({ dialog }, path) => {

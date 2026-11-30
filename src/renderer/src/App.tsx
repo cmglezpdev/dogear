@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
 import {
-  defaultSettings,
   type Book,
   type PageVisit,
   type ReadingProgress,
@@ -21,8 +20,9 @@ import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
 import { Appearance } from './settings/Appearance'
+import { applyAppColor } from './settings/appColor'
 
-export function App() {
+export function App({ initialSettings }: { initialSettings: Settings }) {
   // Library and navigation state
   const [books, setBooks] = useState<Book[]>([])
   const [book, setBook] = useState<Book | null>(null)
@@ -30,7 +30,7 @@ export function App() {
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
-  const [settings, setSettings] = useState<Settings>(defaultSettings)
+  const [settings, setSettings] = useState<Settings>(initialSettings)
 
   // Persistence callbacks
   const saveProgress = useCallback((progress: ReadingProgress) => {
@@ -52,12 +52,10 @@ export function App() {
   }, [])
 
   // Settings. Main owns the record and applies the app theme; the renderer shows it at once.
+  // main.tsx loads the record before the first render and sets the app colour.
   useEffect(() => {
-    void window.dogear
-      .getSettings()
-      .then(setSettings)
-      .catch((error) => toast.error(`Could not load your settings. ${String(error)}`))
-  }, [])
+    applyAppColor(settings.appColor)
+  }, [settings.appColor])
 
   const saveSettings = useCallback((next: Settings) => {
     setSettings(next)

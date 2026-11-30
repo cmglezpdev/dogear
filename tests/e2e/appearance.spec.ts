@@ -12,6 +12,9 @@ import {
   importThroughDialog,
   expectEpubHeading,
   selectWithMouse,
+  elementRgb,
+  tokenRgb,
+  rgbDistance,
 } from './helpers'
 
 const prefersDark = (page: Page): Promise<boolean> =>
@@ -41,8 +44,10 @@ test('the app theme overrides the system setting and survives a relaunch', async
     await expect.poll(() => prefersDark(page)).toBe(true)
 
     await expect
-      .poll(() => page.locator('.topbar').evaluate((el) => getComputedStyle(el).backgroundColor))
-      .toBe('rgb(36, 39, 32)')
+      .poll(async () =>
+        rgbDistance(await elementRgb(page.locator('.topbar'), 'backgroundColor'), [36, 39, 32]),
+      )
+      .toBeLessThanOrEqual(2)
 
     await expect(
       page
@@ -78,8 +83,10 @@ test('the app theme overrides the system setting and survives a relaunch', async
     await expect.poll(() => prefersDark(page)).toBe(false)
 
     await expect
-      .poll(() => page.locator('.topbar').evaluate((el) => getComputedStyle(el).backgroundColor))
-      .toBe('rgb(255, 254, 250)')
+      .poll(async () =>
+        rgbDistance(await elementRgb(page.locator('.topbar'), 'backgroundColor'), [255, 254, 250]),
+      )
+      .toBeLessThanOrEqual(2)
 
     await page.screenshot({ path: 'tests/e2e/screenshots/appearance-app-light.png' })
     expect(reopenedErrors).toEqual([])
@@ -395,6 +402,196 @@ test('a dark reading theme recolours the paper of a PDF and leaves its images al
     await page.screenshot({ path: 'tests/e2e/screenshots/pdf-theme-dark-image.png' })
 
     expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+type AppColourName =
+  'Olive' | 'Graphite' | 'Rose' | 'Amber' | 'Emerald' | 'Cyan' | 'Blue' | 'Violet'
+
+const appColours: AppColourName[] = [
+  'Olive',
+  'Graphite',
+  'Rose',
+  'Amber',
+  'Emerald',
+  'Cyan',
+  'Blue',
+  'Violet',
+]
+
+const chooseAppColour = async (page: Page, name: AppColourName): Promise<void> => {
+  const popover = await openAppearance(page)
+
+  await popover.getByRole('radiogroup', { name: 'Color' }).getByRole('radio', { name }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-color', name.toLowerCase())
+}
+
+const closeAppearance = async (page: Page): Promise<void> => {
+  const popover = page.getByRole('dialog', { name: 'Appearance settings' })
+
+  await page.keyboard.press('Escape')
+  await expect(popover).toBeHidden()
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+}
+
+// How far a colour is from grey, which tells a tinted token from a neutral one.
+const spread = ([r, g, b]: number[]): number => Math.max(r, g, b) - Math.min(r, g, b)
+
+test('an app colour retints the app in light and in dark and is already there at first paint after a relaunch', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-appearance-colour-'))
+  const garden = join(data, 'garden.epub')
+
+  await copyFile(resolve('tests/fixtures/garden.epub'), garden)
+  let app = await launch(data)
+
+  try {
+    let page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await useAppColorScheme(page)
+
+    // A library with a book that has progress, so the accents show.
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await expect(page.locator('.book-card')).toHaveCount(1)
+    await importThroughDialog(app, garden)
+    await expect(page.locator('.book-card')).toHaveCount(2)
+    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Library' }).click()
+    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
+
+    // The original look is the default.
+    await expect(page.locator('html')).toHaveAttribute('data-color', 'olive')
+
+    for (const scheme of ['Light', 'Dark'] as const) {
+      await chooseAppTheme(page, scheme)
+
+      const tokens: Record<string, Record<string, number[]>> = {}
+
+      for (const name of appColours) {
+        await chooseAppColour(page, name)
+
+        tokens[name] = {
+          primary: await tokenRgb(page, '--primary'),
+          background: await tokenRgb(page, '--background'),
+          progress: await tokenRgb(page, '--progress'),
+        }
+
+        // The body paints the background token of the chosen colour.
+        expect(
+          rgbDistance(
+            await elementRgb(page.locator('body'), 'backgroundColor'),
+            tokens[name].background,
+          ),
+          `${scheme} ${name} body`,
+        ).toBeLessThanOrEqual(1)
+
+        if (name === 'Rose') {
+          await page.screenshot({
+            path: `tests/e2e/screenshots/appearance-colors-${scheme.toLowerCase()}.png`,
+          })
+        }
+
+        await closeAppearance(page)
+
+        // Let the progress bar finish its colour transition.
+        await page.waitForTimeout(400)
+
+        await page.screenshot({
+          path: `tests/e2e/screenshots/library-${name.toLowerCase()}-${scheme.toLowerCase()}.png`,
+        })
+      }
+
+      // Olive keeps the original colours.
+      const original =
+        scheme === 'Light'
+          ? { primary: [51, 55, 46], background: [248, 247, 243] }
+          : { primary: [227, 229, 219], background: [32, 34, 30] }
+
+      expect(
+        rgbDistance(tokens.Olive.primary, original.primary),
+        `${scheme} olive primary`,
+      ).toBeLessThanOrEqual(2)
+
+      expect(
+        rgbDistance(tokens.Olive.background, original.background),
+        `${scheme} olive background`,
+      ).toBeLessThanOrEqual(2)
+
+      // Graphite has no tint, and its dark surfaces are the blackest.
+      expect(spread(tokens.Graphite.primary)).toBe(0)
+      expect(spread(tokens.Graphite.background)).toBe(0)
+      expect(spread(tokens.Graphite.progress)).toBe(0)
+
+      if (scheme === 'Dark')
+        expect(tokens.Graphite.background[0]).toBeLessThan(tokens.Olive.background[0] - 8)
+
+      // Every other colour carries a visible accent, and no two colours share a primary.
+      for (const name of appColours.filter((colour) => colour !== 'Olive' && colour !== 'Graphite'))
+        expect(spread(tokens[name].progress), `${scheme} ${name} accent`).toBeGreaterThan(
+          spread(tokens.Olive.progress) + 15,
+        )
+
+      for (const [index, name] of appColours.entries())
+        for (const other of appColours.slice(index + 1))
+          expect(
+            rgbDistance(tokens[name].primary, tokens[other].primary),
+            `${scheme} ${name} against ${other}`,
+          ).toBeGreaterThan(6)
+
+      // The hue of each colour tells it apart: rose is red-led, blue is blue-led.
+      expect(tokens.Rose.progress[0]).toBeGreaterThan(tokens.Rose.progress[1] + 30)
+      expect(tokens.Blue.progress[2]).toBeGreaterThan(tokens.Blue.progress[0] + 30)
+      expect(tokens.Emerald.progress[1]).toBeGreaterThan(tokens.Emerald.progress[0] + 30)
+    }
+
+    // Pick violet, then relaunch.
+    await chooseAppColour(page, 'Violet')
+    await closeAppearance(page)
+
+    await expect
+      .poll(() => queryDb<{ value: string }>(data, 'SELECT value FROM settings')[0]?.value)
+      .toContain('"appColor":"violet"')
+
+    expect(errors).toEqual([])
+
+    await app.close()
+    app = await launch(data)
+    page = await app.firstWindow()
+    const reopenedErrors = collectErrors(page)
+
+    await useAppColorScheme(page)
+
+    // Watch the document from its first byte: the colour must be set before the first React render
+    // puts the top bar on screen.
+    await page.addInitScript(() => {
+      const seen = window as unknown as { __firstRender?: { color?: string; hue: string } }
+
+      new MutationObserver((_, observer) => {
+        if (!document.querySelector('.topbar')) return
+
+        seen.__firstRender = {
+          color: document.documentElement.dataset.color,
+          hue: getComputedStyle(document.documentElement).getPropertyValue('--hue').trim(),
+        }
+
+        observer.disconnect()
+      }).observe(document, { childList: true, subtree: true })
+    })
+
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
+
+    expect(
+      await page.evaluate(() => (window as unknown as { __firstRender?: unknown }).__firstRender),
+    ).toEqual({ color: 'violet', hue: '295' })
+
+    expect(reopenedErrors).toEqual([])
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

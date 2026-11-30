@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Minus, Palette, Plus } from 'lucide-react'
 import {
+  AppColorSchema,
   AppThemeSchema,
   EpubFontSchema,
   EpubMarginsSchema,
@@ -22,6 +23,17 @@ const appThemes = [
   ['system', 'System'],
   ['light', 'Light'],
   ['dark', 'Dark'],
+] as const
+
+const appColors = [
+  ['olive', 'Olive'],
+  ['graphite', 'Graphite'],
+  ['rose', 'Rose'],
+  ['amber', 'Amber'],
+  ['emerald', 'Emerald'],
+  ['cyan', 'Cyan'],
+  ['blue', 'Blue'],
+  ['violet', 'Violet'],
 ] as const
 
 const readingThemes = [
@@ -82,7 +94,7 @@ export function Appearance({ settings, format, onChange }: Props) {
         <TooltipContent>Appearance</TooltipContent>
       </Tooltip>
 
-      <PopoverContent align="end" aria-label="Appearance settings" className="w-80 text-xs">
+      <PopoverContent align="end" aria-label="Appearance settings" className="w-96 text-xs">
         <div className="flex flex-col gap-4">
           {/* App theme */}
           <Section title="App theme">
@@ -100,6 +112,31 @@ export function Appearance({ settings, format, onChange }: Props) {
             >
               {appThemes.map(([value, label]) => (
                 <ToggleGroupItem key={value} value={value}>
+                  {label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </Section>
+
+          {/* App colour. Each swatch carries data-color, so it draws with its own tokens. */}
+          <Section title="Color">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={1}
+              className="flex-wrap"
+              aria-label="Color"
+              value={settings.appColor}
+              onValueChange={(value) => {
+                const appColor = AppColorSchema.safeParse(value)
+
+                if (appColor.success) onChange({ ...settings, appColor: appColor.data })
+              }}
+            >
+              {appColors.map(([value, label]) => (
+                <ToggleGroupItem key={value} value={value}>
+                  <span className="swatch" data-color={value} aria-hidden="true" />
                   {label}
                 </ToggleGroupItem>
               ))}
