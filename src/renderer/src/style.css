@@ -40,6 +40,7 @@
   --note-foreground: #493e20;
   --note-shadow: #0002;
   --note-target: #f1cc4305;
+  --reading-background: var(--background);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -370,6 +371,7 @@
   background: var(--text-selection);
 }
 .epub-reader {
+  background: var(--reading-background);
   flex: 1;
   min-width: 0;
   min-height: 0;

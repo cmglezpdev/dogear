@@ -192,6 +192,8 @@ export function App() {
               key={book.id}
               book={book}
               panel={panel}
+              theme={settings.readingTheme}
+              typography={settings.epub}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />

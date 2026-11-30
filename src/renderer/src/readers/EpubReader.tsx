@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, type TocItem } from 'foliate-js/view.js'
 import { collapse } from 'foliate-js/epubcfi.js'
 import { Overlayer, type Draw } from 'foliate-js/overlayer.js'
@@ -10,8 +10,18 @@ import {
 } from './annotations'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
-import { bookUrl, type Book, type PageVisit, type ReadingProgress } from '@shared/contracts'
+import {
+  bookUrl,
+  type Book,
+  type EpubTypography,
+  type PageVisit,
+  type ReadingProgress,
+  type ReadingTheme,
+} from '@shared/contracts'
 import { useDwell } from './dwell'
+import { columnWidths, epubCss } from './epubStyle'
+import { readingThemes } from './themes'
+import { useReadingTheme } from './useReadingTheme'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -74,11 +84,13 @@ function anchorRect(range: Range): DOMRect {
 interface Props {
   book: Book
   panel: boolean
+  theme: ReadingTheme
+  typography: EpubTypography
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
+export function EpubReader({ book, panel, theme, typography, onProgress, onVisit }: Props) {
   // Annotations and selection
   const marks = useAnnotations(book.id)
   const [flash, setFlash] = useState('')
@@ -125,6 +137,27 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
 
   useDwell(locationPage, (page) => onVisit?.({ book_id: book.id, page }))
 
+  // Theme and typography. The view is styled in place, so a change never reopens the book.
+  const palette = readingThemes[useReadingTheme(theme)]
+
+  const style = { css: epubCss(palette, typography), column: columnWidths[typography.margins] }
+  const styleRef = useRef(style)
+
+  styleRef.current = style
+
+  const applyStyle = useCallback((): void => {
+    const renderer = view.current?.renderer
+
+    if (!renderer) return
+
+    renderer.setAttribute('max-inline-size', styleRef.current.column)
+    renderer.setStyles(styleRef.current.css)
+  }, [])
+
+  useEffect(() => {
+    if (ready) applyStyle()
+  }, [ready, applyStyle, style.css, style.column])
+
   // Foliate view lifecycle
   useEffect(() => {
     const host = container.current
@@ -137,16 +170,6 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
     host.append(element)
 
     let cancelled = false
-    const theme = window.matchMedia('(prefers-color-scheme: dark)')
-
-    // Theme
-    const applyStyles = (): void =>
-      element.renderer?.setStyles(`
-      :root { color-scheme: ${theme.matches ? 'dark' : 'light'}; }
-      html { color: ${theme.matches ? '#e3e5db' : '#292b26'}; background: ${theme.matches ? '#20221e' : '#f8f7f3'}; }
-      body { font-family: Georgia, 'Times New Roman', serif; font-size: 19px; line-height: 1.85; }
-      h1,h2,h3 { line-height: 1.35; font-weight: 400; } a { color: inherit; }
-    `)
 
     // Keyboard navigation
     const navigate = (direction: 'next' | 'prev'): void => {
@@ -380,7 +403,6 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
     element.addEventListener('external-link', (event) => event.preventDefault())
 
     host.addEventListener('keydown', onKey)
-    theme.addEventListener('change', applyStyles)
 
     // Open the book
     void element
@@ -391,10 +413,9 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
         setToc(element.book.toc ?? [])
 
         element.renderer.setAttribute('max-column-count', '1')
-        element.renderer.setAttribute('max-inline-size', '760px')
         element.renderer.setAttribute('gap', '7%')
 
-        applyStyles()
+        applyStyle()
 
         await element.init({
           lastLocation: book.locator?.kind === 'epub' ? book.locator.cfi : undefined,
@@ -415,7 +436,6 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       cancelled = true
 
       host.removeEventListener('keydown', onKey)
-      theme.removeEventListener('change', applyStyles)
       element.removeEventListener('draw-annotation', drawAnnotation)
       element.removeEventListener('show-annotation', showAnnotation)
       element.removeEventListener('create-overlay', restoreAnnotations)
@@ -427,7 +447,7 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       element.remove()
       view.current = null
     }
-  }, [book.id, book.locator])
+  }, [book.id, book.locator, applyStyle])
 
   // Sync annotations into the view
   const rendered = useRef<string[]>([])
@@ -493,7 +513,10 @@ export function EpubReader({ book, panel, onProgress, onVisit }: Props) {
       )}
 
       {/* Reader */}
-      <div className="epub-reader">
+      <div
+        className="epub-reader"
+        style={{ '--reading-background': palette.background } as React.CSSProperties}
+      >
         {marks.error && (
           <Alert variant="destructive" className="m-4 w-auto">
             <AlertDescription>{marks.error}</AlertDescription>
