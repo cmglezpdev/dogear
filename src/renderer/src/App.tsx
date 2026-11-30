@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
-import type { Book, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
+import type { Book, Locator, PageVisit, ReadingProgress, ReadingSession } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
@@ -13,7 +13,7 @@ import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
-import { transition } from './viewTransition'
+import { hingeOf, transition } from './viewTransition'
 
 // `focus` is the card that owns the shared `book-surface` transition name.
 type View =
@@ -31,8 +31,16 @@ export function App() {
   const [dragging, setDragging] = useState(false)
   const [panel, setPanel] = useState(false)
 
+  // The last position a reader reported, newer than the `Book` it was opened with.
+  const latest = useRef<{ id: string; locator: Locator } | null>(null)
+
+  const locatorOf = (book: Book): Locator | null =>
+    latest.current?.id === book.id ? latest.current.locator : book.locator
+
   // Persistence callbacks
   const saveProgress = useCallback((progress: ReadingProgress) => {
+    latest.current = { id: progress.id, locator: progress.locator }
+
     void window.dogear
       .saveProgress(progress)
       .catch((error) => toast.error(`Could not save your position. ${String(error)}`))
@@ -105,7 +113,10 @@ export function App() {
               if (view.kind === 'reader') {
                 const focus = view.book.id
 
-                transition(() => setView({ kind: 'library', focus }))
+                transition(() => setView({ kind: 'library', focus }), {
+                  direction: 'close',
+                  hinge: hingeOf(locatorOf(view.book)),
+                })
               } else setView({ kind: 'library', focus: null })
 
               void refresh()
@@ -214,7 +225,12 @@ export function App() {
 
                     void window.dogear
                       .openBook(item.id)
-                      .then((book) => transition(() => setView({ kind: 'reader', book })))
+                      .then((book) =>
+                        transition(() => setView({ kind: 'reader', book }), {
+                          direction: 'open',
+                          hinge: hingeOf(locatorOf(book)),
+                        }),
+                      )
                       .catch((error) => toast.error(String(error)))
                   }}
                 >
