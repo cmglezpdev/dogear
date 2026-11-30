@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, selectWithMouse } from './helpers'
+import { launch, importThroughDialog, collectErrors, fillEditor, selectWithMouse } from './helpers'
 
 async function draw(
   page: Page,
@@ -65,7 +65,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
 
     await verifyCoverage()
     await phrase.click()
-    await page.getByRole('textbox', { name: 'Comment' }).fill('Un comienzo para recordar')
+    await fillEditor(page.getByRole('textbox', { name: 'Comment' }), 'Un comienzo para recordar')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('button', { name: 'Zoom in' }).click()
     await expect(page.locator('canvas[data-rendered=true]').first()).toBeVisible()
@@ -123,7 +123,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await note.getByRole('button', { name: 'Edit comment' }).click()
     await expect(note.getByRole('button', { name: 'Save comment' })).toBeDisabled()
 
-    await note.getByRole('textbox', { name: 'Note comment' }).fill('Revisión del jardín')
+    await fillEditor(note.getByRole('textbox', { name: 'Note comment' }), 'Revisión del jardín')
 
     await note.getByRole('button', { name: 'Save comment' }).click()
 
@@ -139,7 +139,12 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     if (!paper) throw new Error('Page not visible')
 
     await page.mouse.click(paper.x + paper.width * 0.78, paper.y + paper.height * 0.36)
-    await page.getByRole('textbox', { name: 'Comment', exact: true }).fill('Volver a esta idea')
+
+    await fillEditor(
+      page.getByRole('textbox', { name: 'Comment', exact: true }),
+      'Volver a esta idea',
+    )
+
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.pdf-note-marker')).toHaveCount(1)
     await page.getByRole('button', { name: 'Open sticky note: Volver a esta idea' }).click()

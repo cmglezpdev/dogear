@@ -70,6 +70,18 @@ export async function expectEpubHeading(page: Page, heading: string): Promise<vo
     .toBe(true)
 }
 
+// A PDF comment editor opens with autofocus, which Tiptap applies a frame later and which puts the
+// caret back at the end. `fill` selects the old text first, so filling before that frame appends
+// instead of replacing. Wait for the focus. An EPUB comment editor does not take the focus in the
+// tests, so they fill it directly; they only fill empty editors.
+export async function fillEditor(
+  editor: import('@playwright/test').Locator,
+  text: string,
+): Promise<void> {
+  await expect(editor).toBeFocused()
+  await editor.fill(text)
+}
+
 export async function selectWithMouse(
   page: Page,
   target: import('@playwright/test').Locator,
