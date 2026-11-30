@@ -30,7 +30,7 @@ Preconditions:
 - **Resume and stop.** Run `dg hover --role timer --name "Reading time"`, `dg click --role button --name Resume`, `dg screenshot --path timer/01-running.png`, `dg hover --role timer --name "Reading time"`, `dg click --role button --name Stop`, then `dg wait --css .reading-timer --attr data-status --value idle`. The table still has one row, with more seconds.
 - **Short countdown.** Run `dg click --role button --name Timer`, `dg click --role radio --name "Countdown"`, `dg click --role radio --name Custom`, `dg fill --role textbox --name "Countdown minutes" --value "0,05"`, `dg click --role button --name Start`, then `dg wait --text "Time's up"`. `dg get --css .reading-timer --attr data-status` reads `finished`, and the newest session row is `countdown` with `seconds` 3 and `target_seconds` 3.
 - **Keep reading.** Run `dg click --role button --name "Keep reading"`, then `dg wait --css .reading-timer --attr data-status --value running`. Stop it with `dg hover --role timer --name "Reading time"` and `dg click --role button --name Stop`. A third row appears, a `stopwatch` with its own `id`.
-- **Leaving saves.** Start a stopwatch, wait until the clock passes `00:02`, and run `dg click --role button --name Library` without pausing. A new row holds those seconds.
+- **Leaving saves.** Start a stopwatch: run `dg click --role button --name Timer`, `dg click --role radio --name Stopwatch`, `dg click --role button --name Start`. Wait until the clock passes `00:02`, and run `dg click --role button --name Library` without pausing. A new row holds those seconds.
 - **Card.** Run `dg get --role button --name "Un paseo entre páginas"`. The card reads `<total> reading`, the sum of the rows, such as `<1 min reading`. Run `dg errors`.
 
 ## Gotchas
@@ -38,6 +38,7 @@ Preconditions:
 - A session row exists only after the first save. A stopwatch that has run for 5 s and was never paused has no row yet. The heartbeat writes one after about 15 s.
 - A session under 1 s is not stored: `seconds` must be above 0.
 - The presets are radios named `15 min`, `25 min`, `30 min` and `45 min`. With `Custom` chosen and the field empty, `Start` is disabled.
+- The `Timer` popover remembers its last choice while the book stays open. After the short countdown it reopens on `Countdown`, `Custom` and `0,05`, so choose `Stopwatch` again before a stopwatch step.
 - The custom field takes a comma or a point as the decimal mark. The smallest value is 0.05 minutes, which is 3 s.
 - `day` comes from main's clock, which `--now` sets. Without `--now` it is today's local date.
 - The timer belongs to the open book. Leaving the reader ends it, so it never runs in the library.

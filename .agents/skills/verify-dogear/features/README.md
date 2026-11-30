@@ -10,13 +10,14 @@ This folder is the maintained source for verifying what a reader can do in Dogea
 - The fixtures exist: `tests/fixtures/walk.pdf` (`Un paseo entre páginas`, author `Dogear`, 8 pages, each with the line `Pagina N: El jardin de las palabras`), `tests/fixtures/garden.epub` (`El jardín de las palabras`, chapters `El umbral`, `El jardín`, `La vuelta`, no cover) and `tests/fixtures/cover.epub` (`Un libro bajo el sol`, the same chapters with a declared cover image).
 - Every shell call starts with `dg() { node .agents/skills/verify-dogear/scripts/control-dogear.mjs "$@"; }`.
 - Never drive an app this run did not launch.
+- The harness window emulates a light system theme and reduced motion. See [Appearance](./appearance.md) for the app theme.
 
 ## Driving conventions
 
 - Start each recipe from the baseline unless its preconditions say otherwise. A recipe that needs a book imports it first with `dg import`.
 - Prefer `--role` and `--name` to `--css`. Use `--css` for the state attributes the recipes name.
 - Treat every command as literal. Keep quotes and flags unchanged. Fixture book content stays in Spanish. Regex selectors below use a dot for accented letters in fixture titles; prose spells them with Unicode escapes.
-- `Library` in the top bar returns to the library from a reader or from statistics. From a reader the cover swings shut over the reader as it shrinks back to its card (about 500 ms), and opening a card runs the same animation the other way, with the cover swinging open on a hinge (left for an odd PDF page, right for an even one). Statistics switches instantly. Pointer input is ignored while the animation runs, so wait for the reader text before a raw mouse step.
+- `Library` in the top bar returns to the library from a reader or from statistics. From a reader the cover swings shut over the reader as it shrinks back to its card (about 500 ms), and opening a card runs the same animation the other way, with the cover swinging open on a hinge (left for an odd PDF page, right for an even one). Statistics switches instantly. The harness emulates `prefers-reduced-motion: reduce`, so under it every switch is instant; wait for the reader text before a raw mouse step all the same.
 - Wait with `dg wait` on the state the step names. Sleep only for the two timed product rules: a page counts after about 3 s, and the timer saves about every 15 s.
 - One session holds one data folder. To start again from empty, `dg stop` and `dg launch`.
 
@@ -43,8 +44,8 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 
 - [Import books](./import.md) covers the import button, the empty-state button, file drop, the stored copy and duplicate imports.
 - [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
-- [Read an EPUB](./read-epub.md) covers opening, previous and next, the table of contents, and the position that survives a relaunch.
+- [Read an EPUB](./read-epub.md) covers opening, previous and next, keyboard page turns, the table of contents, and the position that survives a relaunch.
 - [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.
 - [Reading timer](./timer.md) covers the stopwatch, the countdown, and the sessions they save.
-- [Appearance](./appearance.md) covers the app theme, the reading themes for PDF and EPUB, EPUB typography, legible marks and persistence.
+- [Appearance](./appearance.md) covers the app theme, the app colour, the reading themes for PDF and EPUB, the contrast and brightness sliders, EPUB typography, legible marks and persistence.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.

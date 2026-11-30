@@ -59,6 +59,6 @@ Preconditions:
 - A link in a read-only comment opens the system browser. Do not click one in a verification run; read its `href` instead.
 - A colour radio is named by its colour alone (`Green`). The popover (`Colors`), the filter (`Filter by color`), every note (`Note color`) and the ink picker (`Ink color`) each have one, so narrow the search with `--in`.
 - `Sticky note`, `Pen` and `Eraser` are radios in a PDF. In an EPUB, `Sticky note` is a button, and the pen and eraser do not exist.
-- An ink annotation holds all strokes of one page in one row, so the panel and the card count it as one note. A page with a highlight, a sticky note and ink shows `3 notes`.
+- Each pen stroke is its own annotation row, so the panel and the card count every stroke as a note. A page with a highlight, a sticky note and two strokes shows `4 notes`. The recipe above reads `2 notes` only because it undoes and erases both strokes first.
 - The sticky marker's name is `Open sticky note: No comment` when the note is empty.
 - A highlight's position is proven by geometry, not by the row alone. Compare the screenshot before and after `Zoom in`: the colour must still cover the same words.
