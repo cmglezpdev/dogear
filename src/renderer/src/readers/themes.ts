@@ -30,14 +30,128 @@ export function resolveReadingTheme(
   return setting
 }
 
+// Manual adjustments. 1 and 1 is the theme as designed.
+export interface ReadingAdjust {
+  // 1 keeps the designed text colour; lower moves it toward the page, down to `minimumRatio`.
+  contrast: number
+  // 1 keeps the designed page; lower mixes it toward black.
+  brightness: number
+}
+
+export const noAdjust: ReadingAdjust = { contrast: 1, brightness: 1 }
+
+export const isAdjusted = ({ contrast, brightness }: ReadingAdjust): boolean =>
+  contrast < 1 || brightness < 1
+
+// The lowest WCAG ratio plain text and links reach at any slider position. WCAG asks 4.5 for body
+// text, but light text on a dark page loses ratio under a screened highlight: at 4.5 the yellow mark
+// takes it just under 3:1. 5.5 keeps text under every mark at 3:1 or more with margin, and the
+// legibility test walks the slider grid to prove it.
+export const minimumRatio = 5.5
+
+// A light page darkens only until the designed text would fall to this ratio, so the text can
+// always stay above `minimumRatio`. A dark page can go all the way to black, because darkening it
+// raises the ratio of its light text.
+const darkestLightPageRatio = minimumRatio + 0.5
+
+// The one place a palette is adjusted. Every consumer (EPUB styles, PDF page colours, the area
+// around the page, the highlight maths) takes the palette this returns, and none mixes colours.
+export function adjustPalette(palette: ReadingPalette, adjust: ReadingAdjust): ReadingPalette {
+  if (!isAdjusted(adjust)) return palette
+
+  const designed = hexToRgb(palette.background)
+  const texts = [hexToRgb(palette.foreground), hexToRgb(palette.link)]
+  const black: Rgb = [0, 0, 0]
+
+  // Brightness mixes the page toward black.
+  const toward = (amount: number): Rgb => roundRgb(mixRgb(designed, black, amount))
+
+  const farthest =
+    palette.scheme === 'dark'
+      ? 1
+      : largestAmount((amount) =>
+          texts.every((text) => contrastRatio(text, toward(amount)) >= darkestLightPageRatio),
+        )
+
+  const page = toward((1 - adjust.brightness) * farthest)
+
+  // Contrast then sets each text colour from its ratio on that page. Position 1 keeps the designed
+  // colour, position 0 gives `minimumRatio`, and positions between interpolate the ratio.
+  const [foreground, link] = texts.map((text) => softenText(text, page, adjust.contrast))
+
+  return {
+    ...palette,
+    background: rgbToHex(page),
+    foreground: rgbToHex(foreground),
+    link: rgbToHex(link),
+  }
+}
+
+// The text colour the designed one becomes on `page` at this contrast: it moves toward the page
+// until its ratio is `minimumRatio + contrast * (designed ratio - minimumRatio)`.
+function softenText(designed: Rgb, page: Rgb, contrast: number): Rgb {
+  const full = contrastRatio(designed, page)
+
+  if (contrast >= 1 || full <= minimumRatio) return designed
+
+  const target = minimumRatio + contrast * (full - minimumRatio)
+
+  // The ratio falls as the colour nears the page. Search on the rounded colour, so the result
+  // the page draws never rounds under the target.
+  let reach = 0
+  let beyond = 1
+
+  for (let step = 0; step < 24; step++) {
+    const middle = (reach + beyond) / 2
+
+    if (contrastRatio(roundRgb(mixRgb(designed, page, middle)), page) >= target) reach = middle
+    else beyond = middle
+  }
+
+  return roundRgb(mixRgb(designed, page, reach))
+}
+
+// The largest amount in 0..1 for which `holds` is true, given that it holds at 0 and fails past a point.
+function largestAmount(holds: (amount: number) => boolean): number {
+  let reach = 0
+  let beyond = 1
+
+  if (holds(1)) return 1
+
+  for (let step = 0; step < 24; step++) {
+    const middle = (reach + beyond) / 2
+
+    if (holds(middle)) reach = middle
+    else beyond = middle
+  }
+
+  return reach
+}
+
+const mixRgb = (from: Rgb, to: Rgb, amount: number): Rgb => [
+  from[0] + (to[0] - from[0]) * amount,
+  from[1] + (to[1] - from[1]) * amount,
+  from[2] + (to[2] - from[2]) * amount,
+]
+
+const roundRgb = (color: Rgb): Rgb => [
+  Math.round(color[0]),
+  Math.round(color[1]),
+  Math.round(color[2]),
+]
+
+const rgbToHex = (color: Rgb): string =>
+  `#${color.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+
 // PDF pages are canvases, recoloured after rendering by `recolourPage`. The light theme draws the
-// page as the PDF made it, so it has no colours.
+// page as the PDF made it, so with nothing adjusted it has no colours.
 export function pdfPageColors(
   theme: ResolvedReadingTheme,
+  adjust: ReadingAdjust = noAdjust,
 ): { background: string; foreground: string } | undefined {
-  if (theme === 'light') return undefined
+  if (theme === 'light' && !isAdjusted(adjust)) return undefined
 
-  const { background, foreground } = readingThemes[theme]
+  const { background, foreground } = adjustPalette(readingThemes[theme], adjust)
 
   return { background, foreground }
 }

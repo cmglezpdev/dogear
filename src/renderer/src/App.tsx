@@ -20,6 +20,7 @@ import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
 import { Appearance } from './settings/Appearance'
+import type { ReadingAdjust } from './readers/themes'
 import { applyAppColor } from './settings/appColor'
 
 export function App({ initialSettings }: { initialSettings: Settings }) {
@@ -65,6 +66,31 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       void window.dogear.getSettings().then(setSettings)
     })
   }, [])
+
+  // Contrast and brightness. A slider drags a preview, which only the EPUB follows, and a release
+  // saves it. A PDF draws each mounted page again for every change, so it waits for the release.
+  const [preview, setPreview] = useState<ReadingAdjust | null>(null)
+
+  const saved: ReadingAdjust = {
+    contrast: settings.readingContrast,
+    brightness: settings.readingBrightness,
+  }
+
+  const adjustReading = (next: ReadingAdjust, commit: boolean): void => {
+    if (!commit) {
+      setPreview(next)
+
+      return
+    }
+
+    saveSettings({
+      ...settings,
+      readingContrast: next.contrast,
+      readingBrightness: next.brightness,
+    })
+
+    setPreview(null)
+  }
 
   // Library list
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
@@ -170,7 +196,13 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             )
           )}
 
-          <Appearance settings={settings} format={book?.format ?? null} onChange={saveSettings} />
+          <Appearance
+            settings={settings}
+            adjust={preview ?? saved}
+            onAdjust={adjustReading}
+            format={book?.format ?? null}
+            onChange={saveSettings}
+          />
         </div>
       </header>
 
@@ -183,6 +215,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
               book={book}
               panel={panel}
               theme={settings.readingTheme}
+              adjust={saved}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />
@@ -192,6 +225,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
               book={book}
               panel={panel}
               theme={settings.readingTheme}
+              adjust={preview ?? saved}
               typography={settings.epub}
               onProgress={saveProgress}
               onVisit={recordVisit}

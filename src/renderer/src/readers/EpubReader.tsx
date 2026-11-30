@@ -20,7 +20,7 @@ import {
 } from '@shared/contracts'
 import { useDwell } from './dwell'
 import { columnWidths, epubCss } from './epubStyle'
-import { highlightStyle, readingThemes } from './themes'
+import { adjustPalette, highlightStyle, readingThemes, type ReadingAdjust } from './themes'
 import { useReadingTheme } from './useReadingTheme'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '@/components/ui/button'
@@ -85,12 +85,14 @@ interface Props {
   book: Book
   panel: boolean
   theme: ReadingTheme
+  // Manual contrast and brightness, live while a slider drags.
+  adjust: ReadingAdjust
   typography: EpubTypography
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function EpubReader({ book, panel, theme, typography, onProgress, onVisit }: Props) {
+export function EpubReader({ book, panel, theme, adjust, typography, onProgress, onVisit }: Props) {
   // Annotations and selection
   const marks = useAnnotations(book.id)
   const [flash, setFlash] = useState('')
@@ -139,7 +141,7 @@ export function EpubReader({ book, panel, theme, typography, onProgress, onVisit
 
   // Theme and typography. The view is styled in place, so a change never reopens the book.
   const resolved = useReadingTheme(theme)
-  const palette = readingThemes[resolved]
+  const palette = adjustPalette(readingThemes[resolved], adjust)
   const highlight = highlightStyle(resolved)
 
   const style = {

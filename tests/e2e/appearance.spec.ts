@@ -597,3 +597,165 @@ test('an app colour retints the app in light and in dark and is already there at
     await rm(data, { recursive: true, force: true })
   }
 })
+
+// The sliders take the keyboard, so a test never depends on pointer maths. Home goes to 0% and
+// PageUp adds 10%. Every key press also commits, so the value is saved.
+const moveSlider = async (
+  page: Page,
+  name: 'Contrast' | 'Brightness',
+  keys: string[],
+): Promise<void> => {
+  const popover = await openAppearance(page)
+  const slider = popover.getByRole('slider', { name })
+
+  await slider.focus()
+
+  for (const key of keys) await page.keyboard.press(key)
+}
+
+const storedSettings = (data: string): Promise<string> =>
+  Promise.resolve(queryDb<{ value: string }>(data, 'SELECT value FROM settings')[0]?.value ?? '')
+
+test('lowering contrast softens the text of an open EPUB in place and keeps the place', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-appearance-contrast-'))
+  const source = join(data, 'source.epub')
+
+  await copyFile(resolve('tests/fixtures/garden.epub'), source)
+  let app = await launch(data)
+
+  try {
+    let page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, source)
+    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+
+    const location = await page.locator('.epub-content').getAttribute('data-cfi')
+
+    await page.locator('foliate-view').evaluate((element) => {
+      ;(window as unknown as { __view: Element }).__view = element
+    })
+
+    await chooseReadingTheme(page, 'Dark')
+
+    await expect
+      .poll(() => epubDocument(page))
+      .toMatchObject({ color: 'rgb(227, 229, 219)', background: 'rgb(32, 34, 30)' })
+
+    // Contrast to 20%: the text moves toward the page but stays readable.
+    await moveSlider(page, 'Contrast', ['Home', 'PageUp', 'PageUp'])
+    await expect(page.getByRole('dialog').getByText('20%')).toBeVisible()
+
+    const softened = await expect
+      .poll(async () => (await epubDocument(page)).color)
+      .not.toBe('rgb(227, 229, 219)')
+      .then(() => epubDocument(page))
+
+    const [r, g, b] = softened.color.match(/\d+/g)?.map(Number) ?? []
+
+    expect(Math.min(r, g, b)).toBeLessThan(227)
+    expect(softened.background).toBe('rgb(32, 34, 30)')
+
+    await expect.poll(() => storedSettings(data)).toContain('"readingContrast":0.2')
+
+    // Brightness to 0% blackens the page of a dark theme.
+    await moveSlider(page, 'Brightness', ['Home'])
+
+    await expect.poll(async () => (await epubDocument(page)).background).toBe('rgb(0, 0, 0)')
+
+    await moveSlider(page, 'Brightness', ['End'])
+    await expect.poll(async () => (await epubDocument(page)).background).toBe('rgb(32, 34, 30)')
+
+    // Let the popover finish opening before the shot.
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: 'tests/e2e/screenshots/appearance-reading-sliders.png' })
+    await page.keyboard.press('Escape')
+
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __view: Element }).__view ===
+          document.querySelector('foliate-view'),
+      ),
+    ).toBe(true)
+
+    await expect(page.locator('.epub-content')).toHaveAttribute('data-cfi', location ?? '')
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.mouse.move(700, 700)
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: 'tests/e2e/screenshots/epub-dark-low-contrast.png' })
+
+    expect(errors).toEqual([])
+
+    // The adjustment survives a relaunch.
+    await app.close()
+    app = await launch(data)
+    page = await app.firstWindow()
+    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+    await expect.poll(async () => (await epubDocument(page)).color).toBe(softened.color)
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('lowering brightness darkens a PDF page, and an adjusted light theme recolours it', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-appearance-brightness-'))
+  const app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await expect(page.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
+
+    // Light draws the paper as made. Dimming it recolours the page toward a darker paper.
+    await chooseReadingTheme(page, 'Light')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeGreaterThan(240)
+
+    await moveSlider(page, 'Brightness', ['Home'])
+
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(200)
+
+    expect(brightness(await paperPixel(page))).toBeGreaterThan(100)
+
+    await moveSlider(page, 'Brightness', ['End'])
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeGreaterThan(240)
+
+    // On Dark the page reaches black.
+    await chooseReadingTheme(page, 'Dark')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(60)
+    expect(brightness(await paperPixel(page))).toBeGreaterThan(20)
+
+    await moveSlider(page, 'Brightness', ['Home'])
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(2)
+
+    // Lower contrast, then look at the page.
+    await moveSlider(page, 'Brightness', ['PageUp'])
+    await moveSlider(page, 'Contrast', ['Home', 'PageUp', 'PageUp'])
+    await page.keyboard.press('Escape')
+
+    await expect(
+      page
+        .locator('[data-page="1"] .textLayer')
+        .getByText('Pagina 1: El jardin de las palabras', { exact: true }),
+    ).toBeVisible()
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.mouse.move(700, 700)
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: 'tests/e2e/screenshots/pdf-dark-low-contrast.png' })
+
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})

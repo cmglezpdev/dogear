@@ -13,8 +13,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
+import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import type { ReadingAdjust } from '@/readers/themes'
 
 const fontSizes = EpubTypographySchema.shape.fontSize
 const lineHeights = EpubTypographySchema.shape.lineHeight
@@ -57,12 +59,16 @@ const margins = [
 
 interface Props {
   settings: Settings
+  // The contrast and brightness the reader shows, which follow a slider while it drags.
+  adjust: ReadingAdjust
+  // Called on every move with `commit` false, and once on release with `commit` true.
+  onAdjust: (adjust: ReadingAdjust, commit: boolean) => void
   // The open book's format, or null in the library and statistics.
   format: Book['format'] | null
   onChange: (settings: Settings) => void
 }
 
-export function Appearance({ settings, format, onChange }: Props) {
+export function Appearance({ settings, adjust, onAdjust, format, onChange }: Props) {
   const { epub } = settings
 
   const setEpub = (change: Partial<Settings['epub']>): void =>
@@ -169,6 +175,18 @@ export function Appearance({ settings, format, onChange }: Props) {
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
+
+                <AdjustSlider
+                  label="Contrast"
+                  value={adjust.contrast}
+                  onChange={(contrast, commit) => onAdjust({ ...adjust, contrast }, commit)}
+                />
+
+                <AdjustSlider
+                  label="Brightness"
+                  value={adjust.brightness}
+                  onChange={(brightness, commit) => onAdjust({ ...adjust, brightness }, commit)}
+                />
               </Section>
             </>
           )}
@@ -248,6 +266,40 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <div className="flex flex-col gap-2">
       <p className="font-medium">{title}</p>
       {children}
+    </div>
+  )
+}
+
+// A 0..1 setting shown as a percentage. It reports each move, then the value the reader let go at.
+function AdjustSlider({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number
+  onChange: (value: number, commit: boolean) => void
+}) {
+  const percent = Math.round(value * 100)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="tabular-nums" aria-live="polite">
+          {percent}%
+        </span>
+      </div>
+
+      <Slider
+        aria-label={label}
+        min={0}
+        max={100}
+        step={1}
+        value={[percent]}
+        onValueChange={([next]) => onChange(next / 100, false)}
+        onValueCommit={([next]) => onChange(next / 100, true)}
+      />
     </div>
   )
 }

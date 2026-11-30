@@ -23,7 +23,7 @@ import {
 import type { Book, PageVisit, ReadingProgress, ReadingTheme } from '@shared/contracts'
 import { openPdf } from './pdf'
 import { useDwell } from './dwell'
-import { hexToRgb, highlightStyle, pdfPageColors } from './themes'
+import { hexToRgb, highlightStyle, pdfPageColors, type ReadingAdjust } from './themes'
 import { recolourPage } from './pdfRecolour'
 import { useReadingTheme } from './useReadingTheme'
 import {
@@ -51,14 +51,17 @@ interface Props {
   book: Book
   panel: boolean
   theme: ReadingTheme
+  // Manual contrast and brightness. A PDF takes them when a slider is released, not while it
+  // drags, because every change draws each mounted page again.
+  adjust: ReadingAdjust
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function PdfReader({ book, panel, theme, onProgress, onVisit }: Props) {
+export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
   const resolvedTheme = useReadingTheme(theme)
-  const pageColors = pdfPageColors(resolvedTheme)
+  const pageColors = pdfPageColors(resolvedTheme, adjust)
   const highlight = highlightStyle(resolvedTheme)
 
   // Tool, ink and selection state

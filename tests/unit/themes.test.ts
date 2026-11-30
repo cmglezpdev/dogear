@@ -2,10 +2,14 @@ import { expect, test } from 'vitest'
 import { ReadingThemeSchema } from '@shared/contracts'
 import { colorValues } from '@/readers/annotations'
 import {
+  adjustPalette,
   blendHighlight,
   contrastRatio,
   hexToRgb,
   highlightStyle,
+  isAdjusted,
+  noAdjust,
+  pdfPageColors,
   readingThemes,
   resolveReadingTheme,
   type ResolvedReadingTheme,
@@ -88,4 +92,122 @@ test('dark schemes screen their highlights and light schemes multiply them', () 
     expect(highlightStyle(theme).blend).toBe(
       readingThemes[theme].scheme === 'dark' ? 'screen' : 'multiply',
     )
+})
+
+// Slider positions in steps of 0.05 on both axes.
+const positions = Array.from({ length: 21 }, (_, step) => step / 20)
+
+const grid = positions.flatMap((contrast) =>
+  positions.map((brightness) => ({ contrast, brightness })),
+)
+
+const luminanceOf = (hex: string): number => contrastRatio(hexToRgb(hex), [0, 0, 0]) / 20 - 0.05
+
+test('no adjustment returns the palette as designed', () => {
+  for (const theme of themes)
+    expect(adjustPalette(readingThemes[theme], noAdjust)).toEqual(readingThemes[theme])
+
+  expect(isAdjusted(noAdjust)).toBe(false)
+})
+
+test('the light theme draws a PDF as made until something is adjusted', () => {
+  expect(pdfPageColors('light')).toBeUndefined()
+  expect(pdfPageColors('light', noAdjust)).toBeUndefined()
+  expect(pdfPageColors('light', { contrast: 0.9, brightness: 1 })).toBeDefined()
+  expect(pdfPageColors('light', { contrast: 1, brightness: 0.9 })).toBeDefined()
+
+  expect(pdfPageColors('dark', { contrast: 0.5, brightness: 1 })).toEqual({
+    background: adjustPalette(readingThemes.dark, { contrast: 0.5, brightness: 1 }).background,
+    foreground: adjustPalette(readingThemes.dark, { contrast: 0.5, brightness: 1 }).foreground,
+  })
+})
+
+test('plain text and links stay legible at every slider position on every theme', () => {
+  for (const theme of themes)
+    for (const adjust of grid) {
+      const { background, foreground, link } = adjustPalette(readingThemes[theme], adjust)
+      const page = hexToRgb(background)
+      const where = `${theme} ${JSON.stringify(adjust)}`
+
+      expect(contrastRatio(hexToRgb(foreground), page), `text ${where}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(hexToRgb(link), page), `link ${where}`).toBeGreaterThanOrEqual(4.5)
+    }
+})
+
+test('text under every highlight colour keeps 3:1 at every slider position on every theme', () => {
+  for (const theme of themes) {
+    const style = highlightStyle(theme)
+
+    for (const adjust of grid) {
+      const { background, foreground } = adjustPalette(readingThemes[theme], adjust)
+
+      for (const [name, value] of colors) {
+        const color = hexToRgb(value)
+        const page = blendHighlight(hexToRgb(background), color, style)
+        const text = blendHighlight(hexToRgb(foreground), color, style)
+
+        expect(
+          contrastRatio(text, page),
+          `${theme} ${name} ${JSON.stringify(adjust)}`,
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
+  }
+})
+
+test('a highlight stays visible on an adjusted page', () => {
+  for (const theme of themes) {
+    const style = highlightStyle(theme)
+
+    for (const adjust of grid) {
+      const page = hexToRgb(adjustPalette(readingThemes[theme], adjust).background)
+
+      for (const [name, value] of colors) {
+        const marked = blendHighlight(page, hexToRgb(value), style)
+
+        const difference = Math.max(
+          ...marked.map((channel, index) => Math.abs(channel - page[index])),
+        )
+
+        expect(difference, `${theme} ${name} ${JSON.stringify(adjust)}`).toBeGreaterThanOrEqual(8)
+      }
+    }
+  }
+})
+
+test('brightness 0 gives a black page on a dark scheme and a darker, still readable page on a light one', () => {
+  for (const theme of themes) {
+    const palette = readingThemes[theme]
+    const dimmed = adjustPalette(palette, { contrast: 1, brightness: 0 })
+
+    if (palette.scheme === 'dark') expect(dimmed.background, theme).toBe('#000000')
+    else expect(luminanceOf(dimmed.background), theme).toBeLessThan(luminanceOf(palette.background))
+  }
+})
+
+test('lowering contrast moves the text toward the page and lowering brightness darkens the page', () => {
+  for (const theme of themes) {
+    const palette = readingThemes[theme]
+    const page = hexToRgb(palette.background)
+    let ratio = contrastRatio(hexToRgb(palette.foreground), page)
+
+    for (const contrast of [0.8, 0.6, 0.4, 0.2, 0]) {
+      const next = contrastRatio(
+        hexToRgb(adjustPalette(palette, { contrast, brightness: 1 }).foreground),
+        page,
+      )
+
+      expect(next, `${theme} ${contrast}`).toBeLessThanOrEqual(ratio)
+      ratio = next
+    }
+
+    let light = luminanceOf(palette.background)
+
+    for (const brightness of [0.8, 0.6, 0.4, 0.2, 0]) {
+      const next = luminanceOf(adjustPalette(palette, { contrast: 1, brightness }).background)
+
+      expect(next, `${theme} ${brightness}`).toBeLessThanOrEqual(light)
+      light = next
+    }
+  }
 })
