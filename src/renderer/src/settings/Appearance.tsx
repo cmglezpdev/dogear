@@ -4,8 +4,8 @@ import {
   AppThemeSchema,
   EpubFontSchema,
   EpubMarginsSchema,
+  EpubTypographySchema,
   ReadingThemeSchema,
-  SettingsSchema,
   type Book,
   type Settings,
 } from '@shared/contracts'
@@ -15,8 +15,8 @@ import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-const fontSizes = SettingsSchema.shape.epub.unwrap().shape.fontSize
-const lineHeights = SettingsSchema.shape.epub.unwrap().shape.lineHeight
+const fontSizes = EpubTypographySchema.shape.fontSize
+const lineHeights = EpubTypographySchema.shape.lineHeight
 
 const appThemes = [
   ['system', 'System'],
