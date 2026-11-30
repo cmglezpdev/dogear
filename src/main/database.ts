@@ -5,11 +5,14 @@ import { ReadingLog } from './reading'
 import {
   AnnotationSchema,
   BookSchema,
+  SettingsSchema,
+  defaultSettings,
   type Annotation,
   type AnnotationDraft,
   type Book,
   type BookId,
   type ReadingProgress,
+  type Settings,
 } from '@shared/contracts'
 
 export const migrations = [
@@ -50,6 +53,8 @@ export const migrations = [
   CREATE INDEX reading_sessions_book ON reading_sessions(book_id);`,
   `DROP TABLE color_labels;`,
   `ALTER TABLE books ADD COLUMN cover TEXT NOT NULL DEFAULT 'pending' CHECK(cover IN ('pending','ready','none'));`,
+  // One global settings record, stored as JSON.
+  `CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), value TEXT NOT NULL);`,
 ]
 
 export class LibraryDatabase {
@@ -266,6 +271,35 @@ export class LibraryDatabase {
       input.locator.page > book.total_pages
     )
       throw new Error('Page is outside the book.')
+  }
+
+  // Settings
+
+  // A missing row, or JSON that no longer parses, falls back to the defaults.
+  settings(): Settings {
+    const row = this.db.prepare('SELECT value FROM settings WHERE id = 1').get()
+
+    if (typeof row?.value !== 'string') return defaultSettings
+
+    try {
+      const result = SettingsSchema.safeParse(JSON.parse(row.value))
+
+      return result.success ? result.data : defaultSettings
+    } catch {
+      return defaultSettings
+    }
+  }
+
+  saveSettings(input: Settings): Settings {
+    const settings = SettingsSchema.parse(input)
+
+    this.db
+      .prepare(
+        'INSERT INTO settings (id, value) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET value = excluded.value',
+      )
+      .run(JSON.stringify(settings))
+
+    return settings
   }
 
   // Lifecycle

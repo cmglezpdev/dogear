@@ -6,6 +6,9 @@ const api: DogearAPI = {
   saveReadingSession: (input) => ipcRenderer.invoke('reading:session', input),
   getStats: () => ipcRenderer.invoke('reading:stats'),
 
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  saveSettings: (input) => ipcRenderer.invoke('settings:save', input),
+
   listAnnotations: (id) => ipcRenderer.invoke('annotations:list', id),
   createAnnotation: (input) => ipcRenderer.invoke('annotations:create', input),
   updateAnnotation: (input) => ipcRenderer.invoke('annotations:update', input),

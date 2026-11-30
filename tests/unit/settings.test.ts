@@ -1,0 +1,150 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { LibraryDatabase, migrations } from '@main/database'
+import { BookIdSchema, SettingsSchema, defaultSettings, type Settings } from '@shared/contracts'
+
+let directory: string
+let path: string
+let db: LibraryDatabase
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'dogear-settings-'))
+  path = join(directory, 'dogear.db')
+  db = new LibraryDatabase(path)
+})
+
+afterEach(async () => {
+  db.close()
+  await rm(directory, { recursive: true, force: true })
+})
+
+const changed: Settings = {
+  appTheme: 'dark',
+  readingTheme: 'sepia',
+  epub: { font: 'sans', fontSize: 24, lineHeight: 1.5, margins: 'wide' },
+}
+
+test('an empty record parses to the defaults that reproduce the original look', () => {
+  expect(SettingsSchema.parse({})).toEqual(defaultSettings)
+
+  expect(defaultSettings).toEqual({
+    appTheme: 'system',
+    readingTheme: 'auto',
+    epub: { font: 'serif', fontSize: 19, lineHeight: 1.85, margins: 'medium' },
+  })
+})
+
+test('a record written before a later field existed still parses', () => {
+  expect(SettingsSchema.parse({ appTheme: 'dark', epub: { fontSize: 22 } })).toEqual({
+    ...defaultSettings,
+    appTheme: 'dark',
+    epub: { ...defaultSettings.epub, fontSize: 22 },
+  })
+})
+
+test('settings reject unknown fields and out-of-range values', () => {
+  const invalid: unknown[] = [
+    { appTheme: 'blue' },
+    { readingTheme: 'neon' },
+    { extra: true },
+    { epub: { font: 'comic' } },
+    { epub: { fontSize: 11 } },
+    { epub: { fontSize: 33 } },
+    { epub: { fontSize: 19.5 } },
+    { epub: { lineHeight: 1.1 } },
+    { epub: { lineHeight: 2.5 } },
+    { epub: { margins: 'huge' } },
+    { epub: { extra: 1 } },
+  ]
+
+  for (const value of invalid) expect(SettingsSchema.safeParse(value).success).toBe(false)
+})
+
+test('a fresh database has the defaults', () => {
+  expect(db.settings()).toEqual(defaultSettings)
+})
+
+test('settings round-trip across a restart and repeating a save converges', () => {
+  expect(db.saveSettings(changed)).toEqual(changed)
+  expect(db.saveSettings(changed)).toEqual(changed)
+  expect(db.settings()).toEqual(changed)
+
+  db.close()
+  db = new LibraryDatabase(path)
+  expect(db.settings()).toEqual(changed)
+
+  const raw = new DatabaseSync(path)
+
+  try {
+    expect(raw.prepare('SELECT count(*) AS count FROM settings').get()?.count).toBe(1)
+  } finally {
+    raw.close()
+  }
+
+  expect(db.saveSettings(defaultSettings)).toEqual(defaultSettings)
+  expect(db.settings()).toEqual(defaultSettings)
+})
+
+test('saving an invalid record stores nothing', () => {
+  db.saveSettings(changed)
+
+  expect(() => db.saveSettings({ ...changed, appTheme: 'blue' } as unknown as Settings)).toThrow()
+  expect(db.settings()).toEqual(changed)
+})
+
+test('corrupt or outdated JSON gives the defaults', () => {
+  const raw = new DatabaseSync(path)
+
+  try {
+    for (const value of ['not json', '{"appTheme":"blue"}', '[]', 'null']) {
+      raw.prepare('INSERT OR REPLACE INTO settings (id, value) VALUES (1, ?)').run(value)
+      expect(db.settings()).toEqual(defaultSettings)
+    }
+  } finally {
+    raw.close()
+  }
+})
+
+test('migration 6 preserves milestone 5 books and annotations', async () => {
+  const old = join(directory, 'm5.db')
+  const legacy = new DatabaseSync(old)
+  const id = BookIdSchema.parse('b'.repeat(64))
+
+  for (const migration of migrations.slice(0, 5)) legacy.exec(migration)
+  legacy.exec('PRAGMA user_version = 5')
+
+  legacy
+    .prepare(
+      "INSERT INTO books (id,format,title,file_name,added_at,progress,total_pages) VALUES (?, 'pdf', 'Previous book', 'old.pdf', '2026-01-01', 0.5, 8)",
+    )
+    .run(id)
+
+  legacy
+    .prepare(
+      "INSERT INTO annotations (id,book_id,locator,color,body,mark,created_at,updated_at) VALUES ('7e0f2f84-6d6f-4d54-9a3d-0d5a3a3f2c11', ?, '{\"kind\":\"pdf\",\"page\":2}', 'blue', 'kept', '{\"type\":\"note\"}', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')",
+    )
+    .run(id)
+
+  legacy.close()
+  const upgraded = new LibraryDatabase(old)
+
+  try {
+    expect(upgraded.require(id)).toMatchObject({ title: 'Previous book', progress: 0.5 })
+    expect(upgraded.listAnnotations(id)).toMatchObject([{ body: 'kept', color: 'blue' }])
+    expect(upgraded.settings()).toEqual(defaultSettings)
+  } finally {
+    upgraded.close()
+  }
+
+  const raw = new DatabaseSync(old)
+
+  try {
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(6)
+    expect(() => raw.prepare('INSERT INTO settings (id, value) VALUES (2, ?)').run('{}')).toThrow()
+  } finally {
+    raw.close()
+  }
+})

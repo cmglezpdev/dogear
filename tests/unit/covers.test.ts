@@ -54,7 +54,7 @@ test('migration 5 preserves milestone 4 books and marks their covers pending', (
   const raw = new DatabaseSync(path)
 
   try {
-    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(5)
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(migrations.length)
     expect(() => raw.prepare("UPDATE books SET cover = 'invalid'").run()).toThrow()
   } finally {
     raw.close()

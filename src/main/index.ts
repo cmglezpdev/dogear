@@ -11,6 +11,7 @@ import {
   PageVisitSchema,
   ProgressSchema,
   ReadingSessionSchema,
+  SettingsSchema,
 } from '@shared/contracts'
 import { clockFromEnv } from './clock'
 import { LibraryDatabase } from './database'
@@ -154,6 +155,9 @@ void app.whenReady().then(() => {
 
     db.deleteAnnotation(key.book_id, key.id)
   })
+
+  register('settings:get', () => db.settings())
+  register('settings:save', (input) => db.saveSettings(SettingsSchema.parse(input)))
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))

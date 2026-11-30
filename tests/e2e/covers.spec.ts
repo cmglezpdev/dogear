@@ -79,7 +79,7 @@ test('PDF and EPUB covers persist without their sources and older books receive 
     await app.close()
     const old = new DatabaseSync(join(data, 'dogear.db'))
 
-    old.exec('ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 4;')
+    old.exec('DROP TABLE settings; ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 4;')
     old.close()
 
     for (const book of books) await rm(join(data, 'library', book.id, 'cover.jpg'), { force: true })

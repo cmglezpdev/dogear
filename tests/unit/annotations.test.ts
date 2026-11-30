@@ -180,7 +180,7 @@ test('migration 2 preserves an existing milestone 1 book and progress', async ()
   const old = new DatabaseSync(join(directory, 'dogear.db'))
 
   old.exec(
-    'ALTER TABLE books DROP COLUMN cover; DROP TABLE reading_sessions; DROP TABLE page_visits; DROP TABLE annotations; PRAGMA user_version = 1;',
+    'DROP TABLE settings; ALTER TABLE books DROP COLUMN cover; DROP TABLE reading_sessions; DROP TABLE page_visits; DROP TABLE annotations; PRAGMA user_version = 1;',
   )
 
   old.close()
@@ -207,7 +207,7 @@ test('migration 4 removes colour labels and preserves milestone 3 annotations', 
 
   // Restore the table and seed from migration 2 to reconstruct version 3.
   old.exec(migrations[1].slice(migrations[1].indexOf('CREATE TABLE color_labels')))
-  old.exec('ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 3')
+  old.exec('DROP TABLE settings; ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 3')
   expect(old.prepare('SELECT count(*) AS n FROM color_labels').get()?.n).toBe(1)
   old.close()
 
@@ -217,7 +217,7 @@ test('migration 4 removes colour labels and preserves milestone 3 annotations', 
   const raw = new DatabaseSync(path)
 
   try {
-    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(5)
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(migrations.length)
 
     expect(
       raw.prepare("SELECT name FROM sqlite_master WHERE name = 'color_labels'").get(),
