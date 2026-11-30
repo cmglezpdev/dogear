@@ -540,6 +540,12 @@ async function boxOf(target: Locator) {
   return box
 }
 
+async function wholeBoxOf(target: Locator) {
+  const box = await boxOf(target)
+
+  return { x: Math.round(box.x), y: Math.round(box.y) }
+}
+
 test('PDF sticky notes distinguish clicks from drags and keep their dropped position after relaunch', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-note-drag-'))
   let app = await launch(data)
@@ -554,7 +560,13 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
     await page.getByRole('radio', { name: 'Sticky note', exact: true }).click()
     let paper = await boxOf(page.locator('[data-page="1"]'))
 
-    await page.mouse.click(paper.x + paper.width * 0.7, paper.y + paper.height * 0.1)
+    // Chromium reports clicks in whole pixels, so every coordinate here is whole at any page size.
+    const placed = {
+      x: Math.round(paper.x + paper.width * 0.7),
+      y: Math.round(paper.y + paper.height * 0.1),
+    }
+
+    await page.mouse.click(placed.x, placed.y)
     await fillEditor(page.getByRole('textbox', { name: 'Comment', exact: true }), 'Move this note')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeHidden()
@@ -571,7 +583,7 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
 
     await page.keyboard.press('Escape')
     await expect(popover).toBeHidden()
-    let box = await boxOf(marker)
+    let box = await wholeBoxOf(marker)
 
     await draw(page, { x: box.x + 13, y: box.y + 13 }, { x: box.x + 15, y: box.y + 14 })
     await expect(popover).toBeVisible()
@@ -579,10 +591,14 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
     await page.keyboard.press('Escape')
     await expect(popover).toBeHidden()
 
-    box = await boxOf(marker)
+    box = await wholeBoxOf(marker)
     const start = { x: box.x + 7, y: box.y + 9 }
     const end = { x: start.x - 170, y: start.y + 90 }
-    const expected = { x: 0.7 - 170 / paper.width, y: 0.1 + 90 / paper.height }
+
+    const expected = {
+      x: (placed.x - 170 - paper.x) / paper.width,
+      y: (placed.y + 90 - paper.y) / paper.height,
+    }
 
     await draw(page, start, end)
     await expect(popover).toBeHidden()
@@ -626,12 +642,12 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
 
     await marker.click()
     await expect(popover).toBeVisible()
-    box = await boxOf(marker)
+    box = await wholeBoxOf(marker)
     await draw(page, { x: box.x + 13, y: box.y + 13 }, { x: box.x + 43, y: box.y + 23 })
     await expect(popover).toBeHidden()
     await verifyPoint({ x: expected.x + 30 / paper.width, y: expected.y + 10 / paper.height })
 
-    box = await boxOf(marker)
+    box = await wholeBoxOf(marker)
     await page.mouse.move(box.x + 13, box.y + 13)
     await page.mouse.down()
 
@@ -667,11 +683,13 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
     await expect(marker).toBeVisible()
     paper = await boxOf(page.locator('[data-page="1"]'))
     await verifyPoint(expected)
-    box = await boxOf(marker)
+    box = await wholeBoxOf(marker)
 
-    await draw(page, { x: box.x + 13, y: box.y + 13 }, { x: paper.x - 20, y: paper.y + 100 })
+    const edge = { x: Math.round(paper.x) - 20, y: Math.round(paper.y) + 100 }
+
+    await draw(page, { x: box.x + 13, y: box.y + 13 }, edge)
     await expect(popover).toBeHidden()
-    await verifyPoint({ x: 0, y: 100 / paper.height })
+    await verifyPoint({ x: 0, y: (edge.y - paper.y) / paper.height })
     expect(reopenedErrors).toEqual([])
   } finally {
     await app.close()
