@@ -511,11 +511,11 @@ test('the heatmap grid has 53 Monday-first weeks ending with this week, and five
   ])
 })
 
-test('durations read as seconds, minutes, or hours with minutes', () => {
-  expect([0, 7, 59, 60, 725, 3599, 3600, 3900, 36000].map(formatDuration)).toEqual([
+test('durations use minutes, including for times under a minute', () => {
+  expect([0, 1, 59, 60, 725, 3599, 3600, 3900, 36000].map(formatDuration)).toEqual([
     '0 min',
-    '7 s',
-    '59 s',
+    '<1 min',
+    '<1 min',
     '1 min',
     '12 min',
     '59 min',
