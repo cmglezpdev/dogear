@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
 import {
   ChevronLeft,
@@ -25,6 +26,7 @@ import { openPdf } from './pdf'
 import { useDwell } from './dwell'
 import { hexToRgb, highlightStyle, pdfPageColors, type ReadingAdjust } from './themes'
 import { recolourPage } from './pdfRecolour'
+import { zoomScroll, type ZoomOrigin } from './pdfZoom'
 import { useReadingTheme } from './useReadingTheme'
 import {
   useAnnotations,
@@ -224,14 +226,75 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
     [layout],
   )
 
+  const pagesWidth = Math.max(bounds.width, ...layout.map((item) => item.width + 64))
+  const zoomOrigin = useRef<ZoomOrigin | null>(null)
+  const [drawnScale, setDrawnScale] = useState(scale)
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDrawnScale(scale), 150)
+
+    return () => clearTimeout(timeout)
+  }, [scale])
+
   const previousLayout = useRef<{ pdf: PDFDocumentProxy | null; scale: number } | null>(null)
 
   useLayoutEffect(() => {
     if (previousLayout.current?.pdf === pdf && previousLayout.current.scale === scale) return
 
+    // Start a new document at its measured fit scale, without a second initial text layer.
+    if (previousLayout.current?.pdf !== pdf) setDrawnScale(scale)
+
     previousLayout.current = { pdf, scale }
-    goToPage(pageRef.current)
-  }, [pdf, scale, goToPage])
+    const element = viewport.current
+    const origin = zoomOrigin.current
+
+    zoomOrigin.current = null
+
+    if (origin && element) {
+      const position = zoomScroll(origin, layout, pagesWidth)
+
+      if (position) {
+        element.scrollLeft = position.left
+        element.scrollTop = position.top
+        setScrollTop(element.scrollTop)
+      }
+    } else goToPage(pageRef.current)
+  }, [pdf, scale, goToPage, layout, pagesWidth])
+
+  useEffect(() => {
+    const element = viewport.current
+
+    if (!element) return
+
+    const wheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey && !event.metaKey) return
+
+      event.preventDefault()
+      const next = Math.max(
+        0.25,
+        Math.min(3, scale * Math.exp(-Math.max(-30, Math.min(30, event.deltaY)) * 0.005)),
+      )
+
+      if (next === scale) return
+
+      const box = element.getBoundingClientRect()
+
+      zoomOrigin.current = {
+        layout,
+        width: pagesWidth,
+        scrollLeft: element.scrollLeft,
+        scrollTop: element.scrollTop,
+        pointer: { x: event.clientX - box.left, y: event.clientY - box.top },
+      }
+
+      // Commit the layout and anchor together before another wheel event can read them.
+      flushSync(() => setZoom(next))
+    }
+
+    element.addEventListener('wheel', wheel, { passive: false })
+
+    return () => element.removeEventListener('wheel', wheel)
+  }, [layout, pagesWidth, scale])
 
   const measure = useCallback((number: number, width: number, height: number) => {
     setSizes((previous) =>
@@ -278,8 +341,26 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
     ? layout[layout.length - 1].top + layout[layout.length - 1].height + GAP
     : 0
 
-  const changeZoom = (direction: number): void =>
-    setZoom(Math.max(0.25, Math.min(3, Math.round((scale + direction * 0.15) * 100) / 100)))
+  const changeZoom = useCallback(
+    (direction: number): void =>
+      setZoom(Math.max(0.25, Math.min(3, Math.round((scale + direction * 0.15) * 100) / 100))),
+    [scale],
+  )
+
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent): void => {
+      if (!(event.metaKey || event.ctrlKey)) return
+      if (!['=', '+', '-', '0'].includes(event.key)) return
+
+      event.preventDefault()
+      if (event.key === '0') setZoom('fit')
+      else changeZoom(event.key === '-' ? -1 : 1)
+    }
+
+    window.addEventListener('keydown', keydown, { capture: true })
+
+    return () => window.removeEventListener('keydown', keydown, { capture: true })
+  }, [changeZoom])
 
   const jumpToAnnotation = (item: Annotation): void => {
     if (item.locator.kind !== 'pdf') return
@@ -314,6 +395,8 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
         <div
           className="pdf-reader"
           onKeyDown={(event) => {
+            if (event.defaultPrevented) return
+
             if (
               event.target instanceof HTMLInputElement ||
               event.target instanceof HTMLButtonElement ||
@@ -347,8 +430,10 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
               goToPage(layout.length)
             }
 
-            if (event.key === '+' || event.key === '=') changeZoom(1)
-            if (event.key === '-') changeZoom(-1)
+            if (['+', '=', '-'].includes(event.key)) {
+              event.preventDefault()
+              changeZoom(event.key === '-' ? -1 : 1)
+            }
           }}
         >
           {/* Toolbar */}
@@ -577,7 +662,7 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
               onMouseUp={selectText}
               style={{
                 height: totalHeight,
-                width: Math.max(bounds.width, ...visible.map((item) => item.width + 64)),
+                width: pagesWidth,
               }}
             >
               {pdf &&
@@ -751,7 +836,8 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
                     <PdfPage
                       pdf={pdf}
                       number={item.page}
-                      scale={scale}
+                      scale={drawnScale}
+                      liveScale={scale}
                       background={pageColors?.background}
                       foreground={pageColors?.foreground}
                       onSize={measure}
@@ -774,6 +860,7 @@ function PdfPage({
   pdf,
   number,
   scale,
+  liveScale,
   background,
   foreground,
   onSize,
@@ -782,6 +869,7 @@ function PdfPage({
   pdf: PDFDocumentProxy
   number: number
   scale: number
+  liveScale: number
   // The reading theme's page colours. Both are unset for a page drawn as the PDF made it.
   background?: string
   foreground?: string
@@ -817,30 +905,32 @@ function PdfPage({
         const view = page.getViewport({ scale })
         const ratio = Math.min(window.devicePixelRatio || 1, 2)
 
-        element.width = Math.floor(view.width * ratio)
-        element.height = Math.floor(view.height * ratio)
-        element.style.width = `${view.width}px`
-        element.style.height = `${view.height}px`
+        const nextText = document.createElement('div')
 
-        container.replaceChildren()
-        container.style.setProperty('--total-scale-factor', String(scale))
+        nextText.className = 'textLayer'
+        nextText.style.setProperty('--total-scale-factor', String(scale))
+        nextText.style.setProperty('--drawn-scale', String(scale))
 
         layer = new TextLayer({
           textContentSource: page.streamTextContent(),
-          container,
+          container: nextText,
           viewport: view,
         })
 
-        // A themed page is drawn off screen, then recoloured onto the visible canvas.
+        // PDF.js positions text in percentages. Keep that box at the drawn size while it scales.
+        nextText.style.width = `${view.width}px`
+        nextText.style.height = `${view.height}px`
+
+        // Keep the previous drawing and text visible until their replacements are ready.
         const colors =
           background && foreground
             ? { background: hexToRgb(background), foreground: hexToRgb(foreground) }
             : null
 
-        const target = colors ? document.createElement('canvas') : element
+        const target = document.createElement('canvas')
 
-        target.width = element.width
-        target.height = element.height
+        target.width = Math.floor(view.width * ratio)
+        target.height = Math.floor(view.height * ratio)
 
         render = page.render({
           canvas: target,
@@ -858,10 +948,14 @@ function PdfPage({
           if (!image) throw new Error('Could not read the rendered page.')
 
           recolourPage(image.data, image.width, image.height, colors, page.imageCoordinates ?? [])
-          element.getContext('2d')?.putImageData(image, 0, 0)
+          target.getContext('2d')?.putImageData(image, 0, 0)
         }
 
-        if (!cancelled) element.dataset.rendered = 'true'
+        element.width = target.width
+        element.height = target.height
+        element.getContext('2d')?.drawImage(target, 0, 0)
+        container.replaceChildren(nextText)
+        element.dataset.rendered = 'true'
       })
       .catch((error) => {
         if (!cancelled) onError(String(error))
@@ -871,14 +965,18 @@ function PdfPage({
       cancelled = true
       render?.cancel()
       layer?.cancel()
-      container.replaceChildren()
     }
   }, [pdf, number, scale, background, foreground, onSize, onError])
 
   return (
-    <div className="pdf-page" aria-label={`Page ${number}`} data-page={number}>
+    <div
+      className="pdf-page"
+      aria-label={`Page ${number}`}
+      data-page={number}
+      style={{ '--live-scale': liveScale } as CSSProperties}
+    >
       <canvas ref={canvas} />
-      <div className="textLayer" ref={text} />
+      <div ref={text} />
     </div>
   )
 }
