@@ -24,6 +24,7 @@ Preconditions:
 - `tests/fixtures/walk.pdf` is imported: `dg import tests/fixtures/walk.pdf`, then `dg wait --role button --name "Un paseo entre páginas"`.
 
 - **Open.** Choose the card. Run `dg click --role button --name "Un paseo entre páginas"`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`. The first page's text is visible and `dg get --css .pdf-scroll --attr data-current-page` reads `1`.
+- **Transition.** Opening the card zooms it into the reader over about 500 ms while its cover swings open on a hinge (left edge on an odd page, right edge on an even one), and `Library` runs it back with the cover swinging shut; with `prefers-reduced-motion: reduce` the switch is instant. `tests/e2e/transition.spec.ts` covers it, so this map has no further recipe.
 - **Rendered.** Run `dg wait --css 'canvas[data-rendered=true]' --nth 0` and `dg screenshot --path read-pdf/00-page-1.png`. The page is drawn, not blank.
 - **Jump.** Go to page 5. Run `dg fill --role spinbutton --name "Go to page" --value 5`, `dg press --role spinbutton --name "Go to page" --key Enter`, then `dg wait --css '[data-current-page="5"]'`. `dg get --in '[data-page="5"] .textLayer' --text "Pagina 5: El jardin de las palabras" --exact` has `count` 1.
 - **Keyboard.** Turn forward and back. Run `dg press --css .pdf-scroll --key ArrowRight`, `dg wait --css '[data-current-page="6"]'`, `dg press --key ArrowLeft`, `dg wait --css '[data-current-page="5"]'`.
