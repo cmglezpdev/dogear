@@ -63,10 +63,10 @@ The check copies these by hand. It does not execute them, so a change here needs
 | `src/renderer/src/timer/ReadingTimer.tsx` | which buttons each status shows | `options()` |
 | `src/renderer/src/App.tsx`, `src/preload/index.ts`, `src/main/index.ts` | `saveSession` to `saveReadingSession` to the `reading:session` handler, which parses with `ReadingSessionSchema` and calls `saveSession`. Leaving the reader unmounts the timer. | `onSave()`, the `leave` action |
 
-Sync commit: `31876079e1a3e3df55cb997b80c4cc830ab916e5`. The check described all of the above at that commit. It is the commit that fixed the wrong-day finding. If git does not know it because the pull request was squashed, use the commit on `main` that merged "store a session on the day it started", and write that one here. See what changed since:
+Sync commit: `43f2fd214d5099fbd736825786911ca4171d5e8a`. The check described all of the above at that commit, which is on `main`. Between the commit that fixed the wrong-day finding (`6ec6c46` on `main`) and this one, the covered code changed only in its error messages, in the timer's layout and labels, and in migrations 4 to 6, which do not touch `reading_sessions`. See what changed since:
 
 ```sh
-git diff --stat 31876079e1a3e3df55cb997b80c4cc830ab916e5 -- src/renderer/src/timer src/main/reading.ts src/main/database.ts src/main/clock.ts src/main/index.ts src/preload/index.ts src/shared/contracts.ts src/renderer/src/App.tsx
+git diff --stat 43f2fd214d5099fbd736825786911ca4171d5e8a -- src/renderer/src/timer src/main/reading.ts src/main/database.ts src/main/clock.ts src/main/index.ts src/preload/index.ts src/shared/contracts.ts src/renderer/src/App.tsx
 ```
 
 If that prints nothing, the check is in step. If it prints files, read the diff against the two tables, update the check where a hand copy changed, run the check and the broken variants, and only then replace the sync commit in this file with the new commit. Never move it forward without doing that.
