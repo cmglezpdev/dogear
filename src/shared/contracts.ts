@@ -247,6 +247,21 @@ export type Stats = z.infer<typeof StatsSchema>
 export const AppThemeSchema = z.enum(['system', 'light', 'dark'])
 export type AppTheme = z.infer<typeof AppThemeSchema>
 
+// The colour of the app's surfaces. `olive` is the original look, `graphite` has no tint. The CSS
+// registry in `style.css` (`[data-color]`) holds what each one looks like.
+export const AppColorSchema = z.enum([
+  'olive',
+  'graphite',
+  'rose',
+  'amber',
+  'emerald',
+  'cyan',
+  'blue',
+  'violet',
+])
+
+export type AppColor = z.infer<typeof AppColorSchema>
+
 // `auto` follows the app theme.
 export const ReadingThemeSchema = z.enum(['auto', 'light', 'sepia', 'dark', 'contrast'])
 export type ReadingTheme = z.infer<typeof ReadingThemeSchema>
@@ -268,7 +283,12 @@ export type EpubTypography = z.infer<typeof EpubTypographySchema>
 export const SettingsSchema = z
   .object({
     appTheme: AppThemeSchema.default('system'),
+    appColor: AppColorSchema.default('olive'),
     readingTheme: ReadingThemeSchema.default('auto'),
+    // Manual adjustments on top of any reading theme. 1 is the theme as designed: contrast below 1
+    // moves the text toward the page, brightness below 1 darkens the page.
+    readingContrast: z.number().min(0).max(1).default(1),
+    readingBrightness: z.number().min(0).max(1).default(1),
     epub: EpubTypographySchema.default(() => EpubTypographySchema.parse({})),
   })
   .strict()

@@ -4,7 +4,13 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LibraryDatabase, migrations } from '@main/database'
-import { BookIdSchema, SettingsSchema, defaultSettings, type Settings } from '@shared/contracts'
+import {
+  AppColorSchema,
+  BookIdSchema,
+  SettingsSchema,
+  defaultSettings,
+  type Settings,
+} from '@shared/contracts'
 
 let directory: string
 let path: string
@@ -23,7 +29,10 @@ afterEach(async () => {
 
 const changed: Settings = {
   appTheme: 'dark',
+  appColor: 'rose',
   readingTheme: 'sepia',
+  readingContrast: 0.6,
+  readingBrightness: 0.35,
   epub: { font: 'sans', fontSize: 24, lineHeight: 1.5, margins: 'wide' },
 }
 
@@ -32,7 +41,10 @@ test('an empty record parses to the defaults that reproduce the original look', 
 
   expect(defaultSettings).toEqual({
     appTheme: 'system',
+    appColor: 'olive',
     readingTheme: 'auto',
+    readingContrast: 1,
+    readingBrightness: 1,
     epub: { font: 'serif', fontSize: 19, lineHeight: 1.85, margins: 'medium' },
   })
 })
@@ -45,10 +57,25 @@ test('a record written before a later field existed still parses', () => {
   })
 })
 
+test('every app colour the schema names parses and an old record gets the original look', () => {
+  for (const appColor of AppColorSchema.options)
+    expect(SettingsSchema.parse({ appColor }).appColor).toBe(appColor)
+
+  const old = SettingsSchema.parse({ appTheme: 'dark', readingTheme: 'sepia', epub: {} })
+
+  expect(old).toMatchObject({ appColor: 'olive', readingContrast: 1, readingBrightness: 1 })
+})
+
 test('settings reject unknown fields and out-of-range values', () => {
   const invalid: unknown[] = [
     { appTheme: 'blue' },
     { readingTheme: 'neon' },
+    { appColor: 'magenta' },
+    { readingContrast: -0.1 },
+    { readingContrast: 1.1 },
+    { readingBrightness: -0.1 },
+    { readingBrightness: 1.1 },
+    { readingBrightness: '0.5' },
     { extra: true },
     { epub: { font: 'comic' } },
     { epub: { fontSize: 11 } },
