@@ -118,3 +118,28 @@ export function queryDb<T extends Record<string, unknown>>(
     db.close()
   }
 }
+
+// Selects the chapter heading of garden.epub with the mouse, retrying while Foliate replaces its frames.
+export async function selectEpubHeading(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      for (const frame of page.frames()) {
+        if (!frame.url().startsWith('blob:')) continue
+
+        const heading = frame.getByRole('heading', { name: 'El umbral', exact: true })
+
+        if (!(await heading.isVisible().catch(() => false))) continue
+
+        try {
+          await selectWithMouse(page, heading)
+
+          return true
+        } catch {
+          /* Foliate can replace a frame during reflow. */
+        }
+      }
+
+      return false
+    })
+    .toBe(true)
+}

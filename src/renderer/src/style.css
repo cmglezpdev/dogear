@@ -425,8 +425,8 @@ foliate-view {
 }
 .pdf-highlight {
   position: absolute;
-  opacity: 0.36;
-  mix-blend-mode: multiply;
+  opacity: var(--highlight-opacity, 0.36);
+  mix-blend-mode: var(--highlight-blend, multiply);
 }
 .pdf-page .textLayer {
   z-index: 2;

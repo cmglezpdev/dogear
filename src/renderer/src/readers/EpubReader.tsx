@@ -20,7 +20,7 @@ import {
 } from '@shared/contracts'
 import { useDwell } from './dwell'
 import { columnWidths, epubCss } from './epubStyle'
-import { readingThemes } from './themes'
+import { highlightStyle, readingThemes } from './themes'
 import { useReadingTheme } from './useReadingTheme'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '@/components/ui/button'
@@ -138,20 +138,33 @@ export function EpubReader({ book, panel, theme, typography, onProgress, onVisit
   useDwell(locationPage, (page) => onVisit?.({ book_id: book.id, page }))
 
   // Theme and typography. The view is styled in place, so a change never reopens the book.
-  const palette = readingThemes[useReadingTheme(theme)]
+  const resolved = useReadingTheme(theme)
+  const palette = readingThemes[resolved]
+  const highlight = highlightStyle(resolved)
 
-  const style = { css: epubCss(palette, typography), column: columnWidths[typography.margins] }
+  const style = {
+    css: epubCss(palette, typography),
+    column: columnWidths[typography.margins],
+    highlight,
+  }
+
   const styleRef = useRef(style)
 
   styleRef.current = style
 
   const applyStyle = useCallback((): void => {
-    const renderer = view.current?.renderer
+    const element = view.current
 
-    if (!renderer) return
+    if (!element?.renderer) return
 
-    renderer.setAttribute('max-inline-size', styleRef.current.column)
-    renderer.setStyles(styleRef.current.css)
+    const { css, column, highlight } = styleRef.current
+
+    element.renderer.setAttribute('max-inline-size', column)
+    element.renderer.setStyles(css)
+
+    // Foliate's overlayer reads these two variables, which inherit into its shadow tree.
+    element.style.setProperty('--overlayer-highlight-opacity', String(highlight.opacity))
+    element.style.setProperty('--overlayer-highlight-blend-mode', highlight.blend)
   }, [])
 
   useEffect(() => {

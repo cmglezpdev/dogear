@@ -23,7 +23,7 @@ import {
 import type { Book, PageVisit, ReadingProgress, ReadingTheme } from '@shared/contracts'
 import { openPdf } from './pdf'
 import { useDwell } from './dwell'
-import { pdfPageColors } from './themes'
+import { highlightStyle, pdfPageColors } from './themes'
 import { useReadingTheme } from './useReadingTheme'
 import {
   useAnnotations,
@@ -56,7 +56,9 @@ interface Props {
 
 export function PdfReader({ book, panel, theme, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
-  const pageColors = pdfPageColors(useReadingTheme(theme))
+  const resolvedTheme = useReadingTheme(theme)
+  const pageColors = pdfPageColors(resolvedTheme)
+  const highlight = highlightStyle(resolvedTheme)
 
   // Tool, ink and selection state
   const [tool, setTool] = useState<InkTool>('read')
@@ -551,9 +553,11 @@ export function PdfReader({ book, panel, theme, onProgress, onVisit }: Props) {
             aria-label="PDF reader"
             data-current-page={page}
             style={
-              pageColors
-                ? ({ '--page-background': pageColors.background } as CSSProperties)
-                : undefined
+              {
+                '--page-background': pageColors?.background,
+                '--highlight-opacity': highlight.opacity,
+                '--highlight-blend': highlight.blend,
+              } as CSSProperties
             }
             onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
           >
