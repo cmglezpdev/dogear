@@ -1,5 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { mkdtemp, rm, copyFile } from 'node:fs/promises'
+import { PDFDocument } from 'pdf-lib'
+import { mkdtemp, rm, copyFile, writeFile } from 'node:fs/promises'
+import { crc32, deflateSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
@@ -312,6 +314,87 @@ test('a PDF recolours its pages with the reading theme and keeps its text select
     // Back to Light restores the paper.
     await chooseReadingTheme(page, 'Light')
     await expect.poll(async () => brightness(await paperPixel(page))).toBeGreaterThan(240)
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+// A PNG of one solid colour, small enough to build here without an image fixture.
+function solidPng(size: number, [r, g, b]: [number, number, number]): Uint8Array {
+  const chunk = (type: string, body: Buffer): Buffer => {
+    const data = Buffer.concat([Buffer.from(type), body])
+    const frame = Buffer.alloc(8)
+
+    frame.writeUInt32BE(body.length, 0)
+    frame.writeUInt32BE(crc32(data), 4)
+
+    return Buffer.concat([frame.subarray(0, 4), data, frame.subarray(4)])
+  }
+
+  const header = Buffer.alloc(13)
+
+  header.writeUInt32BE(size, 0)
+  header.writeUInt32BE(size, 4)
+  header.set([8, 2, 0, 0, 0], 8)
+
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array(size).fill([r, g, b]).flat())])
+
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array<Buffer>(size).fill(row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
+test('a dark reading theme recolours the paper of a PDF and leaves its images alone', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-appearance-image-'))
+  const source = join(data, 'image.pdf')
+  const pdf = await PDFDocument.create()
+  const red: [number, number, number] = [200, 30, 30]
+
+  pdf.setTitle('Una imagen')
+
+  // The image covers the middle of the page and leaves paper around it.
+  pdf
+    .addPage([400, 400])
+    .drawImage(await pdf.embedPng(solidPng(8, red)), { x: 100, y: 100, width: 200, height: 200 })
+
+  await writeFile(source, await pdf.save())
+
+  const app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await importThroughDialog(app, source)
+    await page.getByRole('button', { name: /Una imagen/ }).click()
+    await expect(page.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
+
+    const imagePixel = (): Promise<number[]> =>
+      page.locator('[data-page="1"] canvas').evaluate((canvas) => {
+        if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Not a canvas.')
+
+        const context = canvas.getContext('2d')
+
+        return Array.from(
+          context?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data ?? [],
+        )
+      })
+
+    await chooseReadingTheme(page, 'Light')
+    await expect.poll(imagePixel).toEqual([...red, 255])
+
+    await chooseReadingTheme(page, 'Dark')
+    await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(60)
+    expect(await imagePixel()).toEqual([...red, 255])
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.screenshot({ path: 'tests/e2e/screenshots/pdf-theme-dark-image.png' })
+
+    expect(errors).toEqual([])
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

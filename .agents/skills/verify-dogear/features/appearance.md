@@ -35,5 +35,5 @@ Preconditions:
 - Radix toggle groups are `radiogroup` and `radio` to the accessibility tree, not `group` and `button`. Two groups hold a `Dark`, so scope the click with `--in '[role=radiogroup][aria-label="App theme"]'` or `"Reading theme"`.
 - `matchMedia('(prefers-color-scheme: dark)')` stays light under the harness's emulation. A script that needs it drops the emulation first: `await page.emulateMedia({ colorScheme: null })` inside `dg run`, as `useAppColorScheme` does in `tests/e2e/helpers.ts`.
 - The Foliate area around an EPUB takes the theme background from `--theme-bg-color` in the injected stylesheet. A screenshot taken before the restyle shows the old colour for a moment.
-- PDF recolouring uses PDF.js `pageColors`. It was checked on the fixture, which has no images. An image in a PDF is meant to stay as drawn and is not verified.
+- PDF recolouring is `recolourPage` (`src/renderer/src/readers/pdfRecolour.ts`), run on the rendered pixels. It skips the image areas PDF.js records, so an image stays as drawn; a scanned PDF, which is one image per page, therefore keeps its paper. The E2E test builds a PDF with an image to check this.
 - A blended highlight differs from the sRGB maths by a few levels on a wide-gamut display. Compare by nearness, not equality.

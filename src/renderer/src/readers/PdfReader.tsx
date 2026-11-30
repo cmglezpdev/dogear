@@ -23,7 +23,8 @@ import {
 import type { Book, PageVisit, ReadingProgress, ReadingTheme } from '@shared/contracts'
 import { openPdf } from './pdf'
 import { useDwell } from './dwell'
-import { highlightStyle, pdfPageColors } from './themes'
+import { hexToRgb, highlightStyle, pdfPageColors } from './themes'
+import { recolourPage } from './pdfRecolour'
 import { useReadingTheme } from './useReadingTheme'
 import {
   useAnnotations,
@@ -778,7 +779,7 @@ function PdfPage({
   pdf: PDFDocumentProxy
   number: number
   scale: number
-  // PDF.js page colours. Both are unset for a page drawn as the PDF made it.
+  // The reading theme's page colours. Both are unset for a page drawn as the PDF made it.
   background?: string
   foreground?: string
   onSize: (page: number, width: number, height: number) => void
@@ -824,14 +825,36 @@ function PdfPage({
           viewport: view,
         })
 
+        // A themed page is drawn off screen, then recoloured onto the visible canvas.
+        const colors =
+          background && foreground
+            ? { background: hexToRgb(background), foreground: hexToRgb(foreground) }
+            : null
+
+        const target = colors ? document.createElement('canvas') : element
+
+        target.width = element.width
+        target.height = element.height
+
         render = page.render({
-          canvas: element,
+          canvas: target,
           viewport: view,
           transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
-          pageColors: background && foreground ? { background, foreground } : undefined,
+          recordImages: colors !== null,
         })
 
         await Promise.all([render.promise, layer.render()])
+        if (cancelled) return
+
+        if (colors) {
+          const image = target.getContext('2d')?.getImageData(0, 0, target.width, target.height)
+
+          if (!image) throw new Error('Could not read the rendered page.')
+
+          recolourPage(image.data, image.width, image.height, colors, page.imageCoordinates ?? [])
+          element.getContext('2d')?.putImageData(image, 0, 0)
+        }
+
         if (!cancelled) element.dataset.rendered = 'true'
       })
       .catch((error) => {

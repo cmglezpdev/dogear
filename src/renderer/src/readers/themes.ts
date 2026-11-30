@@ -30,8 +30,8 @@ export function resolveReadingTheme(
   return setting
 }
 
-// PDF pages are canvases. PDF.js recolours them with `pageColors` and leaves images alone. The
-// light theme draws the page as the PDF made it, so it passes none.
+// PDF pages are canvases, recoloured after rendering by `recolourPage`. The light theme draws the
+// page as the PDF made it, so it has no colours.
 export function pdfPageColors(
   theme: ResolvedReadingTheme,
 ): { background: string; foreground: string } | undefined {
