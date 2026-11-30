@@ -122,7 +122,9 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await expect(page.locator('.pdf-highlight')).toHaveCSS('background-color', 'rgb(128, 188, 121)')
     await note.getByRole('button', { name: 'Edit comment' }).click()
     await expect(note.getByRole('button', { name: 'Save comment' })).toBeDisabled()
-    await note.getByRole('textbox', { name: 'Note comment' }).fill('Comment revisado')
+
+    await note.getByRole('textbox', { name: 'Note comment' }).fill('Revisión del jardín')
+
     await note.getByRole('button', { name: 'Save comment' }).click()
 
     await expect(page.locator('body')).not.toContainText(
@@ -193,6 +195,30 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(page.locator('.note-item')).toHaveCount(3)
 
+    await test.step('search notes by text and colour', async () => {
+      const search = page.getByRole('searchbox', { name: 'Search notes' })
+      const notesTab = page.getByRole('tab', { name: /^Notes/ })
+
+      await expect(notesTab).toHaveText('Notes 3')
+      await search.fill('REVISION')
+      await expect(page.locator('.note-item')).toHaveCount(1)
+      await expect(page.locator('.note-item')).toContainText('Revisión del jardín')
+      await expect(notesTab).toHaveText('Notes 1')
+      await filter.getByRole('radio', { name: 'Yellow', exact: true }).click()
+      await expect(page.locator('.note-item')).toHaveCount(0)
+      await expect(notesTab).toHaveText('Notes 0')
+      await expect(page.getByText('No notes match your search.')).toBeVisible()
+      await filter.getByRole('radio', { name: 'Green', exact: true }).click()
+      await expect(page.locator('.note-item')).toHaveCount(1)
+      await filter.getByRole('radio', { name: 'All', exact: true }).click()
+      await search.fill('inexistente')
+      await expect(page.locator('.note-item')).toHaveCount(0)
+      await expect(page.getByText('No notes match your search.')).toBeVisible()
+      await search.fill('')
+      await expect(page.locator('.note-item')).toHaveCount(3)
+      await expect(notesTab).toHaveText('Notes 3')
+    })
+
     await page.screenshot({ path: 'tests/e2e/screenshots/pdf-marks.png' })
     expect(errors).toEqual([])
 
@@ -208,7 +234,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
       .click()
 
-    await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveText('Comment revisado')
+    await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveText('Revisión del jardín')
 
     await page.getByRole('button', { name: 'Close', exact: true }).click()
 

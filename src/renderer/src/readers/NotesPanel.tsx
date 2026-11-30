@@ -1,8 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { compare } from 'foliate-js/epubcfi.js'
 import type { Annotation, AnnotationColor } from '@shared/contracts'
+import { matchesSearch, noteSearchText } from '@shared/search'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { RichText, RichTextEditor, bodyTooLong } from './RichText'
@@ -28,8 +30,9 @@ export function NotesPanel({
   children?: ReactNode
 }) {
   const [filter, setFilter] = useState<AnnotationColor | null>(null)
+  const [query, setQuery] = useState('')
 
-  const items = useMemo(
+  const searchableItems = useMemo(
     () =>
       [...store.annotations]
         .sort((a, b) => {
@@ -44,9 +47,26 @@ export function NotesPanel({
 
           return 0
         })
-        .filter((item) => !filter || item.color === filter),
-    [store.annotations, filter],
+        .map((item) => ({ item, searchText: noteSearchText(item) })),
+    [store.annotations],
   )
+
+  const items = useMemo(
+    () =>
+      searchableItems
+        .filter(
+          ({ item, searchText }) =>
+            (!filter || item.color === filter) && matchesSearch(searchText, query),
+        )
+        .map(({ item }) => item),
+    [searchableItems, filter, query],
+  )
+
+  const emptyMessage = !store.annotations.length
+    ? 'Select a passage to highlight it and add a comment.'
+    : query.trim()
+      ? 'No notes match your search.'
+      : 'No notes in this color.'
 
   return (
     <aside className="side-panel" aria-label="Reading panel">
@@ -59,7 +79,7 @@ export function NotesPanel({
           <TabsTrigger value="notes" className="text-[13px]">
             Notes{' '}
             <Badge variant="secondary" className="px-1.5 text-[10px]">
-              {store.annotations.length}
+              {items.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="contents" className="text-[13px]">
@@ -73,17 +93,20 @@ export function NotesPanel({
           </TabsContent>
 
           <TabsContent value="notes">
+            <Input
+              type="search"
+              aria-label="Search notes"
+              placeholder="Search notes…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="mb-3"
+            />
+
             <div className="pb-3">
               <ColorChoices label="Filter by color" allowAll value={filter} onChange={setFilter} />
             </div>
 
-            {!items.length && (
-              <p>
-                {filter
-                  ? 'No notes in this color.'
-                  : 'Select a passage to highlight it and add a comment.'}
-              </p>
-            )}
+            {!items.length && <p>{emptyMessage}</p>}
 
             <div className="grid gap-[18px] pt-2">
               {items.map((item) => (
