@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dog Ear: bocetos de ícono</title>
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 28px 20px;
+      }
+      .item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+      }
+      .big {
+        width: 100%;
+        max-width: 200px;
+        aspect-ratio: 1;
+        filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+      }
+      .name {
+        font: 600 14px var(--font-sans, system-ui);
+        color: var(--foreground, #eee);
+      }
+      .desc {
+        font: 12px/1.4 var(--font-sans, system-ui);
+        color: var(--muted-foreground, #999);
+        max-width: 210px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#F0925A" />
+          <stop offset="1" stop-color="#D4602B" />
+        </linearGradient>
+        <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#F7CD6B" />
+          <stop offset="1" stop-color="#EDA93A" />
+        </linearGradient>
+        <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#34526B" />
+          <stop offset="1" stop-color="#1D3345" />
+        </linearGradient>
+        <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3F7A68" />
+          <stop offset="1" stop-color="#27544A" />
+        </linearGradient>
+        <linearGradient id="gE" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3A2D26" />
+          <stop offset="1" stop-color="#211915" />
+        </linearGradient>
+        <linearGradient id="gF" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FBF3E4" />
+          <stop offset="1" stop-color="#EFE2C8" />
+        </linearGradient>
+      </defs>
+
+      <!-- 1. La esquina: una página con la esquina doblada -->
+      <symbol id="i1" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#gA)" />
+        <path
+          d="M298,212 H572 L762,402 V816 a36,36 0 0 1 -36,36 H298 a36,36 0 0 1 -36,-36 V248 a36,36 0 0 1 36,-36 Z"
+          fill="#7A2E0E"
+          opacity=".25"
+        />
+        <path
+          d="M298,192 H572 L762,382 V796 a36,36 0 0 1 -36,36 H298 a36,36 0 0 1 -36,-36 V228 a36,36 0 0 1 36,-36 Z"
+          fill="#FBF3E4"
+        />
+        <path d="M572,192 L762,382 H608 a36,36 0 0 1 -36,-36 Z" fill="#E3CFA9" />
+        <g fill="#E8D9BE">
+          <rect x="342" y="470" width="340" height="30" rx="15" />
+          <rect x="342" y="560" width="340" height="30" rx="15" />
+          <rect x="342" y="650" width="220" height="30" rx="15" />
+        </g>
+      </symbol>
+
+      <!-- 2. Libro abierto con una esquina doblada -->
+      <symbol id="i2" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#gC)" />
+        <rect x="172" y="322" width="680" height="476" rx="30" fill="#E07A3F" />
+        <path
+          d="M512,330 C440,280 330,270 200,300 V740 C330,710 440,720 512,770 Z"
+          fill="#FBF3E4"
+        />
+        <path
+          d="M512,330 C584,282 660,272 716,281 L824,400 V740 C694,710 584,720 512,770 Z"
+          fill="#F3E8D2"
+        />
+        <path d="M716,281 L824,400 L724,390 Z" fill="#D9C39A" />
+        <g fill="none" stroke="#E2D2B4" stroke-width="18" stroke-linecap="round">
+          <path d="M250,400 C340,380 420,388 470,412" />
+          <path d="M250,490 C340,470 420,478 470,502" />
+          <path d="M250,580 C340,560 420,568 470,592" />
+          <path d="M554,412 C596,392 640,384 680,384" />
+          <path d="M554,502 C604,478 684,470 774,490" />
+          <path d="M554,592 C604,568 684,560 774,580" />
+        </g>
+      </symbol>
+
+      <!-- 3. Página-perro: la esquina doblada es la oreja -->
+      <symbol id="i3" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#gB)" />
+        <path
+          d="M292,252 H552 L792,492 V752 a60,60 0 0 1 -60,60 H292 a60,60 0 0 1 -60,-60 V312 a60,60 0 0 1 60,-60 Z"
+          fill="#8A5A12"
+          opacity=".22"
+        />
+        <path
+          d="M292,232 H552 L792,472 V732 a60,60 0 0 1 -60,60 H292 a60,60 0 0 1 -60,-60 V292 a60,60 0 0 1 60,-60 Z"
+          fill="#FBF3E4"
+        />
+        <path d="M552,232 L792,472 H612 a60,60 0 0 1 -60,-60 Z" fill="#8A5A3C" />
+        <circle cx="400" cy="548" r="32" fill="#3B2A20" />
+        <circle cx="624" cy="548" r="32" fill="#3B2A20" />
+        <path
+          d="M462,630 H562 a18,18 0 0 1 14,30 L526,706 a18,18 0 0 1 -28,0 L448,660 a18,18 0 0 1 14,-30 Z"
+          fill="#3B2A20"
+        />
+      </symbol>
+
+      <!-- 4. Cabeza de perro con orejas caídas -->
+      <symbol id="i4" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#gA)" />
+        <path
+          id="ear4"
+          d="M372,262 C250,240 166,326 178,470 C188,590 266,632 324,580 L350,330 Z"
+          fill="#6B4129"
+        />
+        <use href="#ear4" transform="translate(1024,0) scale(-1,1)" />
+        <rect x="312" y="252" width="400" height="500" rx="190" fill="#FBF3E4" />
+        <ellipse cx="512" cy="622" rx="128" ry="100" fill="#FFFFFF" />
+        <circle cx="430" cy="468" r="28" fill="#3B2A20" />
+        <circle cx="594" cy="468" r="28" fill="#3B2A20" />
+        <ellipse cx="512" cy="580" rx="50" ry="36" fill="#3B2A20" />
+        <path
+          d="M512,616 V650 M512,650 Q482,684 448,660 M512,650 Q542,684 576,660"
+          fill="none"
+          stroke="#3B2A20"
+          stroke-width="16"
+          stroke-linecap="round"
+        />
+      </symbol>
+
+      <!-- 5. Libro-perro: las dos esquinas dobladas son las orejas -->
+      <symbol id="i5" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#gD)" />
+        <rect x="172" y="322" width="680" height="476" rx="30" fill="#17332C" />
+        <path
+          id="pg5"
+          d="M512,330 C584,282 660,272 716,281 L824,400 V740 C694,710 584,720 512,770 Z"
+          fill="url(#gF)"
+        />
+        <use href="#pg5" transform="translate(1024,0) scale(-1,1)" />
+        <path id="fl5" d="M716,281 L824,400 L724,390 Z" fill="#8A5A3C" />
+        <use href="#fl5" transform="translate(1024,0) scale(-1,1)" />
+        <path d="M512,336 V764" stroke="#D9C8A6" stroke-width="8" />
+        <circle cx="372" cy="500" r="30" fill="#3B2A20" />
+        <circle cx="652" cy="500" r="30" fill="#3B2A20" />
+        <ellipse cx="512" cy="612" rx="52" ry="38" fill="#3B2A20" />
+      </symbol>
+
+      <!-- 6. Monograma D con la esquina doblada -->
+      <symbol id="i6" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#gE)" />
+        <path
+          d="M470,212 H520 C700,212 800,350 800,512 C800,674 700,812 520,812 H330 a40,40 0 0 1 -40,-40 V392 Z"
+          fill="#FBF3E4"
+        />
+        <path d="M470,212 V352 a40,40 0 0 1 -40,40 H290 Z" fill="#E07A3F" />
+        <g fill="#E3D3B5">
+          <rect x="380" y="486" width="300" height="30" rx="15" />
+          <rect x="380" y="570" width="300" height="30" rx="15" />
+          <rect x="380" y="654" width="190" height="30" rx="15" />
+        </g>
+      </symbol>
+    </svg>
+
+    <div class="grid">
+      <div class="item">
+        <svg class="big"><use href="#i1" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#i1" /></svg
+          ><svg width="32" height="32"><use href="#i1" /></svg
+          ><svg width="16" height="16"><use href="#i1" /></svg>
+        </div>
+        <div class="name">1 · La esquina</div>
+        <div class="desc">Una página con la esquina doblada. El dog ear literal.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#i2" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#i2" /></svg
+          ><svg width="32" height="32"><use href="#i2" /></svg
+          ><svg width="16" height="16"><use href="#i2" /></svg>
+        </div>
+        <div class="name">2 · Libro abierto</div>
+        <div class="desc">Libro abierto con la esquina de una página doblada.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#i3" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#i3" /></svg
+          ><svg width="32" height="32"><use href="#i3" /></svg
+          ><svg width="16" height="16"><use href="#i3" /></svg>
+        </div>
+        <div class="name">3 · Página-perro</div>
+        <div class="desc">La página es la cara y la esquina doblada es la oreja.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#i4" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#i4" /></svg
+          ><svg width="32" height="32"><use href="#i4" /></svg
+          ><svg width="16" height="16"><use href="#i4" /></svg>
+        </div>
+        <div class="name">4 · Perro</div>
+        <div class="desc">Cabeza de perro con orejas caídas, sin libro.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#i5" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#i5" /></svg
+          ><svg width="32" height="32"><use href="#i5" /></svg
+          ><svg width="16" height="16"><use href="#i5" /></svg>
+        </div>
+        <div class="name">5 · Libro-perro</div>
+        <div class="desc">Libro abierto de frente: las dos esquinas dobladas son las orejas.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#i6" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#i6" /></svg
+          ><svg width="32" height="32"><use href="#i6" /></svg
+          ><svg width="16" height="16"><use href="#i6" /></svg>
+        </div>
+        <div class="name">6 · Monograma D</div>
+        <div class="desc">Una D que es una página con la esquina doblada.</div>
+      </div>
+    </div>
+  </body>
+</html>

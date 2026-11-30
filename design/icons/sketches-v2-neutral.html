@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dogear: íconos neutros</title>
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 32px 20px;
+      }
+      .item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+      }
+      .big {
+        width: 100%;
+        max-width: 190px;
+        aspect-ratio: 1;
+        filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+      }
+      .name {
+        font: 600 14px var(--font-sans, system-ui);
+        color: var(--foreground, #eee);
+      }
+      .desc {
+        font: 12px/1.4 var(--font-sans, system-ui);
+        color: var(--muted-foreground, #999);
+        max-width: 210px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3D4136" />
+          <stop offset="1" stop-color="#23251F" />
+        </linearGradient>
+        <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FDFCF8" />
+          <stop offset="1" stop-color="#E9E8DF" />
+        </linearGradient>
+        <linearGradient id="sage" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8E9B7C" />
+          <stop offset="1" stop-color="#69755A" />
+        </linearGradient>
+
+        <!-- Shapes shared by the variants -->
+        <path
+          id="page"
+          d="M292,232 H552 L792,472 V732 a60,60 0 0 1 -60,60 H292 a60,60 0 0 1 -60,-60 V292 a60,60 0 0 1 60,-60 Z"
+        />
+        <path id="ear" d="M552,232 L792,472 H612 a60,60 0 0 1 -60,-60 Z" />
+        <g id="face">
+          <circle cx="400" cy="548" r="32" />
+          <circle cx="624" cy="548" r="32" />
+          <path
+            d="M462,630 H562 a18,18 0 0 1 14,30 L526,706 a18,18 0 0 1 -28,0 L448,660 a18,18 0 0 1 14,-30 Z"
+          />
+        </g>
+        <path
+          id="dee"
+          d="M470,212 H520 C700,212 800,350 800,512 C800,674 700,812 520,812 H330 a40,40 0 0 1 -40,-40 V392 Z"
+        />
+        <path id="deeFold" d="M470,212 V352 a40,40 0 0 1 -40,40 H290 Z" />
+        <g id="deeFace">
+          <circle cx="440" cy="540" r="30" />
+          <circle cx="640" cy="540" r="30" />
+          <path
+            d="M494,620 H586 a17,17 0 0 1 13,28 L553,692 a17,17 0 0 1 -26,0 L481,648 a17,17 0 0 1 13,-28 Z"
+          />
+        </g>
+      </defs>
+
+      <!-- A. Página-perro, papel sobre tinta -->
+      <symbol id="a" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#ink)" />
+        <use href="#page" fill="#F8F7F3" />
+        <use href="#ear" fill="#A3A898" />
+        <use href="#face" fill="#292B26" />
+      </symbol>
+
+      <!-- B. Página-perro, tinta sobre papel -->
+      <symbol id="b" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#paper)" />
+        <use href="#page" fill="#33372E" />
+        <use href="#ear" fill="#8C9182" />
+        <use href="#face" fill="#F8F7F3" />
+      </symbol>
+
+      <!-- C. Página-perro con el verde salvia de la app -->
+      <symbol id="c" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#sage)" />
+        <use href="#page" fill="#F8F7F3" />
+        <use href="#ear" fill="#33372E" />
+        <use href="#face" fill="#33372E" />
+      </symbol>
+
+      <!-- D. Monograma, papel sobre tinta, sin renglones -->
+      <symbol id="d" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#ink)" />
+        <use href="#dee" fill="#F8F7F3" />
+        <use href="#deeFold" fill="#A3A898" />
+      </symbol>
+
+      <!-- E. Monograma, tinta sobre papel -->
+      <symbol id="e" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#paper)" />
+        <use href="#dee" fill="#33372E" />
+        <use href="#deeFold" fill="#8C9182" />
+      </symbol>
+
+      <!-- F. D-perro: el monograma con la cara -->
+      <symbol id="f" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="230" fill="url(#ink)" />
+        <use href="#dee" fill="#F8F7F3" />
+        <use href="#deeFold" fill="#A3A898" />
+        <use href="#deeFace" fill="#292B26" />
+      </symbol>
+    </svg>
+
+    <div class="grid">
+      <div class="item">
+        <svg class="big"><use href="#a" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#a" /></svg
+          ><svg width="32" height="32"><use href="#a" /></svg
+          ><svg width="16" height="16"><use href="#a" /></svg>
+        </div>
+        <div class="name">A · Página-perro, oscuro</div>
+        <div class="desc">El 3 en papel sobre tinta. La oreja es un gris.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#b" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#b" /></svg
+          ><svg width="32" height="32"><use href="#b" /></svg
+          ><svg width="16" height="16"><use href="#b" /></svg>
+        </div>
+        <div class="name">B · Página-perro, claro</div>
+        <div class="desc">El mismo, invertido: tinta sobre papel.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#c" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#c" /></svg
+          ><svg width="32" height="32"><use href="#c" /></svg
+          ><svg width="16" height="16"><use href="#c" /></svg>
+        </div>
+        <div class="name">C · Página-perro, salvia</div>
+        <div class="desc">Un solo color: el verde que la app ya usa en el progreso.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#d" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#d" /></svg
+          ><svg width="32" height="32"><use href="#d" /></svg
+          ><svg width="16" height="16"><use href="#d" /></svg>
+        </div>
+        <div class="name">D · Monograma, oscuro</div>
+        <div class="desc">El 6 sin naranja y sin renglones.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#e" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#e" /></svg
+          ><svg width="32" height="32"><use href="#e" /></svg
+          ><svg width="16" height="16"><use href="#e" /></svg>
+        </div>
+        <div class="name">E · Monograma, claro</div>
+        <div class="desc">El mismo, invertido.</div>
+      </div>
+      <div class="item">
+        <svg class="big"><use href="#f" /></svg>
+        <div class="sizes">
+          <svg width="64" height="64"><use href="#f" /></svg
+          ><svg width="32" height="32"><use href="#f" /></svg
+          ><svg width="16" height="16"><use href="#f" /></svg>
+        </div>
+        <div class="name">F · D-perro</div>
+        <div class="desc">El 3 y el 6 juntos: la D con la cara, y el doblez es la oreja.</div>
+      </div>
+    </div>
+  </body>
+</html>

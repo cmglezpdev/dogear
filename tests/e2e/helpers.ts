@@ -21,7 +21,14 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   if (process.env.DOGEAR_E2E_VISIBLE === '1') delete env.DOGEAR_BACKGROUND
   else env.DOGEAR_BACKGROUND = '1'
 
-  return electron.launch({ args: [resolve('.')], env })
+  const app = await electron.launch({ args: [resolve('.')], env })
+
+  // Chromium does not hit-test an element while it takes part in a view transition, so the reader
+  // ignores the mouse for the length of the morph. Specs that are not about the transition run
+  // with reduced motion; transition.spec.ts turns motion back on.
+  await (await app.firstWindow()).emulateMedia({ reducedMotion: 'reduce' })
+
+  return app
 }
 
 // Playwright emulates `prefers-color-scheme: light` in every window it opens, which would hide what
@@ -109,6 +116,18 @@ export async function expectEpubHeading(page: Page, heading: string): Promise<vo
       return false
     })
     .toBe(true)
+}
+
+// A PDF comment editor opens with autofocus, which Tiptap applies a frame later and which puts the
+// caret back at the end. `fill` selects the old text first, so filling before that frame appends
+// instead of replacing. Wait for the focus. An EPUB comment editor does not take the focus in the
+// tests, so they fill it directly; they only fill empty editors.
+export async function fillEditor(
+  editor: import('@playwright/test').Locator,
+  text: string,
+): Promise<void> {
+  await expect(editor).toBeFocused()
+  await editor.fill(text)
 }
 
 export async function selectWithMouse(

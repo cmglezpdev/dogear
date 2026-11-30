@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dogear icon</title>
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 100vh;
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+      section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        padding: 32px;
+      }
+      .light {
+        background: #f8f7f3;
+        color: #292b26;
+      }
+      .dark {
+        background: #20221e;
+        color: #e3e5db;
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      The master artwork. `pnpm icons` rasterises the <svg id="icon"> below into resources/icons/.
+      The canvas is 1024 with the macOS margin: the body is 824 wide, centred, and the page-dog
+      glyph is drawn on a 1024 grid scaled into it. Colours are the app's paper and ink only.
+    -->
+    <section class="light">
+      <svg
+        id="icon"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 1024 1024"
+        width="256"
+        height="256"
+      >
+        <defs>
+          <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3D4136" />
+            <stop offset="1" stop-color="#23251F" />
+          </linearGradient>
+        </defs>
+        <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ink)" />
+        <g transform="translate(100 100) scale(0.8046875)">
+          <!-- Page -->
+          <path
+            d="M292,232 H552 L792,472 V732 a60,60 0 0 1 -60,60 H292 a60,60 0 0 1 -60,-60 V292 a60,60 0 0 1 60,-60 Z"
+            fill="#F8F7F3"
+          />
+          <!-- Folded corner: the ear -->
+          <path d="M552,232 L792,472 H612 a60,60 0 0 1 -60,-60 Z" fill="#A3A898" />
+          <!-- Eyes and nose -->
+          <g fill="#292B26">
+            <circle cx="400" cy="548" r="32" />
+            <circle cx="624" cy="548" r="32" />
+            <path
+              d="M462,630 H562 a18,18 0 0 1 14,30 L526,706 a18,18 0 0 1 -28,0 L448,660 a18,18 0 0 1 14,-30 Z"
+            />
+          </g>
+        </g>
+      </svg>
+      <div class="sizes">
+        <svg width="128" height="128"><use href="#icon" /></svg>
+        <svg width="64" height="64"><use href="#icon" /></svg>
+        <svg width="32" height="32"><use href="#icon" /></svg>
+        <svg width="16" height="16"><use href="#icon" /></svg>
+      </div>
+      <span>Light</span>
+    </section>
+    <section class="dark">
+      <svg width="256" height="256"><use href="#icon" /></svg>
+      <div class="sizes">
+        <svg width="128" height="128"><use href="#icon" /></svg>
+        <svg width="64" height="64"><use href="#icon" /></svg>
+        <svg width="32" height="32"><use href="#icon" /></svg>
+        <svg width="16" height="16"><use href="#icon" /></svg>
+      </div>
+      <span>Dark</span>
+    </section>
+  </body>
+</html>

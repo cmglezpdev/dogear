@@ -18,7 +18,7 @@ import { LibraryDatabase } from './database'
 import { Library } from './library'
 import { isExternalLink } from './links'
 import { serveBook } from './protocol'
-import { background, showWindow, startInBackground } from './background'
+import { background, icon, showDockIcon, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
 
 if (process.env.DOGEAR_USER_DATA) app.setPath('userData', process.env.DOGEAR_USER_DATA)
@@ -48,6 +48,7 @@ let progress: ProgressWriter
 function createWindow(): void {
   const win = new BrowserWindow({
     title: 'Dogear',
+    icon,
     width: 1200,
     height: 850,
     minWidth: 760,
@@ -84,6 +85,7 @@ function createWindow(): void {
 void app.whenReady().then(() => {
   const data = app.getPath('userData')
 
+  showDockIcon()
   mkdirSync(data, { recursive: true })
   // DOGEAR_NOW starts the app's clock at a chosen instant. Automated tests use it to read on different days.
   db = new LibraryDatabase(join(data, 'dogear.db'), clockFromEnv(process.env.DOGEAR_NOW))
