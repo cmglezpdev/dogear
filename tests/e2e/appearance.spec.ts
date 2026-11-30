@@ -694,6 +694,9 @@ test('lowering contrast softens the text of an open EPUB in place and keeps the 
 
     // A drag that ends with Escape, with no release on the slider, saves what the reader shows.
     const thumb = (await openAppearance(page)).getByRole('slider', { name: 'Contrast' })
+
+    // Hovering waits for the popover to stop moving, so the box is where the thumb stays.
+    await thumb.hover()
     const box = await thumb.boundingBox()
 
     if (!box) throw new Error('The contrast slider has no box.')

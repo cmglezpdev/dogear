@@ -16,7 +16,7 @@
     "format": "prettier --write . && eslint --fix .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:e2e": "pnpm build && playwright test",
+    "test:e2e": "install-electron && pnpm build && playwright test",
     "fixtures": "node scripts/fixtures.mjs",
     "icons": "electron scripts/icons.mjs",
     "verify:dev": "node scripts/verify-dev.mjs",
