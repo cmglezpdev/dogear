@@ -48,7 +48,8 @@ test('a trackpad pinch zooms the PDF around the pointer and the shortcuts zoom i
     await expect(first.locator('canvas')).toHaveAttribute('data-rendered', 'true')
 
     const fit = await percent(page)
-    const pointer = await pointOf(first, 0.3, 0.4)
+    // Near the top of the page, so it stays inside the small window of the CI screen (1024×642).
+    const pointer = await pointOf(first, 0.3, 0.2)
 
     // Pinch out: the content grows and the point under the pointer stays under it.
     await page.mouse.move(pointer.x, pointer.y)
@@ -57,7 +58,7 @@ test('a trackpad pinch zooms the PDF around the pointer and the shortcuts zoom i
     await expect.poll(() => percent(page)).toBeGreaterThan(fit)
     await expect(first.locator('canvas')).toHaveAttribute('data-rendered', 'true')
 
-    const zoomedIn = await pointOf(first, 0.3, 0.4)
+    const zoomedIn = await pointOf(first, 0.3, 0.2)
 
     expect(Math.abs(zoomedIn.x - pointer.x)).toBeLessThan(3)
     expect(Math.abs(zoomedIn.y - pointer.y)).toBeLessThan(3)

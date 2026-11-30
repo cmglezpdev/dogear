@@ -39,7 +39,8 @@ test('PDF text follows the live page while drawing waits, and focused controls k
       }
     })
 
-    await page.mouse.move(before.x + before.width * 0.3, before.y + before.height * 0.4)
+    // Near the top of the page, so it stays inside the small window of the CI screen (1024×642).
+    await page.mouse.move(before.x + before.width * 0.3, before.y + before.height * 0.2)
     await page.keyboard.down('Control')
 
     // Read the first live layout commit, before the delayed redraw can replace its text.
