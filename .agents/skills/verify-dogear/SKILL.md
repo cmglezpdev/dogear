@@ -30,7 +30,7 @@ dg launch             # add --now 2026-03-10T09:00:00 to start the app's clock o
 `launch` creates an empty data folder with `mkdtemp` (`$TMPDIR/dogear-verify-XXXXXX`), starts Electron with `DOGEAR_USER_DATA` set to it and `DOGEAR_BACKGROUND=1`, and returns only after the heading `Your library` is visible. By then main has run every migration and answered `books:list`, so the app is usable, with an empty library. It prints `ready: true`, the `data` folder and the `evidence` folder.
 
 - The window is invisible and never takes focus. Screenshots still work. `dg launch --visible` shows it, and then it does take focus.
-- There is no seed data. Import the CC0 fixtures `tests/fixtures/walk.pdf` (8 pages, title `Un paseo entre p\u00e1ginas`) and `tests/fixtures/garden.epub` (title `El jard\u00edn de las palabras`). `pnpm fixtures` regenerates them.
+- There is no seed data. Import the CC0 fixtures `tests/fixtures/walk.pdf` (8 pages, title `Un paseo entre páginas`) and `tests/fixtures/garden.epub` (title `El jardín de las palabras`). `pnpm fixtures` regenerates them.
 - `dg relaunch [--now <ISO>]` quits the app normally and starts it again on the same data. Use it to prove persistence, to load a new build, and to move to another day.
 - Teardown is `dg stop`. See Cleanup.
 

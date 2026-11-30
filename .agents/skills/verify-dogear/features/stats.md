@@ -23,7 +23,7 @@ Preconditions:
 - A fixed clock: `dg launch --now 2026-03-10T09:00:00`.
 - `walk.pdf` is imported. `dg db "SELECT count(*) AS n FROM page_visits"` is `0`.
 
-- **Read on day 1.** Run `dg click --role button --name "/^Un paseo entre p.ginas/"`, `dg wait --css '[data-current-page="1"]'`, then poll: `until dg db "SELECT count(*) AS n FROM page_visits WHERE day = '2026-03-10'" | grep -q '"n": 1'; do sleep 1; done`. One row is `2026-03-10`, page `1`.
+- **Read on day 1.** Run `dg click --role button --name "Un paseo entre páginas"`, `dg wait --css '[data-current-page="1"]'`, then poll: `until dg db "SELECT count(*) AS n FROM page_visits WHERE day = '2026-03-10'" | grep -q '"n": 1'; do sleep 1; done`. One row is `2026-03-10`, page `1`.
 - **A jump counts nothing.** Run `dg fill --role spinbutton --name "Go to page" --value 8`, `dg press --role spinbutton --name "Go to page" --key Enter`, `dg wait --css '[data-current-page="8"]'`, and at once `dg click --role button --name Library`. `dg db "SELECT page FROM page_visits ORDER BY page"` still lists only page `1`.
 - **Days 2 and 3.** For each of `2026-03-11T09:00:00` and `2026-03-12T09:00:00`: run `dg relaunch --now <that time>`, open the book, go to page 1 as in [Read a PDF](./read-pdf.md), poll for that day's row as above, then `dg click --role button --name Library`.
 - **Open statistics.** Run `dg click --role button --name "Statistics"`, `dg wait --role heading --name "Statistics"`, then `dg snapshot --path stats/00-stats.aria.yml`.
@@ -32,7 +32,7 @@ Preconditions:
 - **Heatmap.** `dg get --css '.heat-grid .heat-cell:not([data-level="0"])'` has `count` 3, and `dg get --css '.heat-grid .heat-cell'` has `count` 371.
 - **Tooltip.** Run `dg hover --css '.heat-grid .heat-cell[data-day="2026-03-10"]'`, `dg wait --role tooltip`, then `dg get --role tooltip`. It reads `March 10, 2026: 1 page, 0 min`.
 - **Minutes.** Run `dg click --role radio --name Minutes`. With no timed session the filled count is `0`. Run `dg click --role radio --name "Pages"` and it is 3 again.
-- **Books table.** `dg get --role row --name "/^Un paseo entre p.ginas/"` shows the progress, `3` pages, the time and `Mar 12, 2026`.
+- **Books table.** `dg get --role row --name "Un paseo entre páginas"` shows the progress, `3` pages, the time and `Mar 12, 2026`.
 - **Proof.** Run `dg screenshot --path stats/01-stats.png`, `dg db "SELECT day, page FROM page_visits ORDER BY day"` and `dg errors`.
 - **Broken streak.** In a new session, read on `2026-03-10` only, then `dg relaunch --now 2026-03-12T09:00:00` and open statistics. `Current streak` reads `0 days` and `Longest streak` reads `1 day`.
 

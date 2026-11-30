@@ -136,7 +136,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await page.getByRole('radio', { name: 'Sticky note', exact: true }).click()
     const paper = await page.locator('[data-page="1"]').boundingBox()
 
-    if (!paper) throw new Error('Page no visible')
+    if (!paper) throw new Error('Page not visible')
 
     await page.mouse.click(paper.x + paper.width * 0.78, paper.y + paper.height * 0.36)
     await page.getByRole('textbox', { name: 'Comment', exact: true }).fill('Volver a esta idea')
@@ -159,7 +159,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
 
     const inkPage = await page.locator('[data-page="1"]').boundingBox()
 
-    if (!inkPage) throw new Error('Page no visible')
+    if (!inkPage) throw new Error('Page not visible')
 
     const point = (x: number, y: number) => ({
       x: inkPage.x + inkPage.width * x,
@@ -179,7 +179,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await page.getByRole('radio', { name: 'Eraser', exact: true }).click()
     const eraserPage = await page.locator('[data-page="1"]').boundingBox()
 
-    if (!eraserPage) throw new Error('Page no visible')
+    if (!eraserPage) throw new Error('Page not visible')
 
     await draw(
       page,

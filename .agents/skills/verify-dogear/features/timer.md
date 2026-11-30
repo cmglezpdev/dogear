@@ -31,7 +31,7 @@ Preconditions:
 - **Short countdown.** Run `dg click --role button --name Timer`, `dg click --role radio --name "Countdown"`, `dg click --role radio --name Custom`, `dg fill --role textbox --name "Countdown minutes" --value "0,05"`, `dg click --role button --name Start`, then `dg wait --text "Time's up"`. `dg get --css .reading-timer --attr data-status` reads `finished`, and the newest session row is `countdown` with `seconds` 3 and `target_seconds` 3.
 - **Keep reading.** Run `dg click --role button --name "Keep reading"`, then `dg wait --css .reading-timer --attr data-status --value running`. Stop it with `dg hover --role timer --name "Reading time"` and `dg click --role button --name Stop`. A third row appears, a `stopwatch` with its own `id`.
 - **Leaving saves.** Start a stopwatch, wait until the clock passes `00:02`, and run `dg click --role button --name Library` without pausing. A new row holds those seconds.
-- **Card.** Run `dg get --role button --name "/^Un paseo entre p.ginas/"`. The card reads `<total> reading`, the sum of the rows, such as `<1 min reading`. Run `dg errors`.
+- **Card.** Run `dg get --role button --name "Un paseo entre páginas"`. The card reads `<total> reading`, the sum of the rows, such as `<1 min reading`. Run `dg errors`.
 
 ## Gotchas
 

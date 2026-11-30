@@ -25,7 +25,7 @@ A reader highlights selected text in one of four colours, comments on it, pins s
 
 Preconditions:
 
-- `walk.pdf` is imported and open on page 1: `dg click --role button --name "/^Un paseo entre p.ginas/"`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`.
+- `walk.pdf` is imported and open on page 1: `dg click --role button --name "Un paseo entre páginas"`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`.
 - The book has no marks: `dg db "SELECT count(*) AS n FROM annotations"` is `0`.
 
 - **Highlight.** Select the line and pick yellow. Run `dg select-text --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`, `dg wait --role dialog --name "Edit note"`, `dg click --in '[aria-label="Colors"]' --role radio --name Yellow --exact`, then `dg wait --css .pdf-highlight --count 1`. Picking the colour creates the highlight and closes the popover.
@@ -43,7 +43,7 @@ Preconditions:
 - **Jump.** Go to page 7 (see [Read a PDF](./read-pdf.md)), then run `dg click --in .note-item --role button --name '/^Go to/' --nth 0`, `dg wait --css '[data-current-page="1"]'` and `dg wait --css .pdf-highlight.mark-flash`.
 - **Note colour.** Run `dg click --in .note-item --role radio --name Green --exact --nth 0`, then `dg db "SELECT color FROM annotations WHERE mark LIKE '%highlight%'"`. The row has `green`, and the highlight on the page turns green.
 - **No meanings.** Run `dg db "SELECT name FROM sqlite_master WHERE name = 'color_labels'"`. It returns no rows, and no control mentions `Meaning`.
-- **Proof.** Run `dg screenshot --path marks/01-pdf-marks.png`, then `dg click --role button --name Library` and `dg get --role button --name "/^Un paseo entre p.ginas/"`: the card reads `2 notes`.
+- **Proof.** Run `dg screenshot --path marks/01-pdf-marks.png`, then `dg click --role button --name Library` and `dg get --role button --name "Un paseo entre páginas"`: the card reads `2 notes`.
 - **Relaunch.** Run `dg relaunch`, open the book, and run `dg wait --css .pdf-highlight --count 1` and `dg wait --css .pdf-note-marker --count 1`.
 - **Delete.** Open the panel and run `dg click --in .note-item --role button --name "Delete note" --nth 0`, then `dg wait --css .pdf-highlight --count 0`. `dg db "SELECT count(*) AS n FROM annotations"` drops by one. Run `dg errors`.
 - **EPUB highlight.** With `garden.epub` open, run `dg select-text --frame epub --role heading --name "El umbral" --exact`, `dg wait --role dialog --name "Edit note"`, `dg click --role button --name "Add comment" --exact`, `dg fill --role textbox --name Comment --exact --value "The garden entrance"`, then `dg click --role button --name Save --exact`. `dg db "SELECT locator, mark FROM annotations"` shows a range CFI and the quote `El umbral`, with no `rects`. Reopen it with `dg click-text --frame epub --role heading --name "El umbral" --exact`.

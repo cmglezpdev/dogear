@@ -21,18 +21,18 @@ A reader opens a PDF from the library, scrolls or jumps through its pages with s
 
 Preconditions:
 
-- `tests/fixtures/walk.pdf` is imported: `dg import tests/fixtures/walk.pdf`, then `dg wait --role button --name "/^Un paseo entre p.ginas/"`.
+- `tests/fixtures/walk.pdf` is imported: `dg import tests/fixtures/walk.pdf`, then `dg wait --role button --name "Un paseo entre páginas"`.
 
-- **Open.** Choose the card. Run `dg click --role button --name "/^Un paseo entre p.ginas/"`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`. The first page's text is visible and `dg get --css .pdf-scroll --attr data-current-page` reads `1`.
+- **Open.** Choose the card. Run `dg click --role button --name "Un paseo entre páginas"`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`. The first page's text is visible and `dg get --css .pdf-scroll --attr data-current-page` reads `1`.
 - **Rendered.** Run `dg wait --css 'canvas[data-rendered=true]' --nth 0` and `dg screenshot --path read-pdf/00-page-1.png`. The page is drawn, not blank.
 - **Jump.** Go to page 5. Run `dg fill --role spinbutton --name "Go to page" --value 5`, `dg press --role spinbutton --name "Go to page" --key Enter`, then `dg wait --css '[data-current-page="5"]'`. `dg get --in '[data-page="5"] .textLayer' --text "Pagina 5: El jardin de las palabras" --exact` has `count` 1.
 - **Keyboard.** Turn forward and back. Run `dg press --css .pdf-scroll --key ArrowRight`, `dg wait --css '[data-current-page="6"]'`, `dg press --key ArrowLeft`, `dg wait --css '[data-current-page="5"]'`.
 - **Buttons.** Run `dg click --role button --name "Next page"`, `dg wait --css '[data-current-page="6"]'`, `dg click --role button --name "Previous page"`, `dg wait --css '[data-current-page="5"]'`.
 - **Zoom.** Run `dg click --role button --name "Zoom in"`, then `dg click --role button --name "Fit to width"`. The percentage between the zoom buttons changes after each, and `data-current-page` stays `5`.
 - **Proof of the action.** Run `dg screenshot --path read-pdf/01-page-5.png`.
-- **Progress on the card.** Return to the library. Run `dg click --role button --name Library`, then `dg get --role button --name "/^Un paseo entre p.ginas/"`. The card reads `57% read`.
+- **Progress on the card.** Return to the library. Run `dg click --role button --name Library`, then `dg get --role button --name "Un paseo entre páginas"`. The card reads `57% read`.
 - **Stored value.** Run `dg db "SELECT locator, progress FROM books WHERE format = 'pdf'"`. The locator is `{"kind":"pdf","page":5}` and progress is about `0.571`.
-- **Relaunch.** Run `dg relaunch`, `dg get --role button --name "/^Un paseo entre p.ginas/"` (still `57% read`), `dg click --role button --name "/^Un paseo entre p.ginas/"`, then `dg wait --css '[data-current-page="5"]'`. Run `dg screenshot --path read-pdf/02-restored.png` and `dg errors`.
+- **Relaunch.** Run `dg relaunch`, `dg get --role button --name "Un paseo entre páginas"` (still `57% read`), `dg click --role button --name "Un paseo entre páginas"`, then `dg wait --css '[data-current-page="5"]'`. Run `dg screenshot --path read-pdf/02-restored.png` and `dg errors`.
 
 ## Gotchas
 
