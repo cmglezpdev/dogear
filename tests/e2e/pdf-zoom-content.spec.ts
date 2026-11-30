@@ -44,35 +44,35 @@ test('PDF text follows the live page while drawing waits, and focused controls k
     await page.keyboard.down('Control')
 
     // Read the first live layout commit, before the delayed redraw can replace its text.
-    const sample = first.evaluate(
-      (element) =>
-        new Promise<{
-          width: number
-          textX: number
-          textY: number
-          textWidth: number
-          bitmap: number
-        }>((resolve) => {
-          const observer = new MutationObserver(() => {
-            const box = element.getBoundingClientRect()
-            const text = element.querySelector('.textLayer span')!.getBoundingClientRect()
+    const sample = await first.evaluateHandle((element) => ({
+      result: new Promise<{
+        width: number
+        textX: number
+        textY: number
+        textWidth: number
+        bitmap: number
+      }>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const box = element.getBoundingClientRect()
+          const text = element.querySelector('.textLayer span')!.getBoundingClientRect()
 
-            observer.disconnect()
+          observer.disconnect()
 
-            resolve({
-              width: box.width,
-              textX: (text.x - box.x) / box.width,
-              textY: (text.y - box.y) / box.height,
-              textWidth: text.width / box.width,
-              bitmap: element.querySelector('canvas')!.width,
-            })
+          resolve({
+            width: box.width,
+            textX: (text.x - box.x) / box.width,
+            textY: (text.y - box.y) / box.height,
+            textWidth: text.width / box.width,
+            bitmap: element.querySelector('canvas')!.width,
           })
+        })
 
-          observer.observe(element.parentElement!, { attributes: true, attributeFilter: ['style'] })
-        }),
-    )
+        observer.observe(element.parentElement!, { attributes: true, attributeFilter: ['style'] })
+      }),
+    }))
 
-    const [live] = await Promise.all([sample, page.mouse.wheel(0, -10)])
+    await page.mouse.wheel(0, -10)
+    const live = await sample.evaluate(({ result }) => result)
 
     await page.keyboard.up('Control')
     expect(live.width).toBeGreaterThan(before.width)
