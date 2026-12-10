@@ -10,3 +10,4 @@ src/renderer/public/pdfjs/
 !.claude/skills/
 .pnpm-store/
 .verify-dogear/
+.dogear-dev/

@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { z } from 'zod'
 import {
   AnnotationDraftSchema,
@@ -14,6 +14,7 @@ import {
   SettingsSchema,
 } from '@shared/contracts'
 import { clockFromEnv } from './clock'
+import { dataFolder } from './dataFolder'
 import { LibraryDatabase } from './database'
 import { Library } from './library'
 import { isExternalLink } from './links'
@@ -21,7 +22,10 @@ import { serveBook } from './protocol'
 import { background, icon, showDockIcon, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
 
-if (process.env.DOGEAR_USER_DATA) app.setPath('userData', process.env.DOGEAR_USER_DATA)
+// The main bundle is `<checkout>/out/main/index.js`.
+const userData = dataFolder(process.env, app.isPackaged, resolve(import.meta.dirname, '../..'))
+
+if (userData) app.setPath('userData', userData)
 
 // Privileged book protocol
 

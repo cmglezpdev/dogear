@@ -110,4 +110,4 @@ Mount the dmg and drag `Dogear.app` to `/Applications`, or copy it:
 ditto dist/mac-arm64/Dogear.app /Applications/Dogear.app
 ```
 
-The installed app keeps its library in `~/Library/Application Support/dogear`, the same folder that `pnpm dev` uses, so the books you read in development are already there.
+The installed app keeps its library in `~/Library/Application Support/dogear`. `pnpm dev` used that folder until development runs moved to `.dogear-dev/`, so the books you imported before then are already there.

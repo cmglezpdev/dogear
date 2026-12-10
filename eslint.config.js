@@ -138,6 +138,7 @@ export default ts.config(
       'node_modules/**',
       'test-results/**',
       '.verify-dogear/**',
+      '.dogear-dev/**',
       'playwright-report/**',
       'src/renderer/public/pdfjs/**',
     ],

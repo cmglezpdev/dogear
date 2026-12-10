@@ -48,7 +48,7 @@ GitHub Actions runs these four commands on an Ubuntu runner for every pull reque
 
 ## Local data
 
-The main process owns `<userData>/dogear.db` and `<userData>/library/<SHA-256>/book.pdf` or `book.epub`. On macOS the default data folder is `~/Library/Application Support/dogear`. Electron uses the platform's application-data folder on Windows and Linux. Set an absolute `DOGEAR_USER_DATA` path to use a different library.
+The main process owns `<userData>/dogear.db` and `<userData>/library/<SHA-256>/book.pdf` or `book.epub`. On macOS the default data folder is `~/Library/Application Support/dogear`. Electron uses the platform's application-data folder on Windows and Linux. `pnpm dev` and other unpackaged runs do not use it: they keep their data in `.dogear-dev/` in the checkout (git-ignored, one library per checkout or worktree, empty at first), so a development build can never migrate the library of an installed app. Set an absolute `DOGEAR_USER_DATA` path to use a different library; it wins over both.
 
 SQLite migrations use `PRAGMA user_version`. PDF locations store a 1-based page; EPUB locations store a CFI. Progress is a separate fraction from 0 to 1. Writes debounce for 250 ms and flush when returning to the library, opening another book, or quitting normally. A forced process kill can lose the last 250 ms of reading.
 
