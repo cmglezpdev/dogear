@@ -4,6 +4,7 @@ pnpm-lock.yaml
 patches
 test-results
 .verify-dogear
+.dogear-dev
 playwright-report
 src/renderer/public/pdfjs
 # Vendored by `pnpm dlx shadcn@latest add`. Keep them as the CLI writes them.
