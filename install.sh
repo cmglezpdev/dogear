@@ -3,6 +3,9 @@
 set -eu
 
 repo=https://github.com/cmglezpdev/dogear
+# SHA-1 of the Dogear Self-Signed certificate. macOS does not check who signed a curl download, so this script does.
+certificate=9808E1FCA807D381B55810735DD006E9058F344E
+certificate=${DOGEAR_CERTIFICATE:-$certificate}
 
 fail() {
 	echo "install.sh: $1" >&2
@@ -57,7 +60,12 @@ main() {
 	# Stage on the destination volume so replacement uses renames.
 	stage=$(mktemp -d "$apps/.dogear.XXXXXX")
 	ditto "$tmp/unpacked/Dogear.app" "$stage/Dogear.app"
-	codesign --verify --deep --strict "$stage/Dogear.app"
+	case $certificate in
+	'' | *[!0-9A-Fa-f]*) fail "DOGEAR_CERTIFICATE is not a certificate hash" ;;
+	esac
+	codesign --verify --deep --strict \
+		-R="identifier \"io.github.cmglezpdev.dogear\" and certificate leaf = H\"$certificate\"" \
+		"$stage/Dogear.app" || fail "the download is not a Dogear build signed with the Dogear certificate"
 
 	# Without a count, a copy may still be running, so stop before the app is replaced.
 	copies=$(running_copies quit) || fail "could not look for running copies of Dogear"

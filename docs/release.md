@@ -30,6 +30,8 @@ scripts/create-signing-cert.sh
 
 It writes `certificate.p12` and `password` to `~/.config/dogear-signing`, to the folder in `$DOGEAR_SIGNING_DIR`, or to a folder given as its first argument. It refuses to overwrite an existing certificate.
 
+`install.sh` pins the SHA-1 that the script prints, and a release build at a tag fails when its certificate is not the pinned one. If you ever replace the certificate, update `certificate=` in `install.sh` and both repository secrets.
+
 Back up both files in a password manager. A build signed with a new certificate has a different designated requirement, so macOS no longer treats it as the same app. To restore the certificate on another Mac, put both files back in `~/.config/dogear-signing` with mode `600`.
 
 `pnpm dist` reads the certificate from `$DOGEAR_SIGNING_DIR` when it is set:
@@ -89,7 +91,7 @@ A PR that changes a release file runs `release.yml` with a throwaway certificate
 curl -fsSL https://raw.githubusercontent.com/cmglezpdev/dogear/main/install.sh | sh
 ```
 
-`install.sh` supports macOS on Apple Silicon, including shells under Rosetta. It finds the latest version from the redirect of `/releases/latest`, downloads `Dogear-<version>-arm64.zip` with `curl`, unpacks it with `ditto` and checks it with `codesign --verify --deep --strict`. It stages the new copy next to the install folder, asks every running copy with the bundle ID `io.github.cmglezpdev.dogear` to quit, swaps the two copies with renames and opens the new one. If any step fails or you interrupt it, the previous copy stays. Run it again to upgrade or to finish an interrupted install.
+`install.sh` supports macOS on Apple Silicon, including shells under Rosetta. It finds the latest version from the redirect of `/releases/latest`, downloads `Dogear-<version>-arm64.zip` with `curl`, unpacks it with `ditto` and checks it with `codesign --verify --deep --strict` against the bundle ID and the SHA-1 of the `Dogear Self-Signed` certificate, which the script pins. A copy signed with any other certificate is refused. macOS does not check who signed a curl download, so the script is the only check. It stages the new copy next to the install folder, asks every running copy with the bundle ID `io.github.cmglezpdev.dogear` to quit, swaps the two copies with renames and opens the new one. If any step fails or you interrupt it, the previous copy stays. Run it again to upgrade or to finish an interrupted install.
 
 It installs in `/Applications` by default. Set `DOGEAR_INSTALL_DIR` to use another folder and `DOGEAR_VERSION` to pick a version. A leading `v` is optional:
 

@@ -10,6 +10,7 @@ on:
       - electron.vite.config.ts
       - scripts/sign-mac.mjs
       - scripts/create-signing-cert.sh
+      - install.sh
       - resources/**
       - package.json
       - pnpm-lock.yaml
@@ -70,6 +71,12 @@ jobs:
             echo '::error::The designated requirement names a cdhash, so macOS would treat each build as a new app.'
             exit 1
           fi
+      - name: Check that install.sh accepts the release certificate
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          certificate=$(sed -n 's/^certificate=\([0-9A-F]*\)$/\1/p' install.sh)
+          test -n "$certificate"
+          codesign --verify -R="certificate leaf = H\"$certificate\"" dist/mac-arm64/Dogear.app
       - name: Read a PDF and an EPUB in the packaged app
         env:
           DOGEAR_E2E_APP: ${{ github.workspace }}/dist/mac-arm64/Dogear.app/Contents/MacOS/Dogear

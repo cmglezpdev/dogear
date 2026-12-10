@@ -33,7 +33,8 @@ jobs:
       # Build the branch so this also works before the first published release.
       - name: Build a signed zip with a throwaway certificate
         run: |
-          scripts/create-signing-cert.sh "$RUNNER_TEMP/dogear-signing"
+          certificate=$(scripts/create-signing-cert.sh "$RUNNER_TEMP/dogear-signing" | sed -n 's/^SHA-1: //p')
+          echo "DOGEAR_CERTIFICATE=$certificate" >> "$GITHUB_ENV"
           export DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing"
           pnpm dist
       - name: Install, open, and upgrade the app
@@ -52,6 +53,9 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/install-bin/curl"
           export PATH="$RUNNER_TEMP/install-bin:$PATH"
+          # install.sh pins the release certificate, so it must refuse this throwaway-signed zip.
+          if env -u DOGEAR_CERTIFICATE sh < install.sh; then exit 1; fi
+          test ! -e "$DOGEAR_INSTALL_DIR/Dogear.app"
           sh < install.sh
           sleep 5
           # shellcheck disable=SC2009
