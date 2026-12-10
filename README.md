@@ -17,7 +17,7 @@ The PDF reader has continuous scroll, selectable text, page jump, zoom and fit-w
 
 ## Build the app
 
-`pnpm dist` builds a signed `Dogear.app` for Apple Silicon, with a dmg and a zip, in `dist/`. It needs a signing certificate first. The certificate is self-signed and the app is not notarized. See [docs/release.md](docs/release.md) for signing, checking a build and installing it.
+`pnpm dist` builds a signed `Dogear.app` for Apple Silicon, with a dmg and a zip, in `dist/`. It needs a signing certificate first. The certificate is self-signed and the app is not notarized. See [docs/release.md](docs/release.md) for signing, checking a build and installing it. Merging the release-please version PR publishes the signed dmg and zip as a GitHub release.
 
 ## Test
 

@@ -1,4 +1,4 @@
-# Build Dogear for macOS
+# Build and release Dogear for macOS
 
 `pnpm dist` builds the project and packages it for Apple Silicon only. It writes:
 
@@ -57,6 +57,32 @@ DOGEAR_E2E_APP="$PWD/dist/mac-arm64/Dogear.app/Contents/MacOS/Dogear" \
 ```
 
 Leave out the spec path to run every E2E test against the packaged app. Each test uses its own temporary `DOGEAR_USER_DATA`. Do not launch the packaged app by hand without `DOGEAR_USER_DATA` unless you mean to open your real library.
+
+## Publish a release
+
+release-please reads the conventional commits on `main`. Before 1.0, a `feat:` commit raises the minor version, and a `fix:`, `perf:` or `revert:` commit raises the patch version. Other types, such as `chore:`, `docs:`, `refactor:` and `ci:`, alone make no release. The first release is 0.1.0 (`initial-version` in `release-please-config.json`, with `0.0.0` in `.release-please-manifest.json`).
+
+1. Merge changes into `main`. `.github/workflows/release-please.yml` opens or updates a version PR that sets the version in `package.json` and `.release-please-manifest.json` and adds the notes to `CHANGELOG.md`.
+2. Wait for the `check` job on the version PR. GitHub starts no workflow for a PR that `GITHUB_TOKEN` opened, so the release-please workflow dispatches `ci.yml` on the PR's branch each time it opens or updates the PR. The `main` ruleset requires `check`.
+3. Merge the version PR. release-please creates the `v<version>` tag and a draft GitHub release. A tag that `GITHUB_TOKEN` pushes starts no workflow either, so the release-please workflow dispatches `release.yml` at the tag.
+4. `release.yml` checks that the tag is `v` plus the version in `package.json`. It builds on `macos-26`, signs the app, and checks the signature and the `certificate leaf` requirement. It then runs `tests/e2e/app.spec.ts` and `tests/e2e/epub.spec.ts` against the packaged app. Last, it uploads `Dogear-<version>-arm64.dmg` and `Dogear-<version>-arm64.zip` to the draft release and publishes it.
+
+The release build reads two repository secrets, both made from the certificate in `~/.config/dogear-signing`:
+
+- `DOGEAR_SIGNING_CERTIFICATE`: the base64 of `certificate.p12`, from `base64 -i certificate.p12`.
+- `DOGEAR_SIGNING_PASSWORD`: the contents of `password`.
+
+The workflow writes them with private permissions to `$RUNNER_TEMP/dogear-signing`, passes that folder as `DOGEAR_SIGNING_DIR`, and removes it after the build, even when the build fails. When a secret is empty, the build stops with an error.
+
+If the build at a tag fails for a reason outside the code, such as a missing secret or a runner failure, fix that and run the build again at the same tag:
+
+```sh
+gh workflow run release.yml --ref v0.1.0
+```
+
+The run builds the code at the tag, so a fix in the code ships in the next version. A rerun never touches a release that is already published. When the release is still a draft, the rerun replaces the dmg and the zip and publishes it.
+
+A PR that changes a release file runs `release.yml` with a throwaway certificate from `scripts/create-signing-cert.sh`. It builds, checks and tests the app, and keeps the dmg and the zip as the `macos-arm64` workflow artifact. It never reads the signing secrets and publishes nothing. A manual run at a branch does the same.
 
 ## Install a local build
 
