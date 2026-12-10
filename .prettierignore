@@ -1,4 +1,5 @@
 out
+dist
 pnpm-lock.yaml
 patches
 test-results
