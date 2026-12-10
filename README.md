@@ -2,6 +2,18 @@
 
 Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it, and return to the page or passage where you stopped. The interface is in English and follows your system's light or dark theme.
 
+## Install
+
+On a Mac with Apple Silicon, run this in Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cmglezpdev/dogear/main/install.sh | sh
+```
+
+The script downloads the latest release, checks its signature, installs it in `/Applications` and opens it. Run the same command to upgrade. It quits every running copy of Dogear first and keeps the old copy until the new one is in place. Your library stays where it is.
+
+Dogear is self-signed and Apple has not notarized it, so macOS refuses to open a copy that a browser downloads. `curl` does not mark its downloads as quarantined, so the copy the script installs opens normally. See [docs/release.md](docs/release.md#install-a-release) to pick a version or another folder.
+
 ## Run
 
 Requires Node 24 and pnpm 11. Electron 45.5.0 includes `node:sqlite`; no SQLite native addon is needed.
