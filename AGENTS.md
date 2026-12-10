@@ -7,6 +7,7 @@ Use Node 24 and pnpm 11.
 - `pnpm install`
 - `pnpm dev`
 - `pnpm build`
+- `pnpm dist` builds and packages the signed Apple Silicon app: `dist/mac-arm64/Dogear.app`, `dist/Dogear-<version>-arm64.dmg` and `.zip` (`docs/release.md`).
 - `pnpm typecheck`
 - `pnpm lint`
 - `pnpm test`
@@ -17,7 +18,7 @@ Use Node 24 and pnpm 11.
 - `pnpm verify:reading-time` checks the reading-time rules over every timer action sequence up to a bound.
 - `bash scripts/setup-worktree.sh` copies the git-ignored local files listed in the script (`.claude/settings.json` today) from the main checkout into a worktree. T3 runs it when it creates a worktree (`t3.json`). Add new ignored files, such as `.env`, to its `FILES` list.
 
-Keep changes working in Codex and Claude Code. Use English identifiers and commits, English product copy. Leave `.claude/settings.json` alone. Milestone 2 adds local highlights, comments, sticky notes and PDF ink. Milestone 3 adds a reading timer, pages read per day, and a statistics screen with streaks and a heatmap. Keep networking, accounts, sync, MCP, search, packaging, installers and updates out of scope.
+Keep changes working in Codex and Claude Code. Use English identifiers and commits, English product copy. Leave `.claude/settings.json` alone. Milestone 2 adds local highlights, comments, sticky notes and PDF ink. Milestone 3 adds a reading timer, pages read per day, and a statistics screen with streaks and a heatmap. Packaging and installers are in scope. Keep networking, accounts, sync, MCP, search and in-app updates out of scope.
 
 ## Ownership and data contract
 
@@ -42,6 +43,8 @@ Keep changes working in Codex and Claude Code. Use English identifiers and commi
 - Serve books through privileged `dogear://book/<bookId>` with Range support. Never give the renderer a filesystem path or transfer whole books over IPC. Foliate can fetch its EPUB through the protocol.
 - `DOGEAR_USER_DATA` overrides Electron's data folder. Every automated test must use a temporary folder.
 - `DOGEAR_BACKGROUND=1` is test-only: the app hides its Dock icon and shows its window inactive, transparent (macOS only: a transparent window draws at 1 frame per second on Linux) and click-through, so it never takes focus or draws on screen. The E2E `launch()` helper and `pnpm verify:dev` set it; `DOGEAR_E2E_VISIBLE=1 pnpm test:e2e` runs the E2E tests with visible windows.
+- `pnpm dist` runs electron-builder (`electron-builder.yml`): productName `Dogear`, appId `io.github.cmglezpdev.dogear`, arm64 only, dmg and zip, no update feed. electron-vite bundles main's and the preload's dependencies into `out/`, and the asar holds only `out/` and `package.json`, so a packaged run must read no file outside them; a packaged app takes its icon from the bundle. electron-builder's own signing is off; the `afterPack` hook `scripts/sign-mac.mjs` signs with the self-signed `Dogear Self-Signed` certificate from `$DOGEAR_SIGNING_DIR` (default `~/.config/dogear-signing`: `certificate.p12` and `password`), through a temporary keychain that it removes from the search list again, so the designated requirement names `certificate leaf` and no `cdhash`. `scripts/create-signing-cert.sh [DIR]` creates the certificate and refuses to overwrite one. The app is not notarized.
+- `DOGEAR_E2E_APP` points the E2E `launch()` helper at a packaged executable instead of the project build: `DOGEAR_E2E_APP="$PWD/dist/mac-arm64/Dogear.app/Contents/MacOS/Dogear" pnpm exec playwright test tests/e2e/app.spec.ts`. Never launch a packaged app without `DOGEAR_USER_DATA`: its default data folder, `~/Library/Application Support/dogear`, is the real library.
 - `DOGEAR_NOW` is test-only. An ISO date-time (local time when it has no offset) sets where the main process clock starts, for example `2026-03-10T09:00:00`; time keeps passing from there. E2E tests relaunch with different values to read on different days. Unit tests pass a `Clock` to `LibraryDatabase` instead.
 - PDF zoom keeps a live layout scale and redraws the canvas and PDF.js text layer after 150 ms without a scale change. Until then, the last canvas fills the live page and its text layer scales from its drawn dimensions; overlays follow the live slot. Ctrl/Meta wheel zoom anchors the page point under the pointer in both axes, with fixed gaps between pages. Cmd/Ctrl with `+`, `=` or `-` zooms from any focused control and `0` restores fit width, preventing Electron window zoom. Plain `+`/`-` still work in the page area; buttons and keys keep the current page at its top.
 - Main debounces progress writes and flushes on navigation and normal quit. PDF rendering mounts only pages near the viewport. Preserve PDF.js selectable text and Foliate's CFI navigation.
