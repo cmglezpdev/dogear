@@ -1,0 +1,26 @@
+appId: io.github.cmglezpdev.dogear
+productName: Dogear
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+  # electron-vite bundles every dependency of main and preload into out/.
+  - '!node_modules/**'
+npmRebuild: false
+mac:
+  target:
+    - target: dmg
+      arch: arm64
+    - target: zip
+      arch: arm64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  icon: resources/icons/icon.icns
+  category: public.app-category.books
+  # scripts/sign-mac.mjs signs with the self-signed certificate. electron-builder only finds identities that macOS trusts.
+  identity: null
+  hardenedRuntime: false
+  notarize: false
+afterPack: scripts/sign-mac.mjs
+# Dogear has no updater, so electron-builder writes no update feed.
+publish: null

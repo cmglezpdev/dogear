@@ -134,6 +134,7 @@ export default ts.config(
   {
     ignores: [
       'out/**',
+      'dist/**',
       'node_modules/**',
       'test-results/**',
       '.verify-dogear/**',

@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "node scripts/assets.mjs && electron-vite dev",
     "build": "node scripts/assets.mjs && electron-vite build",
+    "dist": "pnpm build && electron-builder --mac --publish never",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check . && node scripts/check-css-tokens.mjs",
     "format": "prettier --write . && eslint --fix .",
@@ -54,6 +55,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "45.5.0",
+    "electron-builder": "26.18.0",
     "electron-vite": "^6.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",

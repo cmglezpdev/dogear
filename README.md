@@ -15,6 +15,10 @@ Use **Import** to choose PDF or EPUB files, or drag files into the window. Dogea
 
 The PDF reader has continuous scroll, selectable text, page jump, zoom and fit-width. Arrow Left/Right and Page Up/Down turn pages; Home/End jump to the first/last page; + and - change zoom. EPUB has previous/next, keyboard page turns and a table of contents in the right panel. Use the panel button to show or hide it.
 
+## Build the app
+
+`pnpm dist` builds a signed `Dogear.app` for Apple Silicon, with a dmg and a zip, in `dist/`. It needs a signing certificate first. The certificate is self-signed and the app is not notarized. See [docs/release.md](docs/release.md) for signing, checking a build and installing it.
+
 ## Test
 
 ```sh
@@ -54,4 +58,4 @@ A page counts as read after it has been the current page for about 3 seconds, wi
 
 Dogear stores only the raw facts (`page_visits` and `reading_sessions`) and computes every statistic from them. Tests can set the app's clock with `DOGEAR_NOW=2026-03-10T09:00:00`, which makes the app start at that local time and then keep running.
 
-Sync, MCP, search, installers and updates are outside the current scope.
+Accounts, sync, MCP, search and in-app updates are outside the current scope.

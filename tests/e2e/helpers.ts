@@ -21,7 +21,12 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   if (process.env.DOGEAR_E2E_VISIBLE === '1') delete env.DOGEAR_BACKGROUND
   else env.DOGEAR_BACKGROUND = '1'
 
-  const app = await electron.launch({ args: [resolve('.')], env })
+  // DOGEAR_E2E_APP runs the tests against a packaged binary instead of the project build.
+  const packaged = process.env.DOGEAR_E2E_APP
+
+  const app = await electron.launch(
+    packaged ? { executablePath: packaged, env } : { args: [resolve('.')], env },
+  )
 
   // Chromium does not hit-test an element while it takes part in a view transition, so the reader
   // ignores the mouse for the length of the morph. Specs that are not about the transition run
