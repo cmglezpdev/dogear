@@ -37,8 +37,10 @@ password=$($openssl rand -hex 24)
 $openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -config "$tmp/cert.cnf" \
 	-keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2>/dev/null
 $openssl pkcs12 -export -name "Dogear Self-Signed" -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
-	-out "$dir/certificate.p12" -passout "pass:$password"
+	-out "$tmp/certificate.p12" -passout "pass:$password"
+# certificate.p12 goes in last: a run that stops earlier leaves no certificate, so the next run starts over.
 printf '%s\n' "$password" >"$dir/password"
+mv "$tmp/certificate.p12" "$dir/certificate.p12"
 
 echo "Wrote $dir/certificate.p12 and $dir/password."
 echo "SHA-1: $($openssl x509 -in "$tmp/cert.pem" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d :)"
