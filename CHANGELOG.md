@@ -1,0 +1,41 @@
+# Changelog
+
+## 0.1.0 (2026-12-11)
+
+
+### Features
+
+* add content-addressed library and SQLite storage ([51b0f19](https://github.com/cmglezpdev/dogear/commit/51b0f19df0fabc05195602f9526be247f6709a3d))
+* add Foliate EPUB reader and table of contents ([758499b](https://github.com/cmglezpdev/dogear/commit/758499b8bcc92ec64f05e13d341dc814eecafa26))
+* **annotations:** rich text comments with Tiptap ([#24](https://github.com/cmglezpdev/dogear/issues/24)) ([65d9bcf](https://github.com/cmglezpdev/dogear/commit/65d9bcf50c22b6400108947c40f91e00370d7a9c))
+* **epub:** anchor highlights to Foliate range CFIs ([fc56d81](https://github.com/cmglezpdev/dogear/commit/fc56d810e01eebbb6ac418033cbc2b4bf237f8dc))
+* **i18n:** translate Dogear product copy to English ([#27](https://github.com/cmglezpdev/dogear/issues/27)) ([441c485](https://github.com/cmglezpdev/dogear/commit/441c485d5c1a52ff3b5a846ddd1a7ea276ba5469))
+* **icon:** add the Dogear app icon ([#29](https://github.com/cmglezpdev/dogear/issues/29)) ([85a1297](https://github.com/cmglezpdev/dogear/commit/85a1297bde510a005218e385dd85914d0fff47b4))
+* **install:** install or upgrade Dogear with install.sh ([#37](https://github.com/cmglezpdev/dogear/issues/37)) ([2fc06d1](https://github.com/cmglezpdev/dogear/commit/2fc06d17416da1b5f3ade826188e0d9b23a018f8))
+* **library:** animate between the library card and the reader ([#28](https://github.com/cmglezpdev/dogear/issues/28)) ([d32823d](https://github.com/cmglezpdev/dogear/commit/d32823de8fd187ec55ab77591ba8f247372f186c))
+* **library:** show real book covers with Library.saveCover ([#22](https://github.com/cmglezpdev/dogear/issues/22)) ([1b6c718](https://github.com/cmglezpdev/dogear/commit/1b6c7187e5ddd26d3006e7e62806e9c5d65b3131))
+* **notes:** browse edit and navigate annotations in reading order ([bde5216](https://github.com/cmglezpdev/dogear/commit/bde52160e687c55f734f8e7c87cc8a9d6835d689))
+* **notes:** pick annotation colours from circles and drop colour meanings ([#23](https://github.com/cmglezpdev/dogear/issues/23)) ([5ab49f0](https://github.com/cmglezpdev/dogear/commit/5ab49f07419e1f9c685e50f850804030a8d311ae))
+* **notes:** place sticky notes on PDF pages and EPUB positions ([71e5e98](https://github.com/cmglezpdev/dogear/commit/71e5e98e61a529aaed9f95c6449b0655751ad430))
+* **notes:** search box in NotesPanel ([#26](https://github.com/cmglezpdev/dogear/issues/26)) ([c3f590f](https://github.com/cmglezpdev/dogear/commit/c3f590fdcbcaf59d1e26765a2400f1e24b048685))
+* **pdf:** drag sticky notes and select ink strokes ([#33](https://github.com/cmglezpdev/dogear/issues/33)) ([5f5df15](https://github.com/cmglezpdev/dogear/commit/5f5df1506c83dcbbe08378fcf25637ca177754ba))
+* **pdf:** draw and erase freehand ink on page overlays ([947ee23](https://github.com/cmglezpdev/dogear/commit/947ee23fb786cd310c38ffc9c0fa96133311cb07))
+* **pdf:** highlight selected text with persistent comments ([712c590](https://github.com/cmglezpdev/dogear/commit/712c590da22181c4244ae8dc24d56e4e7d154259))
+* persist reading progress across application restarts ([574ed99](https://github.com/cmglezpdev/dogear/commit/574ed99bd515fa70637883cb2fd369da2d7ce96b))
+* **reader:** add a reading timer with stopwatch and countdown ([db6e749](https://github.com/cmglezpdev/dogear/commit/db6e74911637025cfa9639d0224f2e2d3c88eb78))
+* **reader:** record pages read after a three-second rest ([67c39df](https://github.com/cmglezpdev/dogear/commit/67c39df687004afdfed27637776b7edb46aed764))
+* render virtualized PDFs with selectable text ([3a31b6a](https://github.com/cmglezpdev/dogear/commit/3a31b6ae766514a9d3ce29e76a488961496e6db7))
+* **settings:** app theme switch and reading themes for PDF and EPUB ([#30](https://github.com/cmglezpdev/dogear/issues/30)) ([43f2fd2](https://github.com/cmglezpdev/dogear/commit/43f2fd214d5099fbd736825786911ca4171d5e8a))
+* **stats:** show streaks, totals and a reading heatmap ([6377d4d](https://github.com/cmglezpdev/dogear/commit/6377d4de1b2da106c6e9ddb27c87b9c305f1928e))
+* **storage:** persist typed book annotations and color labels ([02a1647](https://github.com/cmglezpdev/dogear/commit/02a1647e693681aef95f7f5dd37dea5d3f9a5099))
+* **storage:** record page visits and reading sessions as raw facts ([d391ca7](https://github.com/cmglezpdev/dogear/commit/d391ca7af5abdf2c3da05409a97d47d656496d8b))
+* **timer:** collapse ReadingTimer to an icon and a time-only pill ([#21](https://github.com/cmglezpdev/dogear/issues/21)) ([0a994b6](https://github.com/cmglezpdev/dogear/commit/0a994b6bad0e16e58c623f55cc0ab91dbf98fba5))
+
+
+### Bug Fixes
+
+* **epub:** show sticky-note markers at collapsed positions ([3bdfb26](https://github.com/cmglezpdev/dogear/commit/3bdfb26720eff35c520c3bfed3f9148d2a837da3))
+* import books whose metadata cannot be read ([897340a](https://github.com/cmglezpdev/dogear/commit/897340a83ad89a9921005752f67d29cf56810d99))
+* let EPUBs load their own stylesheets ([05c913e](https://github.com/cmglezpdev/dogear/commit/05c913e28c747748cb8523835883040e6f5f2cd6))
+* **pdf:** zoom the page with a trackpad pinch and Cmd +, - and 0 ([#32](https://github.com/cmglezpdev/dogear/issues/32)) ([9904907](https://github.com/cmglezpdev/dogear/commit/9904907267ca24ddf4f344537dcfe2c2758d29a6))
+* **timer:** store a session on the day it started, with two verification skills ([#20](https://github.com/cmglezpdev/dogear/issues/20)) ([6ec6c46](https://github.com/cmglezpdev/dogear/commit/6ec6c462f0f13bcb92464004f053bf4bd78c8afb))
