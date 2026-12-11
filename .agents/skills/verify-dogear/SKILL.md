@@ -34,7 +34,7 @@ dg launch             # add --now 2026-03-10T09:00:00 to start the app's clock o
 - `dg relaunch [--now <ISO>]` quits the app normally and starts it again on the same data. Use it to prove persistence, to load a new build, and to move to another day.
 - Teardown is `dg stop`. See Cleanup.
 
-Sessions are isolated. Each has its own data folder, port, token and evidence folder, so several can run side by side with `--session <name>` on every command (default `default`). `launch` refuses a session name that is already running. The harness never touches the real library in `~/Library/Application Support/dogear` and never attaches to an app it did not start, such as a `pnpm dev` window.
+Sessions are isolated. Each has its own data folder, port, token and evidence folder, so several can run side by side with `--session <name>` on every command (default `default`). `launch` refuses a session name that is already running. The harness never touches the installed app's library in `~/Library/Application Support/dogear` or a checkout's `.dogear-dev/`, and never attaches to an app it did not start, such as a `pnpm dev` window.
 
 ## Doctor
 

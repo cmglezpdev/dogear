@@ -134,9 +134,11 @@ export default ts.config(
   {
     ignores: [
       'out/**',
+      'dist/**',
       'node_modules/**',
       'test-results/**',
       '.verify-dogear/**',
+      '.dogear-dev/**',
       'playwright-report/**',
       'src/renderer/public/pdfjs/**',
     ],

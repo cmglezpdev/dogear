@@ -1,0 +1,126 @@
+name: Release
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/release*.yml
+      - release-please-config.json
+      - .release-please-manifest.json
+      - electron-builder.yml
+      - electron.vite.config.ts
+      - scripts/sign-mac.mjs
+      - scripts/create-signing-cert.sh
+      - install.sh
+      - resources/**
+      - package.json
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.18.0'
+          cache: pnpm
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version."
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - name: Restore the release certificate
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          CERTIFICATE: ${{ secrets.DOGEAR_SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.DOGEAR_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE" ] || [ -z "$PASSWORD" ]; then
+            echo '::error::Set the DOGEAR_SIGNING_CERTIFICATE and DOGEAR_SIGNING_PASSWORD secrets.'
+            exit 1
+          fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/dogear-signing"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/dogear-signing/certificate.p12"
+          printf '%s\n' "$PASSWORD" > "$RUNNER_TEMP/dogear-signing/password"
+      - name: Create a throwaway certificate for a test build
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: scripts/create-signing-cert.sh "$RUNNER_TEMP/dogear-signing"
+      - name: Build the signed app
+        run: DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing" pnpm dist
+      - name: Verify the app signature
+        run: |
+          codesign --verify --deep --strict dist/mac-arm64/Dogear.app
+          codesign -d -r- dist/mac-arm64/Dogear.app 2>&1 | tee "$RUNNER_TEMP/requirement.txt"
+          grep -F 'certificate leaf' "$RUNNER_TEMP/requirement.txt"
+          if grep -Fi 'cdhash' "$RUNNER_TEMP/requirement.txt"; then
+            echo '::error::The designated requirement names a cdhash, so macOS would treat each build as a new app.'
+            exit 1
+          fi
+      - name: Check that install.sh accepts the release certificate
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          certificate=$(sed -n 's/^certificate=\([0-9A-F]*\)$/\1/p' install.sh)
+          test -n "$certificate"
+          codesign --verify -R="certificate leaf = H\"$certificate\"" dist/mac-arm64/Dogear.app
+      - name: Read a PDF and an EPUB in the packaged app
+        env:
+          DOGEAR_E2E_APP: ${{ github.workspace }}/dist/mac-arm64/Dogear.app/Contents/MacOS/Dogear
+        run: pnpm exec playwright test tests/e2e/app.spec.ts tests/e2e/epub.spec.ts
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: packaged-test-results
+          path: |
+            test-results/
+            tests/e2e/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos-arm64
+          path: |
+            dist/Dogear-*-arm64.dmg
+            dist/Dogear-*-arm64.zip
+          if-no-files-found: error
+      - name: Remove the signing certificate
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/dogear-signing"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: macos-arm64
+          path: dist
+      - name: Upload the dmg and the zip and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          if [ "$draft" = false ]; then
+            echo "$GITHUB_REF_NAME is already published."
+            exit 0
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/Dogear-*-arm64.dmg dist/Dogear-*-arm64.zip --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

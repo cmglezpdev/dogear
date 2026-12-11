@@ -1,0 +1,84 @@
+name: Install script
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/install.yml
+      - install.sh
+      - package.json
+      - electron-builder.yml
+      - scripts/sign-mac.mjs
+      - scripts/create-signing-cert.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.18.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Build the branch so this also works before the first published release.
+      - name: Build a signed zip with a throwaway certificate
+        run: |
+          certificate=$(scripts/create-signing-cert.sh "$RUNNER_TEMP/dogear-signing" | sed -n 's/^SHA-1: //p')
+          echo "DOGEAR_CERTIFICATE=$certificate" >> "$GITHUB_ENV"
+          export DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing"
+          pnpm dist
+      - name: Install, open, and upgrade the app
+        run: |
+          export DOGEAR_INSTALL_DIR="$RUNNER_TEMP/Install test"
+          DOGEAR_VERSION=$(node -p 'require("./package.json").version')
+          export DOGEAR_VERSION
+          export DOGEAR_TEST_ZIP="$PWD/dist/Dogear-$DOGEAR_VERSION-arm64.zip"
+          mkdir -p "$RUNNER_TEMP/install-bin"
+          # Exercise the download through curl, using a local asset instead of GitHub.
+          cat > "$RUNNER_TEMP/install-bin/curl" <<'SH'
+          #!/bin/sh
+          set -eu
+          test "$5" = "https://github.com/cmglezpdev/dogear/releases/download/v$DOGEAR_VERSION/Dogear-$DOGEAR_VERSION-arm64.zip"
+          exec /usr/bin/curl -fL --progress-bar -o "$4" "file://$DOGEAR_TEST_ZIP"
+          SH
+          chmod +x "$RUNNER_TEMP/install-bin/curl"
+          export PATH="$RUNNER_TEMP/install-bin:$PATH"
+          # install.sh pins the release certificate, so it must refuse this throwaway-signed zip.
+          if env -u DOGEAR_CERTIFICATE sh < install.sh; then exit 1; fi
+          test ! -e "$DOGEAR_INSTALL_DIR/Dogear.app"
+          sh < install.sh
+          sleep 5
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$DOGEAR_INSTALL_DIR/Dogear.app/Contents/MacOS/Dogear"
+          sh < install.sh # quits the running copy, replaces it, and opens the new copy
+          sleep 5
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$DOGEAR_INSTALL_DIR/Dogear.app/Contents/MacOS/Dogear"
+          # A renamed copy launched elsewhere must also quit before the new copy opens.
+          other="$RUNNER_TEMP/Other copy [test]/Dogear copy.app"
+          ditto "$DOGEAR_INSTALL_DIR/Dogear.app" "$other"
+          open -n "$other"
+          sleep 5
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$other/Contents/MacOS/Dogear"
+          sh < install.sh
+          sleep 5
+          # shellcheck disable=SC2009
+          if ps -axo comm= | grep -Fqx "$other/Contents/MacOS/Dogear"; then exit 1; fi
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$DOGEAR_INSTALL_DIR/Dogear.app/Contents/MacOS/Dogear"
+          codesign --verify --deep --strict "$DOGEAR_INSTALL_DIR/Dogear.app"
+          if xattr -r "$DOGEAR_INSTALL_DIR/Dogear.app" | grep -F com.apple.quarantine; then exit 1; fi
+      - name: Remove the signing certificate
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/dogear-signing"

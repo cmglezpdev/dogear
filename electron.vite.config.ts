@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 
@@ -9,11 +9,14 @@ export default defineConfig(({ command }) => {
   const shared = { '@shared': resolve('src/shared') }
 
   return {
-    main: { resolve: { alias: shared }, plugins: [externalizeDepsPlugin()] },
+    // Main and preload bundle their dependencies, so the packaged app ships no node_modules.
+    main: { resolve: { alias: shared }, build: { externalizeDeps: false } },
     preload: {
       resolve: { alias: shared },
-      plugins: [externalizeDepsPlugin()],
-      build: { rollupOptions: { output: { format: 'cjs', entryFileNames: 'index.cjs' } } },
+      build: {
+        externalizeDeps: false,
+        rollupOptions: { output: { format: 'cjs', entryFileNames: 'index.cjs' } },
+      },
     },
     renderer: {
       resolve: { alias: { ...shared, '@': resolve('src/renderer/src') } },

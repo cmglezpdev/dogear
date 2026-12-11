@@ -1,21 +1,9 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { Fragment, useRef, useState, type PointerEvent } from 'react'
 import type { Annotation, AnnotationColor, Point, Stroke } from '@shared/contracts'
 import { colorValues } from './annotations'
+import { hitsStroke } from './inkGeometry'
 
 export type InkTool = 'read' | 'note' | 'pen' | 'eraser'
-
-function distanceToSegment(point: Point, start: Point, end: Point): number {
-  const dx = end.x - start.x,
-    dy = end.y - start.y
-
-  const length = dx * dx + dy * dy
-
-  const t = length
-    ? Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / length))
-    : 0
-
-  return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy)
-}
 
 export function PdfInk({
   annotations,
@@ -24,6 +12,7 @@ export function PdfInk({
   tool,
   color,
   flash,
+  selected,
   onStroke,
   onErase,
 }: {
@@ -33,6 +22,7 @@ export function PdfInk({
   tool: InkTool
   color: AnnotationColor
   flash: string
+  selected: string | undefined
   onStroke: (stroke: Stroke) => void
   onErase: (item: Annotation, strokes: Stroke[]) => Promise<void>
 }) {
@@ -68,23 +58,7 @@ export function PdfInk({
       if (item.mark.type !== 'ink' || pending.current.has(item.id)) continue
 
       const strokes = item.mark.strokes.filter(
-        (stroke) =>
-          !samples.some((point) =>
-            stroke.points.some((end, index, points) => {
-              if (!index) return false
-
-              const start = points[index - 1]
-
-              return (
-                distanceToSegment(
-                  point,
-                  { x: start.x * width, y: start.y * height },
-                  { x: end.x * width, y: end.y * height },
-                ) <=
-                10 + (stroke.width * width) / 2
-              )
-            }),
-          ),
+        (stroke) => !samples.some((point) => hitsStroke(stroke, point, width, height, 10)),
       )
 
       if (strokes.length === item.mark.strokes.length) continue
@@ -162,17 +136,28 @@ export function PdfInk({
         (item) =>
           item.mark.type === 'ink' &&
           item.mark.strokes.map((stroke, index) => (
-            <polyline
-              key={`${item.id}-${index}`}
-              className={`ink-stroke ${flash === item.id ? 'mark-flash' : ''}`}
-              data-annotation-id={item.id}
-              points={pointsAttribute(stroke.points)}
-              fill="none"
-              stroke={colorValues[item.color]}
-              strokeWidth={stroke.width * width}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <Fragment key={`${item.id}-${index}`}>
+              {selected === item.id && (
+                <polyline
+                  className="ink-selection"
+                  points={pointsAttribute(stroke.points)}
+                  fill="none"
+                  strokeWidth={stroke.width * width + 6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              <polyline
+                className={`ink-stroke ${flash === item.id ? 'mark-flash' : ''}`}
+                data-annotation-id={item.id}
+                points={pointsAttribute(stroke.points)}
+                fill="none"
+                stroke={colorValues[item.color]}
+                strokeWidth={stroke.width * width}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Fragment>
           )),
       )}
 

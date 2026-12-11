@@ -172,6 +172,7 @@ export function AnnotationPopover({
   )
 
   const [busy, setBusy] = useState(false)
+  const focusEditor = selection.value.mark.type !== 'ink'
 
   const save = async (chosen: AnnotationColor): Promise<void> => {
     setBusy(true)
@@ -198,9 +199,8 @@ export function AnnotationPopover({
         className="w-80 rounded-[10px] p-3 text-xs"
         sideOffset={0}
         collisionPadding={12}
-        onOpenAutoFocus={(event) => {
-          if (!editing) event.preventDefault()
-        }}
+        // Radix would focus a colour, whose tooltip then consumes Escape.
+        onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -224,7 +224,7 @@ export function AnnotationPopover({
             <RichTextEditor
               id="annotation-comment"
               className="my-1.5"
-              autoFocus
+              autoFocus={focusEditor}
               label="Comment"
               value={body}
               onChange={setBody}

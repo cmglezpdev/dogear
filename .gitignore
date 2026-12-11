@@ -1,5 +1,6 @@
 node_modules/
 out/
+dist/
 .DS_Store
 playwright-report/
 test-results/
@@ -9,3 +10,4 @@ src/renderer/public/pdfjs/
 !.claude/skills/
 .pnpm-store/
 .verify-dogear/
+.dogear-dev/
