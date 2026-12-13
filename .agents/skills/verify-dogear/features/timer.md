@@ -8,6 +8,7 @@ A control in the bottom-left corner of the reader times the open book. The stopw
 - `timer-countdown` runs a countdown of 15, 25, 30 or 45 minutes, or a custom duration.
 - `timer-finish` shows `Time's up` when a countdown ends, with `Keep reading`.
 - `timer-save` saves the session on pause, on stop, on leaving the reader, on quit, and about every 15 s while running.
+- `timer-keys` starts, pauses, resumes and completes the timer from the keyboard, also with the focus inside EPUB text, and not while typing.
 - `timer-card` shows the book's total time on its library card.
 
 ## How to get to it (user POV)
@@ -15,6 +16,7 @@ A control in the bottom-left corner of the reader times the open book. The stopw
 - Open any book and choose the timer icon (`Timer`) in the bottom-left corner.
 - Pick `Stopwatch` or `Countdown`, a duration for the countdown, then `Start`.
 - While it runs, only the clock shows. Point at it to reveal `Pause` (or `Resume`) and `Stop`.
+- Press `⌥S` to start or resume, `⌥P` to pause and `⌥C` to complete. The tooltips and the `Start` button show the current keys, which [Settings](./settings.md) changes.
 
 ## Driving it with control-dogear
 
@@ -31,6 +33,9 @@ Preconditions:
 - **Short countdown.** Run `dg click --role button --name Timer`, `dg click --role radio --name "Countdown"`, `dg click --role radio --name Custom`, `dg fill --role textbox --name "Countdown minutes" --value "0,05"`, `dg click --role button --name Start`, then `dg wait --text "Time's up"`. `dg get --css .reading-timer --attr data-status` reads `finished`, and the newest session row is `countdown` with `seconds` 3 and `target_seconds` 3.
 - **Keep reading.** Run `dg click --role button --name "Keep reading"`, then `dg wait --css .reading-timer --attr data-status --value running`. Stop it with `dg hover --role timer --name "Reading time"` and `dg click --role button --name Stop`. A third row appears, a `stopwatch` with its own `id`.
 - **Leaving saves.** Start a stopwatch: run `dg click --role button --name Timer`, `dg click --role radio --name Stopwatch`, `dg click --role button --name Start`. Wait until the clock passes `00:02`, and run `dg click --role button --name Library` without pausing. A new row holds those seconds.
+- **Keyboard.** Open the book again. Run `dg press --key Alt+s`, then `dg wait --css .reading-timer --attr data-status --value running`. After the clock passes `00:01`, `dg press --key Alt+p` gives `paused`, `dg press --key Alt+s` gives `running`, and `dg press --key Alt+c` gives `idle`. One more `stopwatch` row holds the seconds.
+- **Keyboard in an EPUB.** Import and open `garden.epub`, run `dg click-text --frame epub --role heading --name "El umbral"`, then press the same keys. The statuses are the same, and `dg press --key ArrowRight` still turns one page.
+- **Typing guard.** In `walk.pdf`, start the timer, run `dg select-text --text "Pagina 1: El jardin de las palabras"`, `dg click --role button --name "Add comment"`, then `dg press --key Alt+p`. The status stays `running`. Run `dg press --key Escape` and `dg click --role button --name Library`.
 - **Card.** Run `dg get --role button --name "Un paseo entre páginas"`. The card reads `<total> reading`, the sum of the rows, such as `<1 min reading`. Run `dg errors`.
 
 ## Gotchas
@@ -41,5 +46,8 @@ Preconditions:
 - The `Timer` popover remembers its last choice while the book stays open. After the short countdown it reopens on `Countdown`, `Custom` and `0,05`, so choose `Stopwatch` again before a stopwatch step.
 - The custom field takes a comma or a point as the decimal mark. The smallest value is 0.05 minutes, which is 3 s.
 - `day` comes from main's clock, which `--now` sets. Without `--now` it is today's local date.
+- `Alt+s` with `Custom` chosen and no valid minutes opens the `Timer` popover and starts nothing.
+- After `Time's up`, `Alt+s` keeps reading and `Alt+c` closes the message.
+- `dg press` sends `key` `s` for Option+S, but a Mac keyboard sends `ß`. `tests/unit/shortcuts.test.ts` covers the second.
 - The timer belongs to the open book. Leaving the reader ends it, so it never runs in the library.
 - The clock is computed from timestamps. Do not prove a pause with one reading: read the clock, wait, and read it again.

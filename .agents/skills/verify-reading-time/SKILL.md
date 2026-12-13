@@ -60,7 +60,7 @@ The check copies these by hand. It does not execute them, so a change here needs
 
 | File | What is copied | Where in the check |
 | --- | --- | --- |
-| `src/renderer/src/timer/ReadingTimer.tsx` | which buttons each status shows | `options()` |
+| `src/renderer/src/timer/ReadingTimer.tsx` | which buttons each status shows, and which shortcut actions it accepts (`accepted`) | `options()` |
 | `src/renderer/src/App.tsx`, `src/preload/index.ts`, `src/main/index.ts` | `saveSession` to `saveReadingSession` to the `reading:session` handler, which parses with `ReadingSessionSchema` and calls `saveSession`. Leaving the reader unmounts the timer. | `onSave()`, the `leave` action |
 
 Sync commit: `43f2fd214d5099fbd736825786911ca4171d5e8a`. The check described all of the above at that commit, which is on `main`. Between the commit that fixed the wrong-day finding (`6ec6c46` on `main`) and this one, the covered code changed only in its error messages, in the timer's layout and labels, and in migrations 4 to 6, which do not touch `reading_sessions`. See what changed since:
