@@ -34,6 +34,7 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 - Change the database by adding a migration to the end of the list in `src/main/database.ts`. Never edit a released one.
 - A new setting is a field with a default in `SettingsSchema`, not a migration.
 - A book's id is the SHA-256 of its bytes. Never read the original file again after import.
+- An export writes a new file and never the stored one.
 - Anchor every feature that points into a book on `Locator`. Store PDF geometry as 0..1 fractions of the page.
 - Store reading facts only (`page_visits`, `reading_sessions`). Totals, streaks and heatmaps are queries.
 - Main computes every date from its clock. The renderer never sends one.

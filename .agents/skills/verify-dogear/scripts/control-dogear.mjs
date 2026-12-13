@@ -253,6 +253,15 @@ async function daemon(session, options) {
 
       await page.getByRole('button', { name: args.name ?? 'Import', exact: true }).click()
     },
+    async export(args) {
+      // The native save dialog is stubbed like the open one. The reader's own dialog must be open.
+      await helpers.answerSaveDialog(app, args.file)
+
+      await page
+        .getByRole('dialog', { name: 'Export book' })
+        .getByRole('button', { name: 'Export…', exact: true })
+        .click()
+    },
     async drop(args) {
       if (!existsSync(args.file)) throw new Error(`No such file: ${args.file}`)
 
@@ -719,7 +728,7 @@ if (command === '__daemon') {
 
   if (!state?.port) fail(`No session "${session}". Run \`launch\`.`)
 
-  if (command === 'import' || command === 'drop' || command === 'run') {
+  if (['import', 'export', 'drop', 'run'].includes(command)) {
     if (!rest[0]) fail(`${command} needs a file path.`)
 
     args.file = resolve(rest[0])

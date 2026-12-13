@@ -1,6 +1,6 @@
 ---
 name: verify-dogear
-description: "Drive the real Dogear desktop app (Electron, English UI) the way a reader does and capture proof: import a PDF or EPUB, read, highlight, annotate, run the timer, open statistics, relaunch, and read the SQLite database. Use after changing main, preload, renderer or shared code, when asked to verify, prove, reproduce or screenshot behavior in the running app, or when the unit and E2E tests do not cover what you changed."
+description: "Drive the real Dogear desktop app (Electron, English UI) the way a reader does and capture proof: import a PDF or EPUB, read, highlight, annotate, export, run the timer, open statistics, relaunch, and read the SQLite database. Use after changing main, preload, renderer or shared code, when asked to verify, prove, reproduce or screenshot behavior in the running app, or when the unit and E2E tests do not cover what you changed."
 ---
 
 # Verify Dogear
@@ -68,6 +68,7 @@ Targets use accessible roles and names first. The UI is in English, and names ar
 | Command | What it does |
 | --- | --- |
 | `dg import <file> [--name "Import a book"]` | Answers the native file dialog with `<file>` and clicks the import button (`Import` by default). |
+| `dg export <file>` | Answers the native save dialog with `<file>` and clicks `Export…` in the open `Export book` dialog. |
 | `dg drop <file>` | Drops the file on the window as an OS file drag. |
 | `dg click`, `dg hover` + target | Real pointer click or hover. |
 | `dg fill` + target `--value <text>` | Replaces a field's content. |
@@ -103,13 +104,13 @@ Everything goes to the `evidence` folder that `launch` prints: `.verify-dogear/e
 
 A proof meets all of these:
 
-- It follows a path a reader can take: clicks, keys, drags, the import dialog or a file drop. Do not call `window.dogear.*`, IPC channels or database writes to set state up, and do not use `run` to reach into main.
+- It follows a path a reader can take: clicks, keys, drags, the import and save dialogs or a file drop. Do not call `window.dogear.*`, IPC channels or database writes to set state up, and do not use `run` to reach into main.
 - It captures the action and the resulting state: a snapshot or screenshot before and after, not only the final screen.
 - It checks the side effect next to what is visible: the row in `dogear.db` with `dg db`, and for imports the copied file under `<data>/library/<bookId>/`.
 - For anything that must persist, it shows the state again after `dg relaunch`.
 - It ends with `dg errors` returning an empty list.
 
-The only stub is the native file dialog in `dg import`, the same one the E2E tests stub. The dialog itself is never opened, so file-type filtering and multi-selection in the dialog stay unverified. `dg drop` uses no stub. `--now` moves the main process clock only: it is how to reach another day, and a proof that depends on it says so.
+The only stubs are the native file dialogs in `dg import` and `dg export`, the same ones the E2E tests stub. The dialogs themselves are never opened, so file-type filtering, multi-selection, the suggested file name and the question before replacing a file stay unverified. `dg drop` uses no stub. `--now` moves the main process clock only: it is how to reach another day, and a proof that depends on it says so.
 
 Report what you could not reach as not verified, with the command you tried. Never report an entry point as verified through a different one.
 
@@ -127,8 +128,8 @@ If the daemon no longer answers, `stop` signals only the daemon process recorded
 
 `scripts/control-dogear.mjs` is the only helper, and every command it has is in the Drive table. Session state and the daemon log are in `.verify-dogear/sessions/<session>.json` and `.log`. Read the log when `launch` fails.
 
-The harness imports `launch`, `selectWithMouse` and `clickText` from `tests/e2e/helpers.ts`, so it starts the app exactly as the E2E tests do. A change to those helpers changes this skill too.
+The harness imports `launch`, `selectWithMouse`, `clickText` and `answerSaveDialog` from `tests/e2e/helpers.ts`, so it starts the app exactly as the E2E tests do. A change to those helpers changes this skill too.
 
 ## Feature map
 
-`features/README.md` indexes one recipe per feature: import, PDF reading, EPUB reading, notes and marks, the timer, appearance, and statistics. When the app gains or changes a feature, update the map in the same change.
+`features/README.md` indexes one recipe per feature: import, export, PDF reading, EPUB reading, notes and marks, the timer, appearance, and statistics. When the app gains or changes a feature, update the map in the same change.
