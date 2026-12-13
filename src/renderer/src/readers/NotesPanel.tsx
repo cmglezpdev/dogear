@@ -19,12 +19,25 @@ function position(item: Annotation): number {
   return 0
 }
 
+const panelTabs = ['notes', 'contents', 'details'] as const
+
+export type PanelTab = (typeof panelTabs)[number]
+
+export interface ReaderPanel {
+  tab: PanelTab
+  onTab: (tab: PanelTab) => void
+  details: ReactNode
+}
+
 export function NotesPanel({
+  tab,
+  onTab,
+  details,
   store,
   onJump,
   chapter,
   children,
-}: {
+}: ReaderPanel & {
   store: AnnotationStore
   onJump: (item: Annotation) => void
   chapter?: (item: Annotation) => string
@@ -71,7 +84,11 @@ export function NotesPanel({
 
   return (
     <aside className="side-panel" aria-label="Reading panel">
-      <Tabs defaultValue="notes" className="min-h-0 flex-1 gap-5">
+      <Tabs
+        value={tab}
+        onValueChange={(value) => onTab(panelTabs.find((name) => name === value) ?? 'notes')}
+        className="min-h-0 flex-1 gap-5"
+      >
         <TabsList
           variant="line"
           className="w-full shrink-0 border-b border-border"
@@ -86,12 +103,17 @@ export function NotesPanel({
           <TabsTrigger value="contents" className="text-[13px]">
             Contents
           </TabsTrigger>
+          <TabsTrigger value="details" className="text-[13px]">
+            Details
+          </TabsTrigger>
         </TabsList>
 
         <ScrollArea className="min-h-0 flex-1">
           <TabsContent value="contents">
             {children ?? <p>Use the page number to navigate this PDF.</p>}
           </TabsContent>
+
+          <TabsContent value="details">{details}</TabsContent>
 
           <TabsContent value="notes">
             <Input

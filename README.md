@@ -2,6 +2,7 @@
 
 Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it, and return to the page or passage where you stopped.
 
+- Correct a book's title, author and other details, in Dogear and in its copy of the file.
 - Highlight text, add comments and sticky notes, and draw on PDFs.
 - Export a book as a new PDF or EPUB that carries your highlights, notes and drawings.
 - Time your reading with a stopwatch or a countdown.

@@ -4,11 +4,15 @@ import {
   Plus,
   ArrowLeft,
   PanelRight,
+  Pencil,
   ChartNoAxesColumn,
   SettingsIcon,
 } from 'lucide-react'
 import {
+  detailsOf,
   type Book,
+  type BookDetails,
+  type BookId,
   type Locator,
   type PageVisit,
   type ReadingProgress,
@@ -22,11 +26,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { toast } from 'sonner'
 import { PdfReader } from './readers/PdfReader'
 import { EpubReader } from './readers/EpubReader'
+import type { PanelTab, ReaderPanel } from './readers/NotesPanel'
 import { StatsView } from './stats/StatsView'
 import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ExportBook } from './library/ExportBook'
+import { DetailsForm } from './details/DetailsForm'
+import { RenameBook } from './details/RenameBook'
+import type { DetailsDraft } from './details/draft'
 import { ReadingTimer } from './timer/ReadingTimer'
 import { clockText } from './timer/reducer'
 import type { EndedSession } from './timer/useReadingTimer'
@@ -64,7 +72,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
   const [view, setView] = useState<View>({ kind: 'library', focus: null })
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
-  const [panel, setPanel] = useState(false)
+  const [tab, setTab] = useState<PanelTab | null>(null)
   const [settings, setSettings] = useState<Settings>(initialSettings)
 
   // The last position a reader reported, newer than the `Book` it was opened with.
@@ -229,6 +237,81 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
     )
   }
 
+  const openBook = (id: BookId): void => {
+    setView({ kind: 'library', focus: id })
+
+    void window.dogear
+      .openBook(id)
+      .then((book) =>
+        transition(() => setView({ kind: 'reader', book }), {
+          direction: 'open',
+          hinge: hingeOf(locatorOf(book)),
+        }),
+      )
+      .catch((error) => toast.error(String(error)))
+  }
+
+  // Details
+  const [drafts, setDrafts] = useState<Partial<Record<BookId, DetailsDraft>>>({})
+
+  const saveDetails = async (id: BookId, changes: Partial<BookDetails>): Promise<boolean> => {
+    try {
+      const current = detailsOf(await window.dogear.getBook(id))
+
+      const { book, file } = await window.dogear.saveDetails({
+        id,
+        details: { ...current, ...changes },
+      })
+
+      const details = detailsOf(book)
+
+      setBooks((books) => books.map((item) => (item.id === id ? { ...item, ...details } : item)))
+
+      setView((view) =>
+        view.kind === 'reader' && view.book.id === id
+          ? { ...view, book: { ...view.book, ...details } }
+          : view,
+      )
+
+      if (file !== 'written')
+        toast.warning('The details are saved in Dogear, but the file itself was not updated.', {
+          description:
+            file === 'locked'
+              ? 'This PDF is locked against changes.'
+              : 'Dogear could not change this file safely, so it left it as it was.',
+        })
+
+      return true
+    } catch (error) {
+      toast.error(`Could not save the details. ${String(error)}`)
+
+      return false
+    }
+  }
+
+  const readerPanel = (book: Book): ReaderPanel | null =>
+    tab && {
+      tab,
+      onTab: setTab,
+      details: (
+        <DetailsForm
+          key={book.id}
+          book={book}
+          draft={drafts[book.id] ?? {}}
+          onDraft={(draft) => setDrafts((drafts) => ({ ...drafts, [book.id]: draft }))}
+          onSave={async (details) => {
+            const submitted = drafts[book.id]
+
+            // Text typed while the save ran stays in the draft.
+            if (await saveDetails(book.id, details))
+              setDrafts((drafts) =>
+                drafts[book.id] === submitted ? { ...drafts, [book.id]: {} } : drafts,
+              )
+          }}
+        />
+      ),
+    }
+
   // Import
   const importBooks = async (files?: File[]): Promise<void> => {
     setBusy(true)
@@ -309,20 +392,35 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
 
         <div className="topbar-actions">
           {view.kind === 'reader' ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Show panel"
-                  aria-expanded={panel}
-                  onClick={() => setPanel(!panel)}
-                >
-                  <PanelRight size={18} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Show panel</TooltipContent>
-            </Tooltip>
+            <>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Edit details"
+                    onClick={() => setTab('details')}
+                  >
+                    <Pencil size={18} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Edit details</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Show panel"
+                    aria-expanded={tab !== null}
+                    onClick={() => setTab(tab ? null : 'notes')}
+                  >
+                    <PanelRight size={18} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Show panel</TooltipContent>
+              </Tooltip>
+            </>
           ) : (
             view.kind === 'library' && (
               <>
@@ -369,7 +467,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             <PdfReader
               key={view.book.id}
               book={view.book}
-              panel={panel}
+              panel={readerPanel(view.book)}
               theme={settings.readingTheme}
               adjust={saved}
               onProgress={saveProgress}
@@ -379,7 +477,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             <EpubReader
               key={view.book.id}
               book={view.book}
-              panel={panel}
+              panel={readerPanel(view.book)}
               theme={settings.readingTheme}
               adjust={preview ?? saved}
               typography={settings.epub}
@@ -424,31 +522,21 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           {books.length ? (
             <div className="book-grid">
               {books.map((item) => (
-                <div className="group relative grid max-w-[245px]" key={item.id}>
+                <div key={item.id} className="group relative grid max-w-[245px]">
                   <Button
                     variant="ghost"
                     className="book-card flex h-auto max-w-[245px] flex-col items-stretch justify-start gap-0 rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
                     ref={item.id === view.focus ? showCard : undefined}
-                    onClick={() => {
-                      setView({ kind: 'library', focus: item.id })
-
-                      void window.dogear
-                        .openBook(item.id)
-                        .then((book) =>
-                          transition(() => setView({ kind: 'reader', book }), {
-                            direction: 'open',
-                            hinge: hingeOf(locatorOf(book)),
-                          }),
-                        )
-                        .catch((error) => toast.error(String(error)))
-                    }}
+                    onClick={() => openBook(item.id)}
                   >
                     <BookCover key={item.cover} book={item} surface={item.id === view.focus} />
 
                     <div className="book-info">
                       <Tooltip delayDuration={500} disableHoverableContent>
                         <TooltipTrigger asChild>
-                          <h2 className="line-clamp-2 wrap-anywhere">{item.title}</h2>
+                          <h2 id={`book-title-${item.id}`} className="line-clamp-2 wrap-anywhere">
+                            {item.title}
+                          </h2>
                         </TooltipTrigger>
                         <TooltipContent className="max-w-xs wrap-anywhere">
                           {item.title}
@@ -476,6 +564,22 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   </Button>
 
                   <ExportBook book={item} />
+                  <RenameBook
+                    book={item}
+                    titleId={`book-title-${item.id}`}
+                    className="absolute top-2.5 left-12 opacity-0 shadow-sm group-hover:opacity-100 focus-visible:opacity-100 data-open:opacity-100"
+                    onRename={(title) => saveDetails(item.id, { title })}
+                    onAllDetails={(title) => {
+                      if (title !== item.title)
+                        setDrafts((drafts) => ({
+                          ...drafts,
+                          [item.id]: { ...drafts[item.id], title },
+                        }))
+
+                      setTab('details')
+                      openBook(item.id)
+                    }}
+                  />
                 </div>
               ))}
             </div>
