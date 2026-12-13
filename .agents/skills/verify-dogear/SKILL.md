@@ -5,7 +5,7 @@ description: "Drive the real Dogear desktop app (Electron, English UI) the way a
 
 # Verify Dogear
 
-Dogear is a local Electron reader for PDF and EPUB books. Its only user surface is one desktop window. There is no CLI, server or network API. This skill launches the built app on a throwaway data folder, drives it with real clicks, keys and mouse drags, and leaves evidence on disk.
+Dogear is a local Electron reader for PDF and EPUB books. Its only user surface is one desktop window. There is no CLI, server or network API. The development build that this skill drives makes no network requests. This skill launches the built app on a throwaway data folder, drives it with real clicks, keys and mouse drags, and leaves evidence on disk.
 
 `scripts/control-dogear.mjs` is the whole harness. `launch` starts a background daemon that holds one app through the E2E `launch()` helper in `tests/e2e/helpers.ts`. Every other command sends one step to that daemon and prints JSON. A failed step prints the Playwright error and exits 1.
 
@@ -131,4 +131,4 @@ The harness imports `launch`, `selectWithMouse` and `clickText` from `tests/e2e/
 
 ## Feature map
 
-`features/README.md` indexes one recipe per feature: import, PDF reading, EPUB reading, notes and marks, the timer, appearance, settings, and statistics. When the app gains or changes a feature, update the map in the same change.
+`features/README.md` indexes one recipe per feature: import, PDF reading, EPUB reading, notes and marks, the timer, appearance, settings, updates, and statistics. When the app gains or changes a feature, update the map in the same change.

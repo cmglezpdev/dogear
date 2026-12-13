@@ -32,6 +32,7 @@ import type { DiscardedSession } from './timer/useReadingTimer'
 import { Appearance } from './settings/Appearance'
 import { SettingsView } from './settings/SettingsView'
 import type { ReadingAdjust } from './readers/themes'
+import { UpdateButton } from './updates/UpdateButton'
 import { applyAppColor } from './settings/appColor'
 import { hingeOf, transition } from './viewTransition'
 
@@ -40,7 +41,7 @@ type View =
   | { kind: 'library'; focus: string | null }
   | { kind: 'reader'; book: Book }
   | { kind: 'stats' }
-  | { kind: 'settings' }
+  | { kind: 'settings'; scrollToUpdates: boolean }
 
 // Brings the card into view inside the transition update, so the new snapshot contains it.
 const showCard = (element: HTMLElement | null): void =>
@@ -285,13 +286,14 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   <Plus size={17} />
                   {busy ? 'Importing…' : 'Import'}
                 </Button>
+                <UpdateButton onOpen={() => setView({ kind: 'settings', scrollToUpdates: true })} />
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label="Settings"
-                      onClick={() => setView({ kind: 'settings' })}
+                      onClick={() => setView({ kind: 'settings', scrollToUpdates: false })}
                     >
                       <SettingsIcon size={18} />
                     </Button>
@@ -352,7 +354,11 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       ) : view.kind === 'stats' ? (
         <StatsView />
       ) : view.kind === 'settings' ? (
-        <SettingsView settings={settings} onChange={saveSettings} />
+        <SettingsView
+          settings={settings}
+          onChange={saveSettings}
+          scrollToUpdates={view.scrollToUpdates}
+        />
       ) : (
         <main className="library">
           {/* Library */}

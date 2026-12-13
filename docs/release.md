@@ -5,8 +5,9 @@
 - `dist/mac-arm64/Dogear.app`
 - `dist/Dogear-<version>-arm64.dmg`
 - `dist/Dogear-<version>-arm64.zip`
+- `dist/latest-mac.yml`, the update feed: the version, the size and SHA-512 of the zip, and the release notes
 
-The build signs the app, so create the signing certificate first (see below). electron-vite bundles the dependencies of main and the preload into `out/`, so `app.asar` holds only `out/` and `package.json`, with no `node_modules`. Dogear has no updater, so the build writes no update feed. electron-builder still writes a `.blockmap` next to the dmg and the zip; nothing reads them.
+The build signs the app, so create the signing certificate first (see below). electron-vite bundles the dependencies of main and the preload into `out/`, so `app.asar` holds only `out/` and `package.json`, with no `node_modules`. electron-builder still writes a `.blockmap` next to the dmg and the zip; nothing reads them.
 
 ## Signing
 
@@ -67,7 +68,7 @@ release-please reads the conventional commits on `main`. Before 1.0, a `feat:` c
 1. Merge changes into `main`. `.github/workflows/release-please.yml` opens or updates a version PR that sets the version in `package.json` and `.release-please-manifest.json` and adds the notes to `CHANGELOG.md`.
 2. Wait for the `check` status on the version PR. The `main` ruleset requires `check`, and GitHub starts no workflow for a PR that `GITHUB_TOKEN` opened. The release-please workflow therefore dispatches `ci.yml` on the PR's branch each time it opens or updates the PR. GitHub does not count a dispatched run for a PR, so the run's `report` job posts its result as the `check` commit status. If the status never appears, close and reopen the PR to start CI.
 3. Merge the version PR. release-please creates the `v<version>` tag and a draft GitHub release. A tag that `GITHUB_TOKEN` pushes starts no workflow either, so the release-please workflow dispatches `release.yml` at the tag.
-4. `release.yml` checks that the tag is `v` plus the version in `package.json`. It builds on `macos-26`, signs the app, and checks the signature and the `certificate leaf` requirement. It then runs `tests/e2e/app.spec.ts` and `tests/e2e/epub.spec.ts` against the packaged app. Last, it uploads `Dogear-<version>-arm64.dmg` and `Dogear-<version>-arm64.zip` to the draft release and publishes it.
+4. `release.yml` checks that the tag is `v` plus the version in `package.json`. It builds on `macos-26`, signs the app, and checks the signature and the `certificate leaf` requirement. It then runs `tests/e2e/app.spec.ts` and `tests/e2e/epub.spec.ts` against the packaged app. Last, it uploads `Dogear-<version>-arm64.dmg`, `Dogear-<version>-arm64.zip` and `latest-mac.yml` to the draft release and publishes it. The feed must be there first, because installed apps read it from the newest published release.
 
 The release build reads two repository secrets, both made from the certificate in `~/.config/dogear-signing`:
 
@@ -82,9 +83,47 @@ If the build at a tag fails for a reason outside the code, such as a missing sec
 gh workflow run release.yml --ref v0.1.0
 ```
 
-The run builds the code at the tag, so a fix in the code ships in the next version. A rerun never touches a release that is already published. When the release is still a draft, the rerun replaces the dmg and the zip and publishes it.
+The run builds the code at the tag, so a fix in the code ships in the next version. A rerun never touches a release that is already published. When the release is still a draft, the rerun replaces the dmg, the zip and `latest-mac.yml` and publishes it.
 
-A PR that changes a release file runs `release.yml` with a throwaway certificate from `scripts/create-signing-cert.sh`. It builds, checks and tests the app, and keeps the dmg and the zip as the `macos-arm64` workflow artifact. It never reads the signing secrets and publishes nothing. A manual run at a branch does the same.
+A PR that changes a release file runs `release.yml` with a throwaway certificate from `scripts/create-signing-cert.sh`. It builds, checks and tests the app, and keeps the dmg, the zip and `latest-mac.yml` as the `macos-arm64` workflow artifact. It never reads the signing secrets and publishes nothing. A manual run at a branch does the same.
+
+## How the app updates itself
+
+The app reads `https://github.com/cmglezpdev/dogear/releases/latest/download/latest-mac.yml`. The address comes from `publish` in `electron-builder.yml`, which electron-builder copies to `Contents/Resources/app-update.yml`. GitHub answers for the newest published release, so a draft is invisible. A 404 counts as "no update".
+
+`src/main/updater.ts` checks when a window gets the focus, at most once an hour, and when the reader asks. It downloads and installs only when the reader asks:
+
+1. **Download update** makes electron-updater download the zip to `~/Library/Caches/dogear-updater` and compare it with the SHA-512 in `latest-mac.yml`.
+2. electron-updater hands the zip to Squirrel, the updater inside Electron. Squirrel unpacks it and checks its signature against the designated requirement of the running app: the same bundle ID and the same certificate. `ElectronSquirrelPreventDowngrades` in `Info.plist` makes it also refuse an older version.
+3. **Restart to update** closes the window, saves the reading position and the running session, replaces the app and opens it again. After step 2, an ordinary quit also installs the update, but does not open the app again.
+
+The SHA-512 only finds a damaged download, because it comes from the same release as the zip. The signature is what stops an update that someone else built. An update signed with a new certificate is refused too, so after a certificate change every user must run `install.sh` once.
+
+Updates are off in a development build, and in a copy that Dogear cannot replace: one that macOS runs from a read-only location, or one in a folder that the user cannot write to.
+
+Version 0.1.0 has no updater. Its users run `install.sh` once to get a version that has one.
+
+### Prove the updater
+
+`pnpm verify:updater` takes about three minutes on a Mac. It signs test versions with throwaway certificates, serves them on localhost, and follows each update through the window. It checks that the app:
+
+- installs an update signed with its own certificate, and reopens on the same library
+- installs a downloaded update on an ordinary quit, and stays closed
+- refuses an update signed with another certificate
+- refuses an older signed build that claims a newer version
+- refuses a damaged download
+
+The test versions have their own bundle ID, name and data folder, so they never touch the installed Dogear or its library. `.github/workflows/updater.yml` runs the same command on a PR that changes the updater or how the app is packaged.
+
+### Release notes
+
+`scripts/release-notes.mjs <version>` prints that version's section of `CHANGELOG.md` without links, hashes or scopes. `release.yml` puts the result in `latest-mac.yml`, and the app shows it as plain text. A pull request build uses a placeholder. To build with notes on your Mac:
+
+```sh
+node scripts/release-notes.mjs 0.1.0 > /tmp/dogear-notes.md
+pnpm dist -c.releaseInfo.releaseNotesFile=/tmp/dogear-notes.md
+```
+
 ## Install a release
 
 ```sh

@@ -49,4 +49,5 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 - [Reading timer](./timer.md) covers the stopwatch, the countdown, the keyboard shortcuts, the sessions they save, and discarding one.
 - [Appearance](./appearance.md) covers the app theme, the app colour, the reading themes for PDF and EPUB, the contrast and brightness sliders, EPUB typography, legible marks and persistence.
 - [Settings](./settings.md) covers the Settings page and changing, refusing and resetting the timer shortcuts.
+- [Updates](./updates.md) covers the Updates section of Settings and the update button in the library.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.

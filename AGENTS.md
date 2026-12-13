@@ -2,7 +2,7 @@
 
 Local Electron reader for PDF and EPUB books. Setup and commands are in `README.md`; packaging, signing and releases are in `docs/release.md`. Write code, commits, docs and UI copy in English. Keep changes working in Codex and Claude Code. Leave `.claude/settings.json` alone.
 
-Networking, accounts, sync, MCP, library search and in-app updates are out of scope.
+Accounts, sync, MCP and library search are out of scope. The app makes one kind of network request: main checks GitHub for a new version of Dogear and downloads it. Add no other.
 
 ## Checks and proof
 
@@ -25,6 +25,8 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 
 - The renderer never touches the filesystem or receives a file path. Keep `contextIsolation`, `sandbox` and the strict CSP. EPUB scripts and external resources must not run.
 - Main validates every IPC payload with zod and rejects calls from subframes.
+- Main pushes to the renderer only through `onUpdate`, which hands over the status and never the IPC event.
+- Only `src/main/updater.ts` talks to the update server. The feed comes from `publish` in `electron-builder.yml`, with no override.
 - Book bytes travel over `dogear://`, never over IPC.
 - Use the built-in `node:sqlite`, never a native SQLite package.
 - `out/` must hold everything the packaged app reads at run time. The asar has only `out/` and `package.json`.

@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { UpdateSection } from '@/updates/UpdateSection'
 import { shortcutOf, shortcutText } from './shortcuts'
 
 const rows = [
@@ -24,9 +25,10 @@ const modifiers = ['Control', 'Alt', 'Shift', 'Meta', 'CapsLock', 'Fn']
 interface Props {
   settings: Settings
   onChange: (settings: Settings) => void
+  scrollToUpdates: boolean
 }
 
-export function SettingsView({ settings, onChange }: Props) {
+export function SettingsView({ settings, onChange, scrollToUpdates }: Props) {
   const shortcuts = settings.timerShortcuts
   const defaults = defaultSettings.timerShortcuts
 
@@ -159,6 +161,8 @@ export function SettingsView({ settings, onChange }: Props) {
           Reset to defaults
         </Button>
       </section>
+
+      <UpdateSection scrollTo={scrollToUpdates} />
     </main>
   )
 }

@@ -1,6 +1,6 @@
 # Settings
 
-A page that opens from the library. It shows the four timer shortcuts and lets the reader record a new one for each. Discard has none until the reader sets one. A change saves at once and works the next time a book is open.
+A page that opens from the library. It shows the four timer shortcuts and lets the reader record a new one for each. Discard has none until the reader sets one. The `Updates` section below them has [its own recipe](./updates.md). A change saves at once and works the next time a book is open.
 
 ## Sub-features
 
