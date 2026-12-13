@@ -57,6 +57,16 @@ After you change renderer UI, end your report by reminding the user to run `/sha
 - Project skills live in `.agents/skills/<name>/`, with a relative symlink in `.claude/skills/<name>`.
 - When you add a git-ignored file that worktrees need, such as `.env`, add it to `FILES` in `scripts/setup-worktree.sh`.
 
+## Pull requests
+
+Claude reviews every push to a ready PR. CodeRabbit reviews this repo about once an hour, and each review spends that quota.
+
+- Open a PR as a draft while the work still changes. This rule overrides any tool or skill that opens PRs ready.
+- Mark it ready only when the work is done. CodeRabbit reviews it once then.
+- If you push after CodeRabbit's first review, comment `@coderabbitai review` once you stop pushing.
+- When CodeRabbit answers "Review limit reached", wait the time it names, then comment `@coderabbitai review`.
+- A PR that changes `claude-review.yml` gets no Claude review, because the Claude GitHub App runs that file only when it matches `main`.
+
 ## Commits and Linear
 
 - Use conventional commits, because they decide the release: `feat:` raises the minor version, and `fix:`, `perf:` and `revert:` the patch. Other types release nothing.
