@@ -12,6 +12,7 @@ import {
   PageVisitSchema,
   ProgressSchema,
   ReadingSessionSchema,
+  SaveDetailsSchema,
   SessionIdSchema,
   SettingsSchema,
   type ExportResult,
@@ -113,6 +114,9 @@ void app.whenReady().then(() => {
 
   const coversChecked = library.checkCovers()
 
+  // Quitting closes the database in the middle of this. The next launch goes on where it stopped.
+  void library.readMissingDetails().catch(() => undefined)
+
   nativeTheme.themeSource = db.settings().appTheme
 
   // IPC handlers
@@ -154,10 +158,20 @@ void app.whenReady().then(() => {
     return books
   })
 
-  register('books:open', (input) => {
+  register('books:open', async (input) => {
+    const { id } = await library.book(BookIdSchema.parse(input))
+
     progress.flush()
 
-    return db.open(BookIdSchema.parse(input))
+    return db.open(id)
+  })
+
+  register('books:get', (input) => library.book(BookIdSchema.parse(input)))
+
+  register('books:details', (input) => {
+    const { id, details } = SaveDetailsSchema.parse(input)
+
+    return library.saveDetails(id, details)
   })
 
   register('books:cover', (input) => {

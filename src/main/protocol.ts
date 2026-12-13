@@ -1,4 +1,4 @@
-import { open, stat } from 'node:fs/promises'
+import { open } from 'node:fs/promises'
 import { BookIdSchema } from '@shared/contracts'
 import type { Library } from './library'
 
@@ -46,9 +46,16 @@ export async function serveBook(request: Request, library: Library): Promise<Res
     if (isCover && book.cover !== 'ready') return new Response(null, { status: 404 })
 
     const path = isCover ? library.coverPath(id.data) : library.path(id.data)
-    const size = (await stat(path)).size
+
+    // Saving details replaces the file. An open file keeps its own length and bytes.
+    const file = await open(path, 'r')
+    const { size } = await file.stat()
     const rangeHeader = request.headers.get('Range')
     const range = parseRange(rangeHeader, size)
+
+    const handle = range && request.method !== 'HEAD' ? file : null
+
+    if (!handle) await file.close()
 
     if (!range)
       return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
@@ -67,7 +74,6 @@ export async function serveBook(request: Request, library: Library): Promise<Res
 
     if (rangeHeader) headers['Content-Range'] = `bytes ${range.start}-${range.end}/${size}`
 
-    const handle = request.method === 'HEAD' ? null : await open(path, 'r')
     let position = range.start
     let closed = false
 

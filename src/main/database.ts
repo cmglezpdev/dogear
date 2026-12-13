@@ -1,15 +1,20 @@
 import { randomUUID } from 'node:crypto'
+import { basename, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { systemClock, type Clock } from './clock'
+import type { FoundDetails } from './details/found'
 import { ReadingLog } from './reading'
 import {
   AnnotationSchema,
+  BookDetailsSchema,
+  BookIdSchema,
   BookSchema,
   SettingsSchema,
   defaultSettings,
   type Annotation,
   type AnnotationDraft,
   type Book,
+  type BookDetails,
   type BookId,
   type ReadingProgress,
   type Settings,
@@ -55,7 +60,28 @@ export const migrations = [
   `ALTER TABLE books ADD COLUMN cover TEXT NOT NULL DEFAULT 'pending' CHECK(cover IN ('pending','ready','none'));`,
   // One global settings record, stored as JSON.
   `CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), value TEXT NOT NULL);`,
+  // details_read = 0 marks a book whose stored file has not been read for these columns yet.
+  // The first two updates make older titles and authors fit BookDetailsSchema, which had no limits.
+  // SQLite counts bytes or code points and the schema counts UTF-16 units, hence the 250.
+  `ALTER TABLE books ADD COLUMN description TEXT;
+  ALTER TABLE books ADD COLUMN publisher TEXT;
+  ALTER TABLE books ADD COLUMN published TEXT;
+  ALTER TABLE books ADD COLUMN language TEXT;
+  ALTER TABLE books ADD COLUMN source_url TEXT;
+  ALTER TABLE books ADD COLUMN series TEXT;
+  ALTER TABLE books ADD COLUMN series_number REAL;
+  ALTER TABLE books ADD COLUMN isbn TEXT;
+  ALTER TABLE books ADD COLUMN details_read INTEGER NOT NULL DEFAULT 0;
+  UPDATE books SET title = substr(title, 1, 250) WHERE length(CAST(title AS BLOB)) > 500;
+  UPDATE books SET author = substr(author, 1, 250) WHERE length(CAST(author AS BLOB)) > 500;
+  UPDATE books SET title = file_name WHERE trim(title) = '';`,
 ]
+
+const detailColumns = BookDetailsSchema.keyof().options
+
+type NewBook = Omit<Book, 'note_count' | 'seconds_read' | 'cover' | keyof BookDetails> &
+  Pick<BookDetails, 'title'> &
+  Partial<BookDetails>
 
 export class LibraryDatabase {
   private readonly db: DatabaseSync
@@ -110,16 +136,15 @@ export class LibraryDatabase {
     return row ? parseRow(row) : null
   }
 
-  insert(book: Omit<Book, 'note_count' | 'seconds_read' | 'cover'>): Book {
+  insert(book: NewBook): Book {
     this.db
       .prepare(
-        `INSERT OR IGNORE INTO books (id,format,title,author,file_name,added_at,last_opened_at,locator,progress,total_pages) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT OR IGNORE INTO books (id,format,${detailColumns.join()},file_name,added_at,last_opened_at,locator,progress,total_pages,details_read) VALUES (?,?,${detailColumns.map(() => '?').join()},?,?,?,?,?,?,1)`,
       )
       .run(
         book.id,
         book.format,
-        book.title,
-        book.author,
+        ...detailColumns.map((column) => book[column] ?? null),
         book.file_name,
         book.added_at,
         book.last_opened_at,
@@ -147,6 +172,37 @@ export class LibraryDatabase {
       .run(this.clock.now().toISOString(), id)
 
     return this.require(id)
+  }
+
+  saveDetails(id: BookId, details: BookDetails): Book {
+    this.db
+      .prepare(
+        `UPDATE books SET ${detailColumns.map((column) => `${column} = ?`).join()}, details_read = 1 WHERE id = ?`,
+      )
+      .run(...detailColumns.map((column) => details[column]), id)
+
+    return this.require(id)
+  }
+
+  unreadDetails(): BookId[] {
+    return this.db
+      .prepare('SELECT id FROM books WHERE details_read = 0 ORDER BY added_at DESC, id')
+      .all()
+      .map((row) => BookIdSchema.parse(row.id))
+  }
+
+  // Never replaces a value, except a title that is only the file name. A book the reader saved
+  // meanwhile has details_read = 1 and stays as it is.
+  fillDetails(id: BookId, found: FoundDetails, totalPages: number | null): void {
+    const { title, ...others } = found
+    const { file_name } = this.require(id)
+    const columns = Object.entries({ ...others, total_pages: totalPages })
+
+    this.db
+      .prepare(
+        `UPDATE books SET title = CASE WHEN title = ? THEN COALESCE(?, title) ELSE title END, ${columns.map(([column]) => `${column} = COALESCE(${column}, ?)`).join()}, details_read = 1 WHERE id = ? AND details_read = 0`,
+      )
+      .run(titleFromFile(file_name), title, ...columns.map(([, value]) => value), id)
   }
 
   saveCover(id: BookId, cover: Exclude<Book['cover'], 'pending'>): Book {
@@ -308,6 +364,8 @@ export class LibraryDatabase {
     this.db.close()
   }
 }
+
+export const titleFromFile = (fileName: string): string => basename(fileName, extname(fileName))
 
 function parseRow(row: Record<string, unknown>): Book {
   return BookSchema.parse({

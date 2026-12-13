@@ -4,27 +4,29 @@ import { mkdir, readFile, realpath, writeFile, rename, rm, stat } from 'node:fs/
 import { basename, dirname, extname, join, relative, sep } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { PDFDocument } from 'pdf-lib'
-import { unzipSync, strFromU8 } from 'fflate'
 import { z } from 'zod'
 import {
   BookIdSchema,
   type Book,
+  type BookDetails,
   type BookId,
   type ExportOptions,
   type ExportResult,
+  type SavedDetails,
+  detailsOf,
 } from '@shared/contracts'
 import { selectMarks } from '@shared/exportMarks'
-import { LibraryDatabase } from './database'
+import { LibraryDatabase, titleFromFile } from './database'
+import { readDetails, writeDetails } from './details'
 import { exportEpub } from './export/epub'
 import { exportPdf } from './export/pdf'
-import { ContainerSchema, PackageSchema, metadataText, xml } from './epubPackage'
 
 // Import and storage
 
 export class Library {
   readonly folder: string
   private readonly coverWrites = new Map<BookId, Promise<Book>>()
+  private readonly detailWrites = new Map<BookId, Promise<SavedDetails['file']>>()
 
   constructor(
     readonly db: LibraryDatabase,
@@ -93,6 +95,65 @@ export class Library {
     }
   }
 
+  // Details
+
+  // The record of a book, after reading its stored copy once if it was imported before Dogear kept
+  // these details. A copy that cannot be read is not tried again.
+  async book(id: BookId): Promise<Book> {
+    if (this.db.unreadDetails().includes(id)) {
+      const bytes = await readFile(this.path(id)).catch(() => new Uint8Array())
+      const { details, totalPages } = await readDetails(bytes, this.db.require(id).format)
+
+      this.db.fillDetails(id, details, totalPages)
+    }
+
+    return this.db.require(id)
+  }
+
+  async readMissingDetails(): Promise<void> {
+    for (const id of this.db.unreadDetails()) await this.book(id)
+  }
+
+  // The database is the truth, so it changes first. The file follows as far as it can.
+  async saveDetails(id: BookId, details: BookDetails): Promise<SavedDetails> {
+    this.db.saveDetails(id, details)
+
+    const previous = this.detailWrites.get(id)
+    const write = (previous ?? Promise.resolve()).then(() => this.writeFileDetails(id))
+
+    this.detailWrites.set(id, write)
+
+    const file = await write
+
+    if (this.detailWrites.get(id) === write) this.detailWrites.delete(id)
+
+    return { book: this.db.require(id), file }
+  }
+
+  // Writes what the database holds now, so queued writes end on the last save. Never rejects.
+  private async writeFileDetails(id: BookId): Promise<SavedDetails['file']> {
+    try {
+      const book = this.db.require(id)
+      const path = this.path(id)
+      const temporary = join(this.folder, id, '.book')
+      const bytes = await readFile(path)
+      const written = await writeDetails(bytes, book.format, detailsOf(book), this.db.clock.now())
+
+      if (!written) return 'locked'
+
+      if (written !== bytes) {
+        await writeFile(temporary, written, { flush: true })
+        await rename(temporary, path)
+      }
+
+      return 'written'
+    } catch {
+      return 'failed'
+    }
+  }
+
+  // Import
+
   async importFile(source: string): Promise<Book> {
     const format = z.enum(['pdf', 'epub']).safeParse(extname(source).slice(1).toLowerCase())
 
@@ -121,54 +182,26 @@ export class Library {
 
       if (existing) return existing
 
-      const bytes = await readFile(temporary)
-      let title: string | null = null
-      let author: string | null = null
-      let totalPages: number | null = null
+      const { details, totalPages } = await readDetails(await readFile(temporary), format.data)
 
-      // Metadata is best effort: protected PDFs and unusual EPUB packages still open in the reader.
-      try {
-        if (format.data === 'pdf') {
-          const pdf = await PDFDocument.load(bytes, { updateMetadata: false })
+      // Another import of the same file can finish while this one reads, and its stored copy may
+      // already hold edited details.
+      const imported = this.db.get(id)
 
-          title = pdf.getTitle()?.trim() || null
-          author = pdf.getAuthor()?.trim() || null
-          totalPages = pdf.getPageCount()
-        } else {
-          const archive = unzipSync(bytes, {
-            filter: (file) => file.name === 'META-INF/container.xml' || file.name.endsWith('.opf'),
-          })
-
-          const container = archive['META-INF/container.xml']
-
-          if (!container) throw new Error('missing container')
-
-          const path = ContainerSchema.parse(xml.parse(strFromU8(container))).container.rootfiles
-            .rootfile['@_full-path']
-
-          const opf = archive[path]
-
-          if (!opf) throw new Error('missing package')
-
-          const metadata = PackageSchema.parse(xml.parse(strFromU8(opf))).package.metadata
-
-          title = metadataText(metadata.title)
-          author = metadataText(metadata.creator)
-        }
-      } catch {
-        title = author = totalPages = null
-      }
+      if (imported) return imported
 
       // Move into the library and record the book
       await mkdir(join(this.folder, id), { recursive: true })
       await rename(temporary, join(this.folder, id, `book.${format.data}`))
 
+      const file_name = basename(source)
+
       return this.db.insert({
+        ...details,
         id,
         format: format.data,
-        title: title ?? basename(source, extname(source)),
-        author,
-        file_name: basename(source),
+        title: details.title ?? (titleFromFile(file_name).trim() || file_name),
+        file_name,
         added_at: this.db.clock.now().toISOString(),
         last_opened_at: null,
         locator: null,

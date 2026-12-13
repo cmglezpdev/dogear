@@ -24,6 +24,8 @@ const api: DogearAPI = {
       files.map((file) => webUtils.getPathForFile(file)),
     ),
   openBook: (id) => ipcRenderer.invoke('books:open', id),
+  getBook: (id) => ipcRenderer.invoke('books:get', id),
+  saveDetails: (input) => ipcRenderer.invoke('books:details', input),
   saveProgress: (progress) => ipcRenderer.invoke('books:progress', progress),
   exportBook: (input) => ipcRenderer.invoke('books:export', input),
 

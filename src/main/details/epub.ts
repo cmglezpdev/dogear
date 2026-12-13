@@ -1,0 +1,250 @@
+import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
+import type { BookDetails } from '@shared/contracts'
+import { foundDetails, sameDetails, type DetailName, type FoundDetails } from './found'
+import {
+  applyEdits,
+  escapeXml,
+  findAll,
+  insertFirst,
+  parseXml,
+  removeElement,
+  type XmlElement,
+} from './xml'
+
+const opf = (local: string): string => `{http://www.idpf.org/2007/opf}${local}`
+const dc = (local: string): string => `{http://purl.org/dc/elements/1.1/}${local}`
+
+const containerPath = 'META-INF/container.xml'
+
+function packagePath(container: Uint8Array | undefined): string {
+  const path =
+    container &&
+    findAll(
+      parseXml(strFromU8(container)),
+      '{urn:oasis:names:tc:opendocument:xmlns:container}rootfile',
+    )[0]?.attributes['full-path']
+
+  if (!path) throw new Error('The EPUB names no package document.')
+
+  return path
+}
+
+// Where each detail is
+
+interface Package {
+  metadata: XmlElement
+  version: string
+  found: FoundDetails
+  holders: Partial<Record<DetailName, XmlElement[]>>
+}
+
+function readPackage(source: string): Package {
+  const document = parseXml(source)
+  const [root] = findAll(document, opf('package'))
+  const [metadata] = root ? findAll(root, opf('metadata')) : []
+
+  if (!metadata) throw new Error('The EPUB package has no metadata.')
+
+  const all = (local: string): XmlElement[] => findAll(metadata, dc(local))
+  const metas = findAll(metadata, opf('meta'))
+
+  const named = (name: string): XmlElement[] =>
+    metas.filter((meta) => meta.attributes.name === name)
+
+  // An EPUB 3 describes an element with separate <meta refines="#id"> elements.
+  const refinements = (element: XmlElement): XmlElement[] =>
+    element.attributes.id
+      ? metas.filter((meta) => meta.attributes.refines === `#${element.attributes.id}`)
+      : []
+
+  const refined = (element: XmlElement, property: string): string | undefined =>
+    refinements(element)
+      .find((meta) => meta.attributes.property === property)
+      ?.text.trim()
+
+  const holding = (...elements: (XmlElement | undefined)[]): XmlElement[] =>
+    elements.flatMap((element) => (element ? [element, ...refinements(element)] : []))
+
+  const title = all('title')[0]
+  const creators = all('creator')
+  const description = all('description')[0]
+  const publisher = all('publisher')[0]
+  const language = all('language')[0]
+  const source_url = all('source').find((element) => /^\s*https?:/i.test(element.text))
+
+  // An EPUB 2 can also date its creation and its last change.
+  const published = all('date').find((element) =>
+    [undefined, 'publication'].includes(element.attributes[opf('event')]),
+  )
+
+  // Embedded fonts can be scrambled with the identifier that the package calls unique, so that one
+  // is never edited. An ISBN that a reader adds goes next to it and wins over it.
+  const isbns = all('identifier').filter(
+    (element) =>
+      element.attributes[opf('scheme')]?.toUpperCase() === 'ISBN' ||
+      /^\s*((urn:)?isbn:|97[89][-\s\d]{10,14}\s*$)/i.test(element.text),
+  )
+
+  const unique = root.attributes['unique-identifier']
+  const ownIsbns = isbns.filter((element) => element.attributes.id !== unique)
+
+  const collection = metas.find(
+    (meta) =>
+      meta.attributes.property === 'belongs-to-collection' &&
+      (refined(meta, 'collection-type') ?? 'series') === 'series',
+  )
+
+  const [calibreSeries] = named('calibre:series')
+  const [calibreIndex] = named('calibre:series_index')
+
+  const found = foundDetails({
+    title: title?.text,
+    author: creators
+      .map((creator) => creator.text.trim())
+      .filter(Boolean)
+      .join(', '),
+    description: description?.text,
+    publisher: publisher?.text,
+    published: published?.text,
+    language: language?.text,
+    source_url: source_url?.text,
+    isbn: (ownIsbns[0] ?? isbns[0])?.text.replace(/^\s*(urn:)?isbn:/i, ''),
+    series: collection?.text ?? calibreSeries?.attributes.content,
+    series_number: collection
+      ? refined(collection, 'group-position')
+      : calibreIndex?.attributes.content,
+  })
+
+  const series = [
+    ...holding(collection),
+    ...named('calibre:series'),
+    ...named('calibre:series_index'),
+  ]
+
+  return {
+    metadata,
+    version: root.attributes.version ?? '',
+    found,
+    holders: {
+      title: [...holding(title), ...named('calibre:title_sort')],
+      author: holding(...creators),
+      description: holding(description),
+      publisher: holding(publisher),
+      published: holding(published),
+      language: holding(language),
+      source_url: holding(source_url),
+      isbn: holding(...ownIsbns),
+      series,
+      series_number: series,
+    },
+  }
+}
+
+// Reading
+
+export function readEpub(bytes: Uint8Array): FoundDetails {
+  const files = unzipSync(bytes, {
+    filter: (file) => file.name === containerPath || file.name.endsWith('.opf'),
+  })
+
+  return readPackage(strFromU8(files[packagePath(files[containerPath])])).found
+}
+
+// Writing
+
+// Everything outside <metadata> stays as it was: a reading position counts the children of <package>.
+export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
+  const stored = new Set<string>()
+
+  const files = unzipSync(bytes, {
+    filter: (file) => {
+      if (file.compression === 0) stored.add(file.name)
+
+      return true
+    },
+  })
+
+  const path = packagePath(files[containerPath])
+  const source = new TextDecoder('utf-8', { fatal: true }).decode(files[path])
+  const { metadata, version, found, holders } = readPackage(source)
+
+  if (sameDetails(found, details)) return bytes
+
+  const changed = (name: DetailName): boolean => found[name] !== details[name]
+
+  const element = (name: DetailName, local: string, value: string | null): string =>
+    changed(name) && value
+      ? `<dc:${local} xmlns:dc="http://purl.org/dc/elements/1.1/">${escapeXml(value)}</dc:${local}>`
+      : ''
+
+  // New elements go first, because the first title is the book's title.
+  const markup = [
+    element('title', 'title', details.title),
+    ...(details.author?.split(', ') ?? []).map((author) => element('author', 'creator', author)),
+    element('description', 'description', details.description),
+    element('publisher', 'publisher', details.publisher),
+    element('published', 'date', details.published),
+    element('language', 'language', details.language),
+    element('source_url', 'source', details.source_url),
+    element('isbn', 'identifier', details.isbn && `urn:isbn:${details.isbn}`),
+    changed('series') || changed('series_number')
+      ? seriesMarkup(details, metadata.prefix, version.startsWith('3'), source)
+      : '',
+  ].join('')
+
+  const edited = applyEdits(source, [
+    ...Object.entries(holders).flatMap(([name, elements]) =>
+      changed(name as DetailName) ? elements.map(removeElement) : [],
+    ),
+    insertFirst(source, metadata, markup),
+  ])
+
+  // The format needs `mimetype` first and not compressed.
+  const { mimetype, ...rest } = files
+
+  const entries: Zippable = {
+    mimetype: [mimetype ?? strToU8('application/epub+zip'), { level: 0 }],
+  }
+
+  for (const [name, content] of Object.entries(rest))
+    entries[name] = [name === path ? strToU8(edited) : content, { level: stored.has(name) ? 0 : 6 }]
+
+  const written = zipSync(entries)
+
+  if (readEpub(written).title !== details.title)
+    throw new Error('The EPUB does not read back as written.')
+
+  return written
+}
+
+function seriesMarkup(
+  { series, series_number }: BookDetails,
+  prefix: string,
+  isEpub3: boolean,
+  source: string,
+): string {
+  if (!series) return ''
+
+  const meta = (attributes: string, content: string): string =>
+    `<${prefix}meta ${attributes}>${escapeXml(content)}</${prefix}meta>`
+
+  if (!isEpub3)
+    return (
+      meta(`name="calibre:series" content="${escapeXml(series)}"`, '') +
+      (series_number === null
+        ? ''
+        : meta(`name="calibre:series_index" content="${series_number}"`, ''))
+    )
+
+  let id = 'dogear-series'
+
+  while (source.includes(`"${id}"`)) id += '-'
+
+  return (
+    meta(`property="belongs-to-collection" id="${id}"`, series) +
+    meta(`refines="#${id}" property="collection-type"`, 'series') +
+    (series_number === null
+      ? ''
+      : meta(`refines="#${id}" property="group-position"`, String(series_number)))
+  )
+}
