@@ -18,6 +18,7 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 
 - Never launch a packaged app without `DOGEAR_USER_DATA` set to a temporary folder. Every automated test sets it too.
 - Test `install.sh` only with a temporary `DOGEAR_INSTALL_DIR` and fake `open` and `curl`, because it opens the app it installs.
+- `scripts/seed-dev.mjs` copies the library out of that folder for `pnpm dev`. It must never change `dogear.db`, `dogear.db-wal` or `library/`. SQLite may update `dogear.db-shm`, which holds only its locks and WAL index.
 
 ## Architecture
 
