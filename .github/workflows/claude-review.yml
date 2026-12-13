@@ -1,0 +1,101 @@
+name: Claude review
+
+# Claude reviews every push to a ready pull request, once for bugs and once for security, and posts
+# inline findings and a visible verdict per job. Without the CLAUDE_CODE_OAUTH_TOKEN secret, both jobs
+# pass without reviewing.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Drafts are still changing, and release-please opens its PRs as a bot. GitHub gives a fork's PR
+    # no secrets, so skip it here and show it as skipped instead of a green check that reviewed nothing.
+    if: >-
+      ${{ !github.event.pull_request.draft
+      && github.event.pull_request.user.type != 'Bot'
+      && github.event.pull_request.head.repo.full_name == github.repository }}
+    name: Claude ${{ matrix.kind }} review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: code
+            focus: |
+              Find bugs this change introduces: wrong results, crashes, races, broken error handling, and
+              data loss. Also flag a broken rule from AGENTS.md. Skip style, naming, and missing tests unless
+              AGENTS.md asks for them.
+          - kind: security
+            focus: |
+              Find security holes this change introduces that an attacker could use. Dogear is an Electron
+              app that opens PDF and EPUB files from anywhere, so treat a book's bytes, metadata, markup,
+              links and scripts as hostile. Check renderer to main IPC, what the preload exposes, the
+              Content Security Policy, the dogear:// protocol, file paths built from input, unzipping and
+              XML parsing, Markdown rendering, shell.openExternal, install.sh, and signing secrets.
+              Skip denial of service, rate limits, missing hardening with no attack, and theoretical issues.
+    env:
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "CLAUDE_CODE_OAUTH_TOKEN is not set, so Claude does not review. Run 'claude setup-token', then 'gh secret set CLAUDE_CODE_OAUTH_TOKEN'."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - if: env.HAS_TOKEN == 'true'
+        uses: anthropics/claude-code-action@v1.0.282
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
+          # v1.0.282 matches any Claude bot comment, not a matrix job. Sticky mode would let
+          # code and security overwrite each other (and replies to @claude).
+          use_sticky_comment: false
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            BASE: ${{ github.event.pull_request.base.sha }}
+            HEAD: ${{ github.event.pull_request.head.sha }}
+
+            You are the ${{ matrix.kind }} reviewer for this pull request. The PR branch is checked out.
+            Review only. Do not edit files, commit, or push changes.
+
+            ${{ matrix.focus }}
+
+            Review the whole pull request, `git diff BASE...HEAD`, because a newer push cancels a running
+            review and its commits would otherwise go unreviewed. Skip pnpm-lock.yaml.
+
+            Before concluding, use Read to read every changed source file in full. Use Grep and Glob
+            to find and read the callers and callees of every changed function, including unchanged code.
+            Trace event order, shared state, cleanup, and error paths across those boundaries. Check the
+            relevant tests against the behavior you traced. Do not conclude from the diff alone.
+            For changed workflows or configuration, read each changed file in full and inspect the
+            referenced actions, scripts, and consumers that determine its behavior.
+
+            Read the existing comments with `gh pr view` and `gh api repos/REPO/pulls/PR NUMBER/comments`.
+            Do not post a finding that is already there.
+
+            Report only findings you are confident are real. For each one, post an inline comment on the
+            line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. Say what
+            breaks, the input or event order that breaks it, and the fix. Do not post inline comments
+            when you find nothing new.
+
+            Always finish by updating your tracking comment with
+            `mcp__github_comment__update_claude_comment`. Identify yourself as the ${{ matrix.kind }}
+            reviewer, summarize the files and call paths checked, and state any limits or incomplete work.
+            End the review text with one line: "Verdict (${{ matrix.kind }}): N new findings" or
+            "Verdict (${{ matrix.kind }}): no findings". Use "Verdict (${{ matrix.kind }}): incomplete"
+            if you could not finish. A clean review must still have a visible verdict.
+          claude_args: |
+            --model opus
+            --allowedTools "Read,Grep,Glob,mcp__github_comment__update_claude_comment,mcp__github_inline_comment__create_inline_comment,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments:*)"

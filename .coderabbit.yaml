@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# The free OSS plan gives this repo about one review per hour, and every push to a reviewed
+# pull request spends one.
+reviews:
+  high_level_summary: false
+  poem: false
+  auto_review:
+    enabled: true
+    # A draft is still changing. Marking it ready for review starts the first review.
+    drafts: false
+    # Later pushes wait for an `@coderabbitai review` comment, so fix rounds do not spend the quota.
+    auto_incremental_review: false
+  pre_merge_checks:
+    docstrings:
+      mode: 'off'
+  # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These say what matters most in a folder.
+  path_instructions:
+    - path: 'src/main/database.ts'
+      instructions: >-
+        Readers already have databases at every released version. Flag an edit, removal or reorder of an
+        entry that already exists in the migrations list instead of a new entry at its end, and any
+        migration that can lose a book, an annotation or reading time.
+    - path: 'src/shared/contracts.ts'
+      instructions: >-
+        These schemas also parse records that an older version stored. Flag a change that makes a stored
+        annotation, locator or settings record fail to parse, such as a settings field without a default.
+    - path: '{src/main/reading.ts,src/renderer/src/timer/**,tests/formal/reading-time/**}'
+      instructions: >-
+        Reading time is saved once, in full, and on the local day the session started.
+        tests/formal/reading-time/reading-time.check.ts checks this in every order of timer events up to a
+        bound. Flag a change that weakens that check instead of fixing the code.
+    - path: 'src/renderer/src/readers/**'
+      instructions: >-
+        Books are untrusted files. Flag code that lets an EPUB run a script or load an external resource,
+        or that renders a stored annotation body as HTML. Every consumer takes theme colours from
+        themes.ts. Flag one that mixes its own.
+    - path: 'src/renderer/src/components/ui/**'
+      instructions: >-
+        The shadcn CLI writes these files. Flag only real bugs. Skip style, naming and structure.
+    - path: 'patches/**'
+      instructions: >-
+        A patch changes a dependency that ships in the app. Review the patched code for bugs and for
+        anything that lets book content run or reach the network.
+    - path: '{install.sh,scripts/**,.agents/skills/*/scripts/**}'
+      instructions: >-
+        These scripts install, build, sign, check, or drive the app. They do not ship inside it. Flag bugs
+        that make a script report a wrong result, lose the installed app, or open the reader's real library
+        instead of a temporary DOGEAR_USER_DATA. Also flag unsafe shell quoting, leaked secrets, and broken
+        signing or release steps. Skip style.
+    - path: '.agents/skills/**/*.md'
+      instructions: >-
+        Agents follow these steps literally. Check that every command, file path, script, and flag named
+        exists in the repository and does what the text says. Skip wording and tone.
+    - path: 'tests/e2e/**'
+      instructions: >-
+        Each test launches its own app on its own temporary data folder, in parallel with the others. Flag a
+        test that shares a folder, could open the real library, or waits a fixed time instead of for the
+        state it checks.
