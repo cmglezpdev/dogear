@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { DatabaseSync } from 'node:sqlite'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -214,6 +215,33 @@ test('Discard deletes the saved time, and Undo brings the same session back', as
     expect(sessions(data)).toHaveLength(2)
     expect(errors).toEqual([])
   } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('a discard that fails keeps the time and can be retried', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-retry-'))
+  const { app, page } = await openPdf(data)
+  const other = new DatabaseSync(join(data, 'dogear.db'))
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Pause')
+    await expect.poll(() => sessions(data)).toHaveLength(1)
+
+    // A second connection that holds the write lock makes the real delete fail.
+    other.exec('BEGIN IMMEDIATE')
+    await pressInPill(page, 'Discard')
+    await expect(page.getByText(/^Could not discard your reading time/)).toBeVisible()
+    expect(sessions(data)).toHaveLength(1)
+
+    other.exec('ROLLBACK')
+    await page.getByRole('button', { name: 'Retry', exact: true }).click()
+    await expect(page.getByText('Reading time discarded')).toBeVisible()
+    expect(sessions(data)).toEqual([])
+  } finally {
+    other.close()
     await app.close()
     await rm(data, { recursive: true, force: true })
   }

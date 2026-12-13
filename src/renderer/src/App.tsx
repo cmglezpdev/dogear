@@ -181,7 +181,11 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           duration: 10_000,
           action: { label: 'Undo', onClick: () => completeSession(discarded.restore()) },
         }),
-      (error) => toast.error(`Could not discard your reading time. ${String(error)}`),
+      (error) =>
+        toast.error(`Could not discard your reading time. ${String(error)}`, {
+          duration: 10_000,
+          action: { label: 'Retry', onClick: () => discardSession(discarded) },
+        }),
     )
   }
 

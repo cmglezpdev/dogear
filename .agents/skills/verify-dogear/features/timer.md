@@ -46,6 +46,7 @@ Preconditions:
 
 - A session row exists only after the first save. A stopwatch that has run for 5 s and was never paused has no row yet. The heartbeat writes one after about 15 s.
 - A session under 1 s is not stored: `seconds` must be above 0. `Stop` then says `Nothing saved. The timer ran for less than a second.`, and `Discard` offers no `Undo`.
+- If the delete fails, the time stays stored and the error offers `Retry` for 10 s.
 - `Undo` needs `--exact`, because a PDF has `Undo last stroke`.
 - Pausing, leaving the reader and the 15 s save show no message.
 - The presets are radios named `15 min`, `25 min`, `30 min` and `45 min`. With `Custom` chosen and the field empty, `Start` is disabled.
