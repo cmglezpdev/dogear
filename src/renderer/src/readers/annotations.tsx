@@ -96,6 +96,25 @@ export interface PopoverSelection {
   y: number
 }
 
+// One colour of a ToggleGroup.
+export function ColorCircle({ color, checked }: { color: AnnotationColor; checked: boolean }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <ToggleGroupItem
+          value={color}
+          className="size-5 min-w-5 rounded-full p-0 text-(--note-foreground) hover:text-(--note-foreground)"
+          style={{ background: colorValues[color] }}
+          aria-label={colorNames[color]}
+        >
+          {checked && <Check className="size-3" strokeWidth={3} />}
+        </ToggleGroupItem>
+      </TooltipTrigger>
+      <TooltipContent>{colorNames[color]}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 type ColorChoicesProps = { label: string } & (
   | {
       allowAll: true
@@ -131,19 +150,7 @@ export function ColorChoices(props: ColorChoicesProps) {
         </ToggleGroupItem>
       )}
       {colors.map((color) => (
-        <Tooltip key={color}>
-          <TooltipTrigger asChild>
-            <ToggleGroupItem
-              value={color}
-              className="size-5 min-w-5 rounded-full p-0 text-(--note-foreground) hover:text-(--note-foreground)"
-              style={{ background: colorValues[color] }}
-              aria-label={colorNames[color]}
-            >
-              {props.value === color && <Check className="size-3" strokeWidth={3} />}
-            </ToggleGroupItem>
-          </TooltipTrigger>
-          <TooltipContent>{colorNames[color]}</TooltipContent>
-        </Tooltip>
+        <ColorCircle key={color} color={color} checked={props.value === color} />
       ))}
     </ToggleGroup>
   )

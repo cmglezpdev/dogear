@@ -301,7 +301,7 @@
   background: var(--cover-epub);
   color: var(--cover-epub-foreground);
 }
-.book-card:hover .book-cover {
+.book-grid > :hover .book-cover {
   transform: translateY(-4px);
 }
 

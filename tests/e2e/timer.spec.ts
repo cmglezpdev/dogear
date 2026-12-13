@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, queryDb } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors, queryDb } from './helpers'
 
 const NOW = '2026-03-10T09:00:00'
 
@@ -36,7 +36,7 @@ async function openPdf(
   const errors = collectErrors(page)
 
   await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-  await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+  await bookCard(page, 'Un paseo entre páginas').click()
   await expect(page.locator('[data-current-page="1"]')).toBeVisible()
 
   return { app, page, errors }

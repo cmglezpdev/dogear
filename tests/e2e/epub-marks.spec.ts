@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  bookCard,
   launch,
   importThroughDialog,
   collectErrors,
@@ -20,7 +21,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expectEpubHeading(page, 'El umbral')
     await expect(page.getByRole('radio', { name: 'Pen', exact: true })).toHaveCount(0)
 
@@ -153,7 +154,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     app = await launch(data)
     page = await app.firstWindow()
 
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expectEpubHeading(page, 'El umbral')
 
     await expect
@@ -193,7 +194,7 @@ test('EPUB highlights retain their range and comment through reflow and relaunch
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await page.getByRole('button', { name: 'Show panel' }).click()
     await expect(page.locator('.note-item')).toHaveCount(1)
     await expect(page.locator('.note-item')).toContainText('El umbral')

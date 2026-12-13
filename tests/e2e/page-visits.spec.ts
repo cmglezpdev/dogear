@@ -2,7 +2,14 @@ import { test, expect } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, expectEpubHeading, queryDb } from './helpers'
+import {
+  bookCard,
+  launch,
+  importThroughDialog,
+  collectErrors,
+  expectEpubHeading,
+  queryDb,
+} from './helpers'
 
 const NOW = '2026-03-10T09:00:00'
 
@@ -18,7 +25,7 @@ test('PDF pages count after resting about 3 seconds, and jumping over pages coun
     const errors = collectErrors(window)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await window.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(window, 'Un paseo entre páginas').click()
 
     await expect(window.locator('[data-current-page="1"]')).toBeVisible()
     expect(visits(data)).toEqual([])
@@ -65,7 +72,7 @@ test('an EPUB records its location after it rests, and a later chapter adds anot
     const errors = collectErrors(window)
 
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
-    await window.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(window, 'El jardín de las palabras').click()
     await expectEpubHeading(window, 'El umbral')
 
     await expect.poll(() => visits(data).length).toBe(1)

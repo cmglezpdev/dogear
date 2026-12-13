@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, selectWithMouse } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors, selectWithMouse } from './helpers'
 
 test('reader controls support keyboard tabs, colour choices, tools and popover dismissal', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-keyboard-'))
@@ -13,7 +13,7 @@ test('reader controls support keyboard tabs, colour choices, tools and popover d
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     const phrase = page
       .locator('[data-page="1"] .textLayer')
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })

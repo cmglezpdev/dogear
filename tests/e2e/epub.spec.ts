@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdtemp, rm, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, expectEpubHeading } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors, expectEpubHeading } from './helpers'
 
 test('EPUB import, pagination, TOC, and exact CFI survive source deletion and relaunch', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-epub-'))
@@ -19,7 +19,7 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
     await expect(window.getByRole('heading', { name: 'El jardín de las palabras' })).toBeVisible()
 
     await rm(source)
-    await window.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(window, 'El jardín de las palabras').click()
     await expect(window.getByRole('button', { name: 'Next' })).toBeEnabled()
     await expectEpubHeading(window, 'El umbral')
 
@@ -58,7 +58,7 @@ test('EPUB import, pagination, TOC, and exact CFI survive source deletion and re
     window = await app.firstWindow()
     const reopenedErrors = collectErrors(window)
 
-    await window.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(window, 'El jardín de las palabras').click()
     await expect(window.getByRole('button', { name: 'Next' })).toBeEnabled()
     await expect(window.locator('.epub-content')).toHaveAttribute('data-cfi', savedCfi ?? '')
     expect(reopenedErrors).toEqual([])

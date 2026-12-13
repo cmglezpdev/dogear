@@ -83,12 +83,26 @@ export function tokenRgb(page: Page, token: string): Promise<number[]> {
 export const rgbDistance = (a: number[], b: number[]): number =>
   Math.max(...a.map((channel, index) => Math.abs(channel - b[index])))
 
+// A book's card in the library. Its other buttons carry the title too, so a role and a name match both.
+export const bookCard = (page: Page, title: string): Locator =>
+  page.locator('.book-card').filter({ hasText: title })
+
 export async function importThroughDialog(app: ElectronApplication, source: string): Promise<void> {
   await app.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
   }, source)
 
   await (await app.firstWindow()).getByRole('button', { name: 'Import', exact: true }).click()
+}
+
+// Answers the next system save dialogs with `destination`, or cancels them when it is null.
+export async function answerSaveDialog(
+  app: ElectronApplication,
+  destination: string | null,
+): Promise<void> {
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: path === null, filePath: path ?? '' })
+  }, destination)
 }
 
 export function collectErrors(page: Page): string[] {

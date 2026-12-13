@@ -19,6 +19,7 @@ import { StatsView } from './stats/StatsView'
 import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
+import { ExportBook } from './library/ExportBook'
 import { ReadingTimer } from './timer/ReadingTimer'
 import { Appearance } from './settings/Appearance'
 import type { ReadingAdjust } from './readers/themes'
@@ -302,56 +303,59 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           {books.length ? (
             <div className="book-grid">
               {books.map((item) => (
-                <Button
-                  variant="ghost"
-                  className="book-card flex h-auto max-w-[245px] flex-col items-stretch justify-start gap-0 rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
-                  key={item.id}
-                  ref={item.id === view.focus ? showCard : undefined}
-                  onClick={() => {
-                    setView({ kind: 'library', focus: item.id })
+                <div className="group relative grid max-w-[245px]" key={item.id}>
+                  <Button
+                    variant="ghost"
+                    className="book-card flex h-auto max-w-[245px] flex-col items-stretch justify-start gap-0 rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
+                    ref={item.id === view.focus ? showCard : undefined}
+                    onClick={() => {
+                      setView({ kind: 'library', focus: item.id })
 
-                    void window.dogear
-                      .openBook(item.id)
-                      .then((book) =>
-                        transition(() => setView({ kind: 'reader', book }), {
-                          direction: 'open',
-                          hinge: hingeOf(locatorOf(book)),
-                        }),
-                      )
-                      .catch((error) => toast.error(String(error)))
-                  }}
-                >
-                  <BookCover key={item.cover} book={item} surface={item.id === view.focus} />
+                      void window.dogear
+                        .openBook(item.id)
+                        .then((book) =>
+                          transition(() => setView({ kind: 'reader', book }), {
+                            direction: 'open',
+                            hinge: hingeOf(locatorOf(book)),
+                          }),
+                        )
+                        .catch((error) => toast.error(String(error)))
+                    }}
+                  >
+                    <BookCover key={item.cover} book={item} surface={item.id === view.focus} />
 
-                  <div className="book-info">
-                    <Tooltip delayDuration={500} disableHoverableContent>
-                      <TooltipTrigger asChild>
-                        <h2 className="line-clamp-2 wrap-anywhere">{item.title}</h2>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs wrap-anywhere">
-                        {item.title}
-                      </TooltipContent>
-                    </Tooltip>
-                    <Tooltip delayDuration={500} disableHoverableContent>
-                      <TooltipTrigger asChild>
-                        <p className="truncate">{item.author ?? 'Unknown author'}</p>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs wrap-anywhere">
-                        {item.author ?? 'Unknown author'}
-                      </TooltipContent>
-                    </Tooltip>
-                    <Progress
-                      value={item.progress * 100}
-                      aria-label={`Progress for ${item.title}`}
-                      className="mt-auto mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress"
-                    />
-                    <span>{Math.round(item.progress * 100)}% read</span>
-                    <span>
-                      {formatDuration(item.seconds_read)} reading · {item.note_count}{' '}
-                      {item.note_count === 1 ? 'note' : 'notes'}
-                    </span>
-                  </div>
-                </Button>
+                    <div className="book-info">
+                      <Tooltip delayDuration={500} disableHoverableContent>
+                        <TooltipTrigger asChild>
+                          <h2 className="line-clamp-2 wrap-anywhere">{item.title}</h2>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs wrap-anywhere">
+                          {item.title}
+                        </TooltipContent>
+                      </Tooltip>
+                      <Tooltip delayDuration={500} disableHoverableContent>
+                        <TooltipTrigger asChild>
+                          <p className="truncate">{item.author ?? 'Unknown author'}</p>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs wrap-anywhere">
+                          {item.author ?? 'Unknown author'}
+                        </TooltipContent>
+                      </Tooltip>
+                      <Progress
+                        value={item.progress * 100}
+                        aria-label={`Progress for ${item.title}`}
+                        className="mt-auto mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress"
+                      />
+                      <span>{Math.round(item.progress * 100)}% read</span>
+                      <span>
+                        {formatDuration(item.seconds_read)} reading · {item.note_count}{' '}
+                        {item.note_count === 1 ? 'note' : 'notes'}
+                      </span>
+                    </div>
+                  </Button>
+
+                  <ExportBook book={item} />
+                </div>
               ))}
             </div>
           ) : (
