@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { colorValues } from '@/readers/annotations'
+import { colorValues } from '@shared/annotationLook'
 import {
   blendHighlight,
   hexToRgb,

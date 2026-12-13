@@ -2,12 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, type TocItem } from 'foliate-js/view.js'
 import { collapse } from 'foliate-js/epubcfi.js'
 import { Overlayer, type Draw } from 'foliate-js/overlayer.js'
-import {
-  useAnnotations,
-  AnnotationPopover,
-  colorValues,
-  type PopoverSelection,
-} from './annotations'
+import { useAnnotations, AnnotationPopover, type PopoverSelection } from './annotations'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
 import {
@@ -18,6 +13,7 @@ import {
   type ReadingProgress,
   type ReadingTheme,
 } from '@shared/contracts'
+import { colorValues } from '@shared/annotationLook'
 import { useDwell } from './dwell'
 import { columnWidths, epubCss } from './epubStyle'
 import { adjustPalette, highlightStyle, readingThemes, type ReadingAdjust } from './themes'

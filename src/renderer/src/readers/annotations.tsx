@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import type { Annotation, AnnotationColor, AnnotationDraft, BookId } from '@shared/contracts'
+import { colorValues } from '@shared/annotationLook'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RichTextEditor, bodyTooLong } from './RichText'
@@ -15,13 +16,6 @@ export const colorNames: Record<AnnotationColor, string> = {
   red: 'Red',
   green: 'Green',
   blue: 'Blue',
-}
-
-export const colorValues: Record<AnnotationColor, string> = {
-  yellow: '#f1cc43',
-  red: '#ee7773',
-  green: '#80bc79',
-  blue: '#78a9e5',
 }
 
 export function useAnnotations(bookId: BookId) {
