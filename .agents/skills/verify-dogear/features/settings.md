@@ -13,7 +13,7 @@ A page that opens from the library. It shows the three timer shortcuts and lets 
 
 ## How to get to it (user POV)
 
-- In the library, choose the gear icon (`Settings`) in the top bar, next to `Statistics`. It is not offered inside a reader.
+- In the library, choose the gear icon (`Settings`) in the top bar, between `Import` and `Appearance`. It is not offered inside a reader.
 - Choose the button that shows a shortcut, then press the new keys.
 - Choose `Library` to go back.
 

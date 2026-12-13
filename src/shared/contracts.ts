@@ -166,8 +166,10 @@ export const maxSessionSeconds = 24 * 60 * 60
 // How long ago a session may have started when it is saved. A paused timer can wait for days.
 export const maxSessionAgeMs = 366 * 24 * 60 * 60 * 1000
 
+export const SessionIdSchema = z.uuid()
+
 const sessionFields = {
-  id: z.uuid(),
+  id: SessionIdSchema,
   book_id: BookIdSchema,
   // Active reading time. Pauses are excluded.
   seconds: z.number().int().min(1).max(maxSessionSeconds),
@@ -341,6 +343,7 @@ export const defaultSettings: Settings = SettingsSchema.parse({})
 export interface DogearAPI {
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
+  discardReadingSession(id: ReadingSession['id']): Promise<void>
   getStats(): Promise<Stats>
 
   getSettings(): Promise<Settings>

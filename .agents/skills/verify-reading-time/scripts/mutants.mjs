@@ -41,7 +41,7 @@ const MUTANTS = [
   {
     name: 'the timer does not save when it stops running',
     file: hook,
-    find: "if (previous.status === 'running' && next.status !== 'running') persist(previous, when)",
+    find: "if (previous.status === 'running' && next.status !== 'running' && command.type !== 'discard')\n        persist(previous, when)",
     replace: '',
     rules: ['P3'],
   },
@@ -72,6 +72,34 @@ const MUTANTS = [
     find: 'ON CONFLICT(id) DO UPDATE SET seconds = MAX(seconds, excluded.seconds)',
     replace: 'ON CONFLICT(id) DO UPDATE SET seconds = excluded.seconds',
     rules: ['P6'],
+  },
+  {
+    name: 'discarding still saves the session',
+    file: hook,
+    find: " && command.type !== 'discard'",
+    replace: '',
+    rules: ['P7'],
+  },
+  {
+    name: 'undo counts the time after the discard',
+    file: hook,
+    find: "const frozen = timerReducer(previous, { type: 'pause', at: when })",
+    replace: 'const frozen = previous',
+    rules: ['P7'],
+  },
+  {
+    name: 'undo places the start as if the session were saved at the discard',
+    file: hook,
+    find: 'restore: () => toSession(frozen, now(), bookId)',
+    replace: 'restore: () => session',
+    rules: ['P7'],
+  },
+  {
+    name: 'main does not delete a discarded session',
+    file: reading,
+    find: "this.db.prepare('DELETE FROM reading_sessions WHERE id = ?').run(id)",
+    replace: 'void id',
+    rules: ['P7'],
   },
 ]
 

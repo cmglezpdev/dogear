@@ -207,6 +207,27 @@ test('saving a session again converges on one row and never loses seconds', () =
   ).toThrow('session')
 })
 
+test('discarding deletes only that session, and repeating it changes nothing', () => {
+  const session = {
+    id: randomUUID(),
+    book_id: pdf,
+    mode: 'stopwatch',
+    seconds: 15,
+    started_ms_ago: 60_000,
+  } as const
+
+  db.reading.saveSession(session)
+  db.reading.saveSession({ ...session, id: randomUUID(), seconds: 40 })
+
+  db.reading.discardSession(session.id)
+  db.reading.discardSession(session.id)
+  expect(db.require(pdf).seconds_read).toBe(40)
+
+  // The same session can be stored again, which is what Undo does.
+  db.reading.saveSession(session)
+  expect(db.require(pdf).seconds_read).toBe(55)
+})
+
 test('a session belongs to the day it started even when saved after midnight', () => {
   clock.set(2026, 3, 20, 23)
   const id = randomUUID()

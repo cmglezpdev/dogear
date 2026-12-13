@@ -27,6 +27,8 @@ import { formatDuration } from '@shared/format'
 import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
+import { clockText } from './timer/reducer'
+import type { DiscardedSession } from './timer/useReadingTimer'
 import { Appearance } from './settings/Appearance'
 import { SettingsView } from './settings/SettingsView'
 import type { ReadingAdjust } from './readers/themes'
@@ -43,6 +45,11 @@ type View =
 // Brings the card into view inside the transition update, so the new snapshot contains it.
 const showCard = (element: HTMLElement | null): void =>
   element?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+
+// The fixed id keeps two failed saves of one session in a single toast.
+const sessionSaveFailed = (error: unknown): void => {
+  toast.error(`Could not save your reading time. ${String(error)}`, { id: 'reading-time-failed' })
+}
 
 export function App({ initialSettings }: { initialSettings: Settings }) {
   // Library and navigation state
@@ -75,9 +82,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
   }, [])
 
   const saveSession = useCallback((session: ReadingSession) => {
-    void window.dogear
-      .saveReadingSession(session)
-      .catch((error) => toast.error(`Could not save your reading time. ${String(error)}`))
+    void window.dogear.saveReadingSession(session).catch(sessionSaveFailed)
   }, [])
 
   // Settings. Main owns the record and applies the app theme; the renderer shows it at once.
@@ -148,6 +153,37 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
   }, [refresh])
 
   useCovers(books, setBooks)
+
+  // Completed and discarded reading time
+  const completeSession = (session: ReadingSession | null): void => {
+    if (!session) {
+      toast('Nothing saved. The timer ran for less than a second.')
+
+      return
+    }
+
+    void window.dogear.saveReadingSession(session).then(() => {
+      toast.success(`Saved ${clockText(session.seconds)} of reading time`)
+      void refresh()
+    }, sessionSaveFailed)
+  }
+
+  const discardSession = (discarded: DiscardedSession | null): void => {
+    if (!discarded) {
+      toast('Reading time discarded')
+
+      return
+    }
+
+    void window.dogear.discardReadingSession(discarded.id).then(
+      () =>
+        toast('Reading time discarded', {
+          duration: 10_000,
+          action: { label: 'Undo', onClick: () => completeSession(discarded.restore()) },
+        }),
+      (error) => toast.error(`Could not discard your reading time. ${String(error)}`),
+    )
+  }
 
   // Import
   const importBooks = async (files?: File[]): Promise<void> => {
@@ -245,6 +281,10 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                 <Button variant="outline" onClick={() => setView({ kind: 'stats' })}>
                   <ChartNoAxesColumn size={17} /> Statistics
                 </Button>
+                <Button disabled={busy} onClick={() => void importBooks()}>
+                  <Plus size={17} />
+                  {busy ? 'Importing…' : 'Import'}
+                </Button>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -258,10 +298,6 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   </TooltipTrigger>
                   <TooltipContent>Settings</TooltipContent>
                 </Tooltip>
-                <Button disabled={busy} onClick={() => void importBooks()}>
-                  <Plus size={17} />
-                  {busy ? 'Importing…' : 'Import'}
-                </Button>
               </>
             )
           )}
@@ -309,6 +345,8 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             format={view.book.format}
             shortcuts={settings.timerShortcuts}
             onSave={saveSession}
+            onComplete={completeSession}
+            onDiscard={discardSession}
           />
         </div>
       ) : view.kind === 'stats' ? (

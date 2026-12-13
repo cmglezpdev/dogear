@@ -86,6 +86,10 @@ export class ReadingLog {
       )
   }
 
+  discardSession(id: ReadingSession['id']): void {
+    this.db.prepare('DELETE FROM reading_sessions WHERE id = ?').run(id)
+  }
+
   // Statistics
 
   stats(): Stats {

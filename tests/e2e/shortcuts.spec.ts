@@ -93,6 +93,14 @@ test('the default keys start, pause, resume and complete the timer on a PDF', ()
     await page.getByRole('button', { name: 'Pause' }).hover()
     await expect(page.getByRole('tooltip')).toHaveText('Pause ⌥P')
 
+    const stop = await page.getByRole('button', { name: 'Stop' }).boundingBox()
+
+    if (!stop) throw new Error('The Stop button must be visible.')
+
+    // In one jump the pointer would land in the area where Radix keeps the first tooltip open.
+    await page.mouse.move(stop.x + stop.width / 2, stop.y + stop.height / 2, { steps: 10 })
+    await expect(page.getByRole('tooltip', { name: 'Stop and save ⌥C' })).toBeVisible()
+
     await page.keyboard.press('Alt+c')
     await expectTimer(page, 'idle')
 
@@ -102,7 +110,21 @@ test('the default keys start, pause, resume and complete the timer on a PDF', ()
         { day: '2026-03-10', seconds: expect.any(Number), mode: 'stopwatch', target_seconds: null },
       ])
 
-    expect(sessions(data)[0].seconds).toBeGreaterThanOrEqual(2)
+    const { seconds } = sessions(data)[0]
+
+    expect(seconds).toBeGreaterThanOrEqual(2)
+    await expect(page.getByText(`Saved 00:0${seconds} of reading time`)).toBeVisible()
+    await page.screenshot({ path: 'tests/e2e/screenshots/reader-timer-saved.png' })
+
+    await page.keyboard.press('Alt+s')
+    await expectTimer(page, 'running')
+    await page.keyboard.press('Alt+c')
+
+    await expect(
+      page.getByText('Nothing saved. The timer ran for less than a second.'),
+    ).toBeVisible()
+
+    expect(sessions(data)).toHaveLength(1)
     expect(errors).toEqual([])
   }))
 
@@ -181,6 +203,9 @@ test('the keys work with the focus inside EPUB text, and arrows still turn one p
     await page.keyboard.press('Alt+c')
     await expectTimer(page, 'idle')
     await expect.poll(() => sessions(data)).toMatchObject([{ mode: 'stopwatch' }])
+    await expect(page.getByText(/^Saved .* of reading time$/)).toBeVisible()
+    // The message must not cover the page buttons.
+    await page.getByRole('button', { name: 'Next' }).click({ trial: true, timeout: 1000 })
 
     await page.keyboard.press('ArrowRight')
     await expect(content).toHaveAttribute('data-cfi', second)
@@ -216,6 +241,24 @@ test('the keys do nothing while the reader types a comment', () =>
     await expect(page.getByRole('dialog', { name: 'Edit note' })).toHaveCount(0)
     await page.keyboard.press('Alt+p')
     await expectTimer(page, 'paused')
+  }))
+
+test('the library top bar ends with Statistics, Import, Settings and Appearance', () =>
+  withApp(async (app) => {
+    const page = await app.firstWindow()
+
+    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
+
+    const names = await page
+      .locator('.topbar-actions')
+      .getByRole('button')
+      .evaluateAll((buttons) =>
+        buttons
+          .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
+          .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim()),
+      )
+
+    expect(names).toEqual(['Statistics', 'Import', 'Settings', 'Appearance'])
   }))
 
 test('a shortcut changed in Settings replaces the old one and survives a relaunch', () =>

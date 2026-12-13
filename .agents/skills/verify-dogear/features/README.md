@@ -46,7 +46,7 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 - [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
 - [Read an EPUB](./read-epub.md) covers opening, previous and next, keyboard page turns, the table of contents, and the position that survives a relaunch.
 - [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.
-- [Reading timer](./timer.md) covers the stopwatch, the countdown, the keyboard shortcuts, and the sessions they save.
+- [Reading timer](./timer.md) covers the stopwatch, the countdown, the keyboard shortcuts, the sessions they save, and discarding one.
 - [Appearance](./appearance.md) covers the app theme, the app colour, the reading themes for PDF and EPUB, the contrast and brightness sliders, EPUB typography, legible marks and persistence.
 - [Settings](./settings.md) covers the Settings page and changing, refusing and resetting the timer shortcuts.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.

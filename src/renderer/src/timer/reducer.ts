@@ -24,6 +24,7 @@ export type TimerEvent =
   | { type: 'pause'; at: number }
   | { type: 'resume'; at: number }
   | { type: 'stop'; at: number }
+  | { type: 'discard'; at: number }
   // Time passing with no user action. It ends a countdown that has run out.
   | { type: 'tick'; at: number }
   // After a countdown ends: read on with a stopwatch, which is a new session.
@@ -110,6 +111,7 @@ export function timerReducer(previous: TimerState, event: TimerEvent): TimerStat
           }
         : state
     case 'stop':
+    case 'discard':
       return idle
     case 'tick':
       return state

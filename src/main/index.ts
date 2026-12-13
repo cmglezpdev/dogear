@@ -11,6 +11,7 @@ import {
   PageVisitSchema,
   ProgressSchema,
   ReadingSessionSchema,
+  SessionIdSchema,
   SettingsSchema,
 } from '@shared/contracts'
 import { clockFromEnv } from './clock'
@@ -184,6 +185,7 @@ void app.whenReady().then(() => {
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
+  register('reading:discard', (input) => db.reading.discardSession(SessionIdSchema.parse(input)))
   register('reading:stats', () => db.reading.stats())
 
   createWindow()
