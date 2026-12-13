@@ -113,7 +113,7 @@ Version 0.1.0 has no updater. Its users run `install.sh` once to get a version t
 - refuses an older signed build that claims a newer version
 - refuses a damaged download
 
-The test versions have their own bundle ID, name and data folder, so they never touch the installed Dogear or its library. `.github/workflows/updater.yml` runs the same command on a PR that changes the updater or how the app is packaged.
+The test versions have their own bundle ID, name and data folder, so they never touch the installed Dogear or its library. The `updater` job in `.github/workflows/ci.yml` runs the same command on every PR.
 
 ### Release notes
 
