@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
+import { X } from 'lucide-react'
 import {
   defaultSettings,
   TimerShortcutsSchema,
@@ -8,12 +9,14 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { shortcutOf, shortcutText } from './shortcuts'
 
 const rows = [
   ['start', 'Start', 'Starts the timer, or resumes it when paused.'],
   ['pause', 'Pause', 'Pauses the timer.'],
   ['complete', 'Complete', 'Stops the timer and saves your reading time.'],
+  ['discard', 'Discard', 'Stops the timer and deletes its reading time.'],
 ] as const
 
 const modifiers = ['Control', 'Alt', 'Shift', 'Meta', 'CapsLock', 'Fn']
@@ -81,7 +84,8 @@ export function SettingsView({ settings, onChange }: Props) {
         <div className="divide-y border-y">
           {rows.map(([action, label, description]) => {
             const active = recording?.action === action ? recording : null
-            const text = shortcutText(shortcuts[action])
+            const shortcut = shortcuts[action]
+            const text = shortcut && shortcutText(shortcut)
 
             return (
               <div key={action} className="grid gap-3 py-3.5">
@@ -91,18 +95,49 @@ export function SettingsView({ settings, onChange }: Props) {
                     <span className="text-muted-foreground">{description}</span>
                   </div>
 
-                  <Button
-                    variant="outline"
-                    className="min-w-32"
-                    aria-label={
-                      active ? `Press keys for ${label}` : `Change shortcut for ${label}, ${text}`
-                    }
-                    onClick={() => setRecording({ action, rejection: '' })}
-                    onKeyDown={record}
-                    onBlur={() => setRecording(null)}
-                  >
-                    {active ? 'Press keys…' : <Kbd>{text}</Kbd>}
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    {action === 'discard' && shortcut && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Remove shortcut for Discard"
+                            onClick={() =>
+                              onChange({
+                                ...settings,
+                                timerShortcuts: { ...shortcuts, discard: null },
+                              })
+                            }
+                          >
+                            <X size={15} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Remove shortcut</TooltipContent>
+                      </Tooltip>
+                    )}
+
+                    <Button
+                      variant="outline"
+                      className="min-w-32"
+                      aria-label={
+                        active
+                          ? `Press keys for ${label}`
+                          : `Change shortcut for ${label}, ${text ?? 'not set'}`
+                      }
+                      onClick={() => setRecording({ action, rejection: '' })}
+                      onKeyDown={record}
+                      onBlur={() => setRecording(null)}
+                    >
+                      {active ? (
+                        'Press keys…'
+                      ) : text ? (
+                        <Kbd>{text}</Kbd>
+                      ) : (
+                        <span className="text-muted-foreground">Not set</span>
+                      )}
+                    </Button>
+                  </div>
                 </div>
 
                 {active?.rejection && (

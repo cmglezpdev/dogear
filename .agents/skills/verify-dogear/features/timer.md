@@ -18,7 +18,7 @@ A control in the bottom-left corner of the reader times the open book. The stopw
 - Open any book and choose the timer icon (`Timer`) in the bottom-left corner.
 - Pick `Stopwatch` or `Countdown`, a duration for the countdown, then `Start`.
 - While it runs, a dot and the clock show. While it is paused, a pause icon replaces the dot and the colours invert. Point at it to reveal `Pause` (or `Resume`), `Stop` and `Discard`.
-- Press `⌥S` to start or resume, `⌥P` to pause and `⌥C` to complete. The tooltips and the `Start` button show the current keys, which [Settings](./settings.md) changes.
+- Press `⌥S` to start or resume, `⌥P` to pause and `⌥C` to complete. `Discard` has no shortcut until the reader sets one. The tooltips and the `Start` button show the current keys, which [Settings](./settings.md) changes.
 
 ## Driving it with control-dogear
 

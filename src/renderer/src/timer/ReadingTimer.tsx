@@ -16,7 +16,7 @@ import { useReadingTimer, type DiscardedSession } from './useReadingTimer'
 
 const PRESETS = [15, 25, 30, 45]
 
-const ACTIONS = ['start', 'pause', 'complete'] as const
+const ACTIONS = ['start', 'pause', 'complete', 'discard'] as const
 
 type TimerAction = (typeof ACTIONS)[number]
 
@@ -60,19 +60,24 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
   }
 
   const complete = (): void => onComplete(timer.stop())
+  const discard = (): void => onDiscard(timer.discard())
 
   // Shortcuts
   const accepted: Record<TimerState['status'], Partial<Record<TimerAction, () => void>>> = {
     idle: { start: begin },
-    running: { pause: timer.pause, complete },
-    paused: { start: timer.resume, complete },
-    finished: { start: timer.keepReading, complete },
+    running: { pause: timer.pause, complete, discard },
+    paused: { start: timer.resume, complete, discard },
+    finished: { start: timer.keepReading, complete, discard },
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent): void => {
     if (event.repeat || event.defaultPrevented || isTyping(event.target)) return
 
     const shortcut = shortcutOf(event)
+
+    // An unset shortcut is null too, so a key that spells none must not match it.
+    if (!shortcut) return
+
     const pressed = ACTIONS.filter((action) => shortcuts[action] === shortcut)
 
     if (!pressed.length) return
@@ -93,16 +98,13 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
   const discardButton = (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Discard"
-          onClick={() => onDiscard(timer.discard())}
-        >
+        <Button variant="ghost" size="icon" aria-label="Discard" onClick={discard}>
           <Trash2 size={15} />
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Discard</TooltipContent>
+      <TooltipContent>
+        Discard {shortcuts.discard && <Kbd>{shortcutText(shortcuts.discard)}</Kbd>}
+      </TooltipContent>
     </Tooltip>
   )
 

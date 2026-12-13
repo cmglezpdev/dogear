@@ -300,22 +300,28 @@ export const ShortcutSchema = z
 
 export type Shortcut = z.infer<typeof ShortcutSchema>
 
-// Start and Pause may be equal: the timer never accepts both at once, so one key toggles it.
+// Start and Pause are not here: the timer never accepts both at once, so one shared key toggles it.
+const separateShortcuts = [
+  ['start', 'complete', 'Start and Complete cannot share a shortcut.'],
+  ['pause', 'complete', 'Pause and Complete cannot share a shortcut.'],
+  ['start', 'discard', 'Start and Discard cannot share a shortcut.'],
+  ['pause', 'discard', 'Pause and Discard cannot share a shortcut.'],
+  ['complete', 'discard', 'Complete and Discard cannot share a shortcut.'],
+] as const
+
 export const TimerShortcutsSchema = z
   .object({
     start: ShortcutSchema.prefault('Alt+S'),
     pause: ShortcutSchema.prefault('Alt+P'),
     complete: ShortcutSchema.prefault('Alt+C'),
+    // Null until the reader chooses one.
+    discard: ShortcutSchema.nullable().default(null),
   })
   .strict()
-  .refine(
-    (shortcuts) => shortcuts.complete !== shortcuts.start,
-    'Start and Complete cannot share a shortcut.',
-  )
-  .refine(
-    (shortcuts) => shortcuts.complete !== shortcuts.pause,
-    'Pause and Complete cannot share a shortcut.',
-  )
+  .superRefine((shortcuts, context) => {
+    for (const [one, other, message] of separateShortcuts)
+      if (shortcuts[one] === shortcuts[other]) context.addIssue({ code: 'custom', message })
+  })
 
 export type TimerShortcuts = z.infer<typeof TimerShortcutsSchema>
 

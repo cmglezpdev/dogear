@@ -293,7 +293,7 @@ test('a shortcut changed in Settings replaces the old one and survives a relaunc
 
     await expect
       .poll(() => storedShortcuts(data))
-      .toEqual({ start: 'Ctrl+Shift+G', pause: 'Alt+P', complete: 'Alt+C' })
+      .toEqual({ start: 'Ctrl+Shift+G', pause: 'Alt+P', complete: 'Alt+C', discard: null })
 
     await expect(reset).toHaveCSS('opacity', '1')
     await page.screenshot({ path: 'tests/e2e/screenshots/settings.png' })
@@ -313,7 +313,7 @@ test('a shortcut changed in Settings replaces the old one and survives a relaunc
 
     await expect
       .poll(() => storedShortcuts(data))
-      .toEqual({ start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C' })
+      .toEqual({ start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C', discard: null })
   }))
 
 test('a reserved, a taken and an unsupported key are refused with the reason', () =>
@@ -356,4 +356,51 @@ test('one key shared by Start and Pause toggles the timer', () =>
       await page.keyboard.press('Alt+s')
       await expectTimer(page, status)
     }
+  }))
+
+test('Discard has no shortcut until the reader sets one, and the reader can remove it', () =>
+  withApp(async (app, data) => {
+    const page = await app.firstWindow()
+    const alert = page.getByRole('alert')
+    const remove = page.getByRole('button', { name: 'Remove shortcut for Discard' })
+
+    await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
+    await openPdf(page)
+    await page.keyboard.press('Alt+s')
+    await expectClockPast(page, 0)
+
+    // Keys that no shortcut can use must not count as the unset one.
+    for (const key of ['ArrowUp', 'Escape', 'Shift', ';']) await page.keyboard.press(key)
+
+    await expectTimer(page, 'running')
+    await page.keyboard.press('Alt+c')
+    await expect.poll(() => sessions(data)).toHaveLength(1)
+
+    await page.getByRole('button', { name: 'Library' }).click()
+    await openSettings(page)
+    await expect(remove).toHaveCount(0)
+    await changeButton(page, 'Discard', 'not set').click()
+    await page.keyboard.press('Alt+c')
+    await expect(alert).toHaveText('Complete and Discard cannot share a shortcut.')
+    await page.keyboard.press('Alt+x')
+    await expect(changeButton(page, 'Discard', '⌥X')).toBeVisible()
+    await expect.poll(() => storedShortcuts(data)).toMatchObject({ discard: 'Alt+X' })
+
+    await page.getByRole('button', { name: 'Library' }).click()
+    await openPdf(page)
+    await page.keyboard.press('Alt+s')
+    await expectClockPast(page, 0)
+    await page.keyboard.press('Alt+p')
+    await expect.poll(() => sessions(data)).toHaveLength(2)
+    await page.keyboard.press('Alt+x')
+    await expect(page.getByText('Reading time discarded')).toBeVisible()
+    await expectTimer(page, 'idle')
+    expect(sessions(data)).toHaveLength(1)
+
+    await page.getByRole('button', { name: 'Library' }).click()
+    await openSettings(page)
+    await remove.click()
+    await expect(changeButton(page, 'Discard', 'not set')).toBeVisible()
+    await expect(remove).toHaveCount(0)
+    await expect.poll(() => storedShortcuts(data)).toMatchObject({ discard: null })
   }))

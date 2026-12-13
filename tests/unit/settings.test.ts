@@ -36,7 +36,12 @@ const changed: Settings = {
   readingContrast: 0.6,
   readingBrightness: 0.35,
   epub: { font: 'sans', fontSize: 24, lineHeight: 1.5, margins: 'wide' },
-  timerShortcuts: TimerShortcutsSchema.parse({ start: 'F5', pause: 'F5', complete: 'Ctrl+1' }),
+  timerShortcuts: TimerShortcutsSchema.parse({
+    start: 'F5',
+    pause: 'F5',
+    complete: 'Ctrl+1',
+    discard: 'F8',
+  }),
 }
 
 test('an empty record parses to the defaults that reproduce the original look', () => {
@@ -49,7 +54,7 @@ test('an empty record parses to the defaults that reproduce the original look', 
     readingContrast: 1,
     readingBrightness: 1,
     epub: { font: 'serif', fontSize: 19, lineHeight: 1.85, margins: 'medium' },
-    timerShortcuts: { start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C' },
+    timerShortcuts: { start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C', discard: null },
   })
 })
 
@@ -64,6 +69,7 @@ test('a record written before a later field existed still parses', () => {
     start: 'Alt+S',
     pause: 'Alt+S',
     complete: 'Alt+C',
+    discard: null,
   })
 })
 
@@ -98,6 +104,10 @@ test('settings reject unknown fields and out-of-range values', () => {
     { timerShortcuts: { start: 'Option+S' } },
     { timerShortcuts: { complete: 'Alt+S' } },
     { timerShortcuts: { complete: 'Alt+P' } },
+    { timerShortcuts: { discard: 'Alt+S' } },
+    { timerShortcuts: { discard: 'Alt+P' } },
+    { timerShortcuts: { discard: 'Alt+C' } },
+    { timerShortcuts: { start: null } },
     { timerShortcuts: { stop: 'Alt+T' } },
   ]
 
