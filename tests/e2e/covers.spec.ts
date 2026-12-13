@@ -1,9 +1,19 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtemp, rm, copyFile } from 'node:fs/promises'
+import { mkdtemp, rm, copyFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors } from './helpers'
+import { PDFDocument } from 'pdf-lib'
+import { launch, importThroughDialog, collectErrors, elementRgb, rgbDistance } from './helpers'
+
+async function expectFormat(card: Locator, format: 'PDF' | 'EPUB'): Promise<void> {
+  const badge = card.getByText(format, { exact: true })
+
+  await expect(badge).toBeVisible()
+
+  // A trial click fails when something, such as the cover image, lies over the badge.
+  await badge.click({ trial: true })
+}
 
 async function expectCovers(page: Page): Promise<void> {
   await expect(page.locator('.book-card')).toHaveCount(3)
@@ -24,6 +34,20 @@ async function expectCovers(page: Page): Promise<void> {
 
   await expect(garden.locator('.book-cover img')).toHaveCount(0)
   await expect(garden.locator('.book-cover strong')).toHaveText('El jardín de las palabras')
+
+  const walk = page.getByRole('button', { name: /Un paseo entre páginas/ })
+  const sun = page.getByRole('button', { name: /Un libro bajo el sol/ })
+
+  await expectFormat(walk, 'PDF')
+  await expectFormat(sun, 'EPUB')
+  await expectFormat(garden, 'EPUB')
+
+  expect(
+    rgbDistance(
+      await elementRgb(walk.getByText('PDF', { exact: true }), 'backgroundColor'),
+      await elementRgb(sun.getByText('EPUB', { exact: true }), 'backgroundColor'),
+    ),
+  ).toBeGreaterThan(0)
 
   await expect
     .poll(() =>
@@ -90,6 +114,75 @@ test('PDF and EPUB covers persist without their sources and older books receive 
 
     await expectCovers(page)
     expect(backfillErrors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('books with short and long titles line up in a row and stay inside their cards', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-titles-e2e-'))
+  const short = 'Emma'
+
+  const long =
+    'The life and strange surprising adventures of a reader who filled every shelf in the house ' +
+    'and then started again with the books that nobody else had ever wanted to open'
+
+  const unbroken = 'Annual_report_final_version_reviewed_and_signed_by_everyone_2026'
+  const titles = [short, long, unbroken]
+  const app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].setSize(1200, 850)
+    })
+
+    for (const [index, title] of titles.entries()) {
+      const source = join(data, `${index}.pdf`)
+      const pdf = await PDFDocument.create()
+
+      pdf.setTitle(title)
+      pdf.setAuthor(`Author of ${title}`)
+      pdf.addPage([400, 600])
+      await writeFile(source, await pdf.save())
+      await importThroughDialog(app, source)
+      await expect(page.locator('.book-card')).toHaveCount(index + 1)
+    }
+
+    await expect(page.locator('.book-cover img')).toHaveCount(3)
+
+    const cards = titles.map((title) => page.getByRole('button', { name: new RegExp(title) }))
+
+    const layouts = await Promise.all(
+      cards.map(async (card) => ({
+        cover: (await card.locator('.book-cover').boundingBox())!,
+        title: (await card.getByRole('heading').boundingBox())!,
+        progress: (await card.getByRole('progressbar').boundingBox())!,
+        overflow: await card.evaluate((element) => element.scrollWidth - element.clientWidth),
+      })),
+    )
+
+    const [first, ...others] = layouts
+
+    for (const { cover, title, progress } of others) {
+      expect(cover.y).toBeCloseTo(first.cover.y, 0)
+      expect(progress.y).toBeCloseTo(first.progress.y, 0)
+      expect(title.height).toBeLessThanOrEqual(first.title.height * 2)
+    }
+
+    expect(layouts.map(({ overflow }) => overflow)).toEqual([0, 0, 0])
+
+    for (const card of cards) await expectFormat(card, 'PDF')
+
+    for (const text of [long, `Author of ${long}`]) {
+      await cards[1].getByText(text, { exact: true }).hover()
+      await expect(page.getByRole('tooltip', { name: text, exact: true })).toBeVisible()
+    }
+
+    expect(errors).toEqual([])
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

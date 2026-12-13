@@ -12,16 +12,17 @@ export function BookCover({ book, surface = false }: { book: Book; surface?: boo
         <img src={coverUrl(book.id)} alt="" onError={() => setFailed(true)} />
       ) : (
         <>
-          <Badge
-            variant="outline"
-            className="w-fit border-current/20 text-[10px] tracking-[2px] text-inherit"
-          >
-            {book.format.toUpperCase()}
-          </Badge>
           <BookOpen className="size-[42px]" strokeWidth={1} />
           <strong>{book.title}</strong>
         </>
       )}
+
+      <Badge
+        variant="outline"
+        className="absolute top-2.5 right-2.5 border-current/20 bg-inherit text-[10px] tracking-[2px] text-inherit"
+      >
+        {book.format.toUpperCase()}
+      </Badge>
     </div>
   )
 }
