@@ -2,7 +2,7 @@
 
 ## Commands
 
-Use Node 24 and pnpm 11.
+Use Node 26 and pnpm 12.
 
 - `pnpm install`
 - `pnpm dev`

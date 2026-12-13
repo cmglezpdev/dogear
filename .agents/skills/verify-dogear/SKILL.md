@@ -19,7 +19,7 @@ Read `features/README.md` before driving, then the file for the feature you chan
 
 ## Launch
 
-Run from the repository root with Node 24 and pnpm 11.
+Run from the repository root with Node 26 and pnpm 12.
 
 ```sh
 pnpm install          # once per checkout

@@ -16,7 +16,7 @@ Dogear is self-signed and Apple has not notarized it, so macOS refuses to open a
 
 ## Run
 
-Requires Node 24 and pnpm 11. Electron 45.5.0 includes `node:sqlite`; no SQLite native addon is needed.
+Requires Node 26 and pnpm 12. Electron 45.5.0 includes `node:sqlite`; no SQLite native addon is needed.
 
 ```sh
 pnpm install
