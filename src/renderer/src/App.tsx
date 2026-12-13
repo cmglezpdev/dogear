@@ -304,7 +304,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
               {books.map((item) => (
                 <Button
                   variant="ghost"
-                  className="book-card block h-auto max-w-[245px] rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
+                  className="book-card flex h-auto max-w-[245px] flex-col items-stretch justify-start gap-0 rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
                   key={item.id}
                   ref={item.id === view.focus ? showCard : undefined}
                   onClick={() => {
@@ -324,12 +324,26 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   <BookCover key={item.cover} book={item} surface={item.id === view.focus} />
 
                   <div className="book-info">
-                    <h2>{item.title}</h2>
-                    <p>{item.author ?? 'Unknown author'}</p>
+                    <Tooltip delayDuration={500} disableHoverableContent>
+                      <TooltipTrigger asChild>
+                        <h2 className="line-clamp-2 wrap-anywhere">{item.title}</h2>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs wrap-anywhere">
+                        {item.title}
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip delayDuration={500} disableHoverableContent>
+                      <TooltipTrigger asChild>
+                        <p className="truncate">{item.author ?? 'Unknown author'}</p>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs wrap-anywhere">
+                        {item.author ?? 'Unknown author'}
+                      </TooltipContent>
+                    </Tooltip>
                     <Progress
                       value={item.progress * 100}
                       aria-label={`Progress for ${item.title}`}
-                      className="mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress"
+                      className="mt-auto mb-1.5 h-[3px] bg-border [&_[data-slot=progress-indicator]]:bg-progress"
                     />
                     <span>{Math.round(item.progress * 100)}% read</span>
                     <span>
