@@ -283,15 +283,18 @@ export async function exportPdf(input: ExportInput): Promise<ExportOutput> {
 
   if (!input.marks.length && !detailsChanged) return { bytes: null, unplaced: 0 }
 
-  if (!doc)
-    throw new Error(
-      Buffer.from(input.bytes).includes('/Encrypt')
-        ? 'This PDF is locked, so Dogear cannot write your changes into it.'
-        : 'This PDF is damaged, so Dogear cannot write your changes into it.',
-    )
+  try {
+    if (!doc) throw new Error('The PDF cannot be parsed.')
 
-  for (const mark of input.marks) addMark(doc, mark)
-  if (detailsChanged) writeDetails(doc, title, author)
+    for (const mark of input.marks) addMark(doc, mark)
+    if (detailsChanged) writeDetails(doc, title, author)
 
-  return { bytes: await doc.save({ updateFieldAppearances: false }), unplaced: 0 }
+    return { bytes: await doc.save({ updateFieldAppearances: false }), unplaced: 0 }
+  } catch (cause) {
+    const problem = Buffer.from(input.bytes).includes('/Encrypt') ? 'locked' : 'damaged'
+
+    throw new Error(`This PDF is ${problem}, so Dogear cannot write your changes into it.`, {
+      cause,
+    })
+  }
 }

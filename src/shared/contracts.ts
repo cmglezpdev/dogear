@@ -344,6 +344,7 @@ export interface DogearAPI {
   importDrop(files: File[]): Promise<Book[]>
   openBook(id: BookId): Promise<Book>
   saveProgress(progress: ReadingProgress): Promise<void>
+  exportBook(input: ExportRequest): Promise<ExportResult>
 }
 
 export const bookUrl = (id: BookId): string => `dogear://book/${id}`

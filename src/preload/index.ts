@@ -24,6 +24,7 @@ const api: DogearAPI = {
     ),
   openBook: (id) => ipcRenderer.invoke('books:open', id),
   saveProgress: (progress) => ipcRenderer.invoke('books:progress', progress),
+  exportBook: (input) => ipcRenderer.invoke('books:export', input),
 }
 
 contextBridge.exposeInMainWorld('dogear', api)

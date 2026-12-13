@@ -362,8 +362,8 @@ export function exportEpub(input: ExportInput): ExportOutput {
 
   try {
     pack = readPackage(archive)
-  } catch {
-    throw new Error('This EPUB is damaged, so Dogear cannot write your changes into it.')
+  } catch (cause) {
+    throw new Error('This EPUB is damaged, so Dogear cannot write your changes into it.', { cause })
   }
 
   const before = serializeXml(pack.doc)

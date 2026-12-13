@@ -1,14 +1,23 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readFile, writeFile, rename, rm, stat } from 'node:fs/promises'
-import { basename, extname, join } from 'node:path'
+import { mkdir, readFile, realpath, writeFile, rename, rm, stat } from 'node:fs/promises'
+import { basename, dirname, extname, join, relative } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { PDFDocument } from 'pdf-lib'
 import { unzipSync, strFromU8 } from 'fflate'
 import { z } from 'zod'
-import { BookIdSchema, type Book, type BookId } from '@shared/contracts'
+import {
+  BookIdSchema,
+  type Book,
+  type BookId,
+  type ExportOptions,
+  type ExportResult,
+} from '@shared/contracts'
+import { selectMarks } from '@shared/exportMarks'
 import { LibraryDatabase } from './database'
+import { exportEpub } from './export/epub'
+import { exportPdf } from './export/pdf'
 import { ContainerSchema, PackageSchema, metadataText, xml } from './epubPackage'
 
 // Import and storage
@@ -169,5 +178,43 @@ export class Library {
     } finally {
       await rm(temporary, { force: true })
     }
+  }
+
+  // Export
+
+  // Writes a new file with the reader's changes. The stored copy is only read, because its bytes
+  // are the book's id and every mark points into them.
+  async exportBook(id: BookId, options: ExportOptions, destination: string): Promise<ExportResult> {
+    const book = this.db.require(id)
+
+    // An existing file can be a link into the library.
+    const target = await realpath(destination)
+      .catch(() => realpath(dirname(destination)))
+      .catch(() => {
+        throw new Error('That folder no longer exists.')
+      })
+
+    if (!relative(await realpath(this.folder), target).startsWith('..'))
+      throw new Error('Choose a folder outside the Dogear library.')
+
+    const bytes = await readFile(this.path(id)).catch(() => {
+      throw new Error('The library has no file for this book.')
+    })
+
+    const input = {
+      bytes,
+      marks: selectMarks(this.db.listAnnotations(id), options),
+      details: options.details ? { title: book.title, author: book.author } : null,
+      fallbackTitle: basename(book.file_name, extname(book.file_name)),
+    }
+
+    const output = book.format === 'pdf' ? await exportPdf(input) : exportEpub(input)
+
+    // Node's own message names the path, which the renderer never receives.
+    await writeFile(destination, output.bytes ?? bytes).catch(() => {
+      throw new Error('Dogear cannot write to that folder, or the disk is full.')
+    })
+
+    return { status: 'saved', file_name: basename(destination), unplaced: output.unplaced }
   }
 }
