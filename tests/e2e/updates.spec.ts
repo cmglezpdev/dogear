@@ -127,7 +127,6 @@ test('Settings shows each step of an update with its one action', () =>
     )
 
     await expect(action).toBeDisabled()
-    await expect(notes).toHaveCount(0)
     await expect(progress).toBeVisible()
     await expect(section.getByText('42 of 119 MB')).toBeVisible()
 
@@ -157,31 +156,61 @@ test('Settings shows each step of an update with its one action', () =>
     await expect(action).toBeEnabled()
   }))
 
-test('the library offers an update that waits for the reader, and its button opens Settings', () =>
+test('the library shows the notes before the reader updates, and never insists', () =>
   withApp(async (app, page) => {
-    const topbar = page.locator('.topbar-actions').getByRole('button')
-    const without = ['Statistics', 'Import', '', '']
+    const button = page.locator('.topbar-actions').getByRole('button', { name: /update/i })
+    const popover = page.getByRole('dialog', { name: 'Dogear update' })
+    const action = popover.getByRole('button')
 
-    await expect(topbar).toHaveText(without)
+    await expect(button).toHaveCount(0)
 
-    const steps: [UpdateState, string | null][] = [
-      [{ kind: 'available', release }, 'Update available'],
-      [{ kind: 'checking' }, null],
-      [{ kind: 'downloading', release, received: 0, total: 0 }, 'Downloading update'],
-      [{ kind: 'error', retry: 'download', message: 'Offline', release }, null],
-      [{ kind: 'ready', release }, 'Update ready'],
-      [{ kind: 'idle', checkedAt: null }, null],
-      [{ kind: 'available', release }, 'Update available'],
+    // A new version only adds the button. The reader opens the notes, closes them and reads on.
+    await push(app, { kind: 'available', release })
+    await expect(button).toHaveText('Update available')
+    await expect(popover).toHaveCount(0)
+    await button.click()
+    await expect(popover.getByRole('status')).toHaveText('Dogear 0.2.0 is available.')
+    await expect(popover.getByText('You have 0.1.0.')).toBeVisible()
+    await expect(popover.getByText('download and install new versions from the app')).toBeVisible()
+    await expect(popover.getByText('Bug Fixes')).toBeVisible()
+    await expect(action).toHaveText('Download update')
+    await page.screenshot({ path: 'tests/e2e/screenshots/library-update.png' })
+    await page.keyboard.press('Escape')
+    await expect(popover).toHaveCount(0)
+    await expect(button).toHaveText('Update available')
+
+    // The open popover follows the update.
+    await button.click()
+
+    const steps: [UpdateState, string, string][] = [
+      [
+        { kind: 'downloading', release, received: 42_000_000, total: 119_000_000 },
+        'Downloading update',
+        'Download update',
+      ],
+      [
+        { kind: 'error', retry: 'download', message: 'The download was damaged.', release },
+        'Update failed',
+        'Try again',
+      ],
+      [{ kind: 'ready', release }, 'Update ready', 'Restart to update'],
+      [{ kind: 'installing', release }, 'Installing update', 'Restart to update'],
     ]
 
-    for (const [state, label] of steps) {
+    for (const [state, label, next] of steps) {
       await push(app, state)
-      await expect(topbar).toHaveText(label ? ['Statistics', 'Import', label, '', ''] : without)
+      await expect(button).toHaveText(label)
+      await expect(action).toHaveText(next)
+      await expect(popover.getByRole('region', { name: 'Release notes' })).toBeVisible()
     }
 
-    await page.screenshot({ path: 'tests/e2e/screenshots/library-update.png' })
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(760, 560))
-    await page.getByRole('button', { name: 'Update available' }).click()
-    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-    await expect(updates(page).getByRole('button')).toBeInViewport({ ratio: 1 })
+    // Without a release to offer, the button goes away.
+    for (const state of [
+      { kind: 'error', retry: 'check', message: 'Offline' },
+      { kind: 'idle', checkedAt: null },
+    ] satisfies UpdateState[]) {
+      await push(app, state)
+      await expect(popover).toHaveCount(0)
+      await expect(button).toHaveCount(0)
+    }
   }))

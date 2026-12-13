@@ -171,12 +171,12 @@ async function scenario(name, installed, check) {
 
   try {
     const page = await app.firstWindow()
-    const section = page.getByRole('region', { name: 'Updates', exact: true })
+    const popover = page.getByRole('dialog', { name: 'Dogear update' })
 
     await app.evaluate(({ app }) => app.emit('browser-window-focus'))
     await page.getByRole('button', { name: 'Update available' }).click()
-    await section.getByRole('button', { name: 'Download update' }).click()
-    await check({ app, page, section })
+    await popover.getByRole('button', { name: 'Download update' }).click()
+    await check({ app, page, popover })
     console.log(`ok  ${name}`)
   } finally {
     await app.close().catch(() => {})
@@ -186,14 +186,14 @@ async function scenario(name, installed, check) {
 
 const refused =
   (message) =>
-  async ({ section }) => {
-    await expect(section.getByRole('status')).toHaveText(message, { timeout: 60_000 })
-    await expect(section.getByRole('button')).toHaveText('Try again')
+  async ({ popover }) => {
+    await expect(popover.getByRole('status')).toHaveText(message, { timeout: 60_000 })
+    await expect(popover.getByRole('button')).toHaveText('Try again')
     assert.equal(version(), INSTALLED)
   }
 
-const ready = (section) =>
-  expect(section.getByRole('button', { name: 'Restart to update' })).toBeVisible({
+const ready = (popover) =>
+  expect(popover.getByRole('button', { name: 'Restart to update' })).toBeVisible({
     timeout: 60_000,
   })
 
@@ -208,12 +208,12 @@ try {
 
   await serve(newer)
 
-  await scenario('installs a signed update and reopens', current, async ({ section }) => {
-    await ready(section)
+  await scenario('installs a signed update and reopens', current, async ({ popover }) => {
+    await ready(popover)
     assert.equal(version(), INSTALLED)
     const [before] = running()
 
-    await section.getByRole('button', { name: 'Restart to update' }).click()
+    await popover.getByRole('button', { name: 'Restart to update' }).click()
     await expect.poll(version, { timeout: 60_000 }).toBe('0.0.3')
 
     await expect
@@ -232,8 +232,8 @@ try {
   await scenario(
     'installs on an ordinary quit and stays closed',
     current,
-    async ({ app, section }) => {
-      await ready(section)
+    async ({ app, popover }) => {
+      await ready(popover)
       await app.close()
       await expect.poll(version, { timeout: 60_000 }).toBe('0.0.3')
       await expect.poll(installing, { timeout: 60_000 }).toBe(false)

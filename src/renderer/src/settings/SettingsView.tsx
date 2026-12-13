@@ -25,10 +25,9 @@ const modifiers = ['Control', 'Alt', 'Shift', 'Meta', 'CapsLock', 'Fn']
 interface Props {
   settings: Settings
   onChange: (settings: Settings) => void
-  scrollToUpdates: boolean
 }
 
-export function SettingsView({ settings, onChange, scrollToUpdates }: Props) {
+export function SettingsView({ settings, onChange }: Props) {
   const shortcuts = settings.timerShortcuts
   const defaults = defaultSettings.timerShortcuts
 
@@ -162,7 +161,7 @@ export function SettingsView({ settings, onChange, scrollToUpdates }: Props) {
         </Button>
       </section>
 
-      <UpdateSection scrollTo={scrollToUpdates} />
+      <UpdateSection />
     </main>
   )
 }

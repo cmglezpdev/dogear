@@ -41,7 +41,7 @@ type View =
   | { kind: 'library'; focus: string | null }
   | { kind: 'reader'; book: Book }
   | { kind: 'stats' }
-  | { kind: 'settings'; scrollToUpdates: boolean }
+  | { kind: 'settings' }
 
 // Brings the card into view inside the transition update, so the new snapshot contains it.
 const showCard = (element: HTMLElement | null): void =>
@@ -257,7 +257,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
         ) : view.kind === 'settings' ? (
           <span className="reader-title">Settings</span>
         ) : (
-          <span className="local-label">Your reading space</span>
+          <span className="local-label truncate">Your reading space</span>
         )}
 
         <div className="topbar-actions">
@@ -286,14 +286,14 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   <Plus size={17} />
                   {busy ? 'Importing…' : 'Import'}
                 </Button>
-                <UpdateButton onOpen={() => setView({ kind: 'settings', scrollToUpdates: true })} />
+                <UpdateButton />
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label="Settings"
-                      onClick={() => setView({ kind: 'settings', scrollToUpdates: false })}
+                      onClick={() => setView({ kind: 'settings' })}
                     >
                       <SettingsIcon size={18} />
                     </Button>
@@ -354,11 +354,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       ) : view.kind === 'stats' ? (
         <StatsView />
       ) : view.kind === 'settings' ? (
-        <SettingsView
-          settings={settings}
-          onChange={saveSettings}
-          scrollToUpdates={view.scrollToUpdates}
-        />
+        <SettingsView settings={settings} onChange={saveSettings} />
       ) : (
         <main className="library">
           {/* Library */}

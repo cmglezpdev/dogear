@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/cmglezpdev/dogear/main/install.sh |
 
 The script downloads the latest release, checks its signature, installs it in `/Applications` and opens it. Your library stays where it is.
 
-From then on you update from the app. It looks for a new version when you use it, at most once an hour. When it finds one, **Update available** appears in the library. Open **Settings**, choose **Download update**, then **Restart to update**. Version 0.1.0 has no updater, so run the command above once to upgrade it. The command upgrades any other version too, and it quits every running copy first.
+From then on you update from the app. It looks for a new version when you use it, at most once an hour. When it finds one, **Update available** appears in the library. Choose it to read what changed, then **Download update** and **Restart to update**. You can also ignore it, or check from **Settings**. Version 0.1.0 has no updater, so run the command above once to upgrade it. The command upgrades any other version too, and it quits every running copy first.
 
 Dogear is self-signed and not notarized by Apple, so macOS refuses to open a copy that a browser downloads. A copy that the script installs opens normally. See [releases and installation](docs/release.md#install-a-release) to pick a version or another folder.
 

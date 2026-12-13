@@ -1,6 +1,6 @@
 # Updates
 
-The `Updates` section of the Settings page shows the installed version, one status line and one button. The reader checks for a new version, reads its release notes, downloads it, and restarts to install it. The library shows a small button while an update waits for the reader.
+The `Updates` section of the Settings page shows the installed version, one status line and one button. The reader checks for a new version, reads its release notes, downloads it, and restarts to install it. While there is an update, the library shows a button that opens the same steps in a popover.
 
 ## Sub-features
 
@@ -10,12 +10,12 @@ The `Updates` section of the Settings page shows the installed version, one stat
 - `updates-download` downloads the update and shows how much has arrived.
 - `updates-restart` restarts into the new version.
 - `updates-error` says what went wrong and offers `Try again`.
-- `updates-button` shows `Update available`, `Downloading update` or `Update ready` in the library, and opens Settings.
+- `updates-popover` opens from a button in the library named `Update available`, `Downloading update`, `Update ready`, `Installing update` or `Update failed`. It shows the notes before the download and closes without updating.
 
 ## How to get to it (user POV)
 
 - In the library, choose the gear icon (`Settings`) and scroll to `Updates`.
-- When an update waits, choose the button between `Import` and `Settings` in the library's top bar. It opens Settings at `Updates`.
+- When an update waits, choose the button between `Import` and `Settings` in the library's top bar. Choose it again, press Escape or click elsewhere to close the popover.
 - Dogear also checks by itself when its window gets the focus, at most once an hour.
 
 ## Driving it with control-dogear
@@ -35,4 +35,4 @@ Preconditions:
 - A check, a download, the signature check and the restart need a packaged and signed app. `pnpm verify:updater` proves them with isolated builds. Report them as not verified when you only drove the development build.
 - Never test an install with the copy in `/Applications`, and never start a packaged app without `DOGEAR_USER_DATA`.
 - The harness window never takes the focus, so the automatic check never runs in it.
-- An error shows only in Settings. The library button stays hidden, so that a reader who is offline sees nothing.
+- A failed check shows only in Settings, so a reader who is offline sees nothing in the library. A failed download shows in both.
