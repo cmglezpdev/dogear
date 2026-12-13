@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
+import {
+  BookOpen,
+  Plus,
+  ArrowLeft,
+  PanelRight,
+  ChartNoAxesColumn,
+  SettingsIcon,
+} from 'lucide-react'
 import {
   type Book,
   type Locator,
@@ -21,13 +28,17 @@ import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
 import { Appearance } from './settings/Appearance'
+import { SettingsView } from './settings/SettingsView'
 import type { ReadingAdjust } from './readers/themes'
 import { applyAppColor } from './settings/appColor'
 import { hingeOf, transition } from './viewTransition'
 
 // `focus` is the card that owns the shared `book-surface` transition name.
 type View =
-  { kind: 'library'; focus: string | null } | { kind: 'reader'; book: Book } | { kind: 'stats' }
+  | { kind: 'library'; focus: string | null }
+  | { kind: 'reader'; book: Book }
+  | { kind: 'stats' }
+  | { kind: 'settings' }
 
 // Brings the card into view inside the transition update, so the new snapshot contains it.
 const showCard = (element: HTMLElement | null): void =>
@@ -206,6 +217,8 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           <span className="reader-title">{view.book.title}</span>
         ) : view.kind === 'stats' ? (
           <span className="reader-title">Statistics</span>
+        ) : view.kind === 'settings' ? (
+          <span className="reader-title">Settings</span>
         ) : (
           <span className="local-label">Your reading space</span>
         )}
@@ -232,6 +245,19 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                 <Button variant="outline" onClick={() => setView({ kind: 'stats' })}>
                   <ChartNoAxesColumn size={17} /> Statistics
                 </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Settings"
+                      onClick={() => setView({ kind: 'settings' })}
+                    >
+                      <SettingsIcon size={18} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Settings</TooltipContent>
+                </Tooltip>
                 <Button disabled={busy} onClick={() => void importBooks()}>
                   <Plus size={17} />
                   {busy ? 'Importing…' : 'Import'}
@@ -251,7 +277,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
         </div>
       </header>
 
-      {/* Main view: reader, statistics or library */}
+      {/* Main view: reader, statistics, settings or library */}
       {view.kind === 'reader' ? (
         <div className="reader-layout">
           {view.book.format === 'pdf' ? (
@@ -281,11 +307,14 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             key={view.book.id}
             bookId={view.book.id}
             format={view.book.format}
+            shortcuts={settings.timerShortcuts}
             onSave={saveSession}
           />
         </div>
       ) : view.kind === 'stats' ? (
         <StatsView />
+      ) : view.kind === 'settings' ? (
+        <SettingsView settings={settings} onChange={saveSettings} />
       ) : (
         <main className="library">
           {/* Library */}

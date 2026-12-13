@@ -1,26 +1,33 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Pause, Play, Square, Timer } from 'lucide-react'
-import type { BookId, ReadingSession } from '@shared/contracts'
+import type { BookId, ReadingSession, TimerShortcuts } from '@shared/contracts'
 import { formatDuration } from '@shared/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Kbd } from '@/components/ui/kbd'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { clockText, customSeconds, type Plan } from './reducer'
+import { isTyping, shortcutOf, shortcutText } from '@/settings/shortcuts'
+import { clockText, customSeconds, type Plan, type TimerState } from './reducer'
 import { useReadingTimer } from './useReadingTimer'
 
 const PRESETS = [15, 25, 30, 45]
 
+const ACTIONS = ['start', 'pause', 'complete'] as const
+
+type TimerAction = (typeof ACTIONS)[number]
+
 interface Props {
   bookId: BookId
   format: 'pdf' | 'epub'
+  shortcuts: TimerShortcuts
   onSave: (session: ReadingSession) => void
 }
 
-export function ReadingTimer({ bookId, format, onSave }: Props) {
+export function ReadingTimer({ bookId, format, shortcuts, onSave }: Props) {
   const timer = useReadingTimer(bookId, onSave)
 
   const [open, setOpen] = useState(false)
@@ -34,7 +41,11 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
   const { state } = timer
 
   const begin = (): void => {
-    if (mode === 'countdown' && target === null) return
+    if (mode === 'countdown' && target === null) {
+      setOpen(true)
+
+      return
+    }
 
     timer.start(
       mode === 'countdown' && target !== null
@@ -44,6 +55,35 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
 
     setOpen(false)
   }
+
+  // Shortcuts
+  const accepted: Record<TimerState['status'], Partial<Record<TimerAction, () => void>>> = {
+    idle: { start: begin },
+    running: { pause: timer.pause, complete: timer.stop },
+    paused: { start: timer.resume, complete: timer.stop },
+    finished: { start: timer.keepReading, complete: timer.stop },
+  }
+
+  const onKey = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.repeat || event.defaultPrevented || isTyping(event.target)) return
+
+    const shortcut = shortcutOf(event)
+    const pressed = ACTIONS.filter((action) => shortcuts[action] === shortcut)
+
+    if (!pressed.length) return
+
+    event.preventDefault()
+
+    for (const action of pressed) accepted[state.status][action]?.()
+  })
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => onKey(event)
+
+    window.addEventListener('keydown', listener)
+
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
 
   return (
     <section
@@ -156,7 +196,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
             )}
 
             <Button disabled={mode === 'countdown' && target === null} onClick={begin}>
-              Start
+              Start <Kbd>{shortcutText(shortcuts.start)}</Kbd>
             </Button>
           </PopoverContent>
         </Popover>
@@ -181,7 +221,9 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                       <Pause size={15} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Pause</TooltipContent>
+                  <TooltipContent>
+                    Pause <Kbd>{shortcutText(shortcuts.pause)}</Kbd>
+                  </TooltipContent>
                 </Tooltip>
               ) : (
                 <Tooltip>
@@ -190,7 +232,9 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                       <Play size={15} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Resume</TooltipContent>
+                  <TooltipContent>
+                    Resume <Kbd>{shortcutText(shortcuts.start)}</Kbd>
+                  </TooltipContent>
                 </Tooltip>
               )}
 
@@ -200,7 +244,9 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                     <Square size={14} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Stop</TooltipContent>
+                <TooltipContent>
+                  Stop <Kbd>{shortcutText(shortcuts.complete)}</Kbd>
+                </TooltipContent>
               </Tooltip>
             </div>
           </div>
