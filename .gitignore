@@ -11,3 +11,4 @@ src/renderer/public/pdfjs/
 .pnpm-store/
 .verify-dogear/
 .dogear-dev/
+.dogear-dev.partial/
