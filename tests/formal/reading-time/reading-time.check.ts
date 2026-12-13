@@ -161,6 +161,10 @@ let sqlite: DatabaseSync
 let selectRows: StatementSync
 let clearRows: StatementSync
 
+// What main remembers outside SQLite, so a savepoint does not step it back.
+const discardedStarts = (): Map<string, Date> =>
+  Reflect.get(library.reading, 'discardedStarts') as Map<string, Date>
+
 interface Row {
   id: string
   day: string
@@ -182,6 +186,13 @@ function onSave(session: ReadingSession): void {
   }
 }
 
+// The timer's Stop and Close buttons -> App.completeSession, which saves what `stop` returns.
+function stop(): void {
+  const stopped = timer.result().stop()
+
+  if (stopped) onSave(stopped.session())
+}
+
 // The timer's Discard button -> App.discardSession -> the `reading:discard` handler in main.
 function discard(): void {
   const sent = saves.length
@@ -197,7 +208,7 @@ function discard(): void {
     discardFault = `${current.activeMs / 1000} s were discarded, and no Undo was offered.`
 
   current.fate = 'discarded'
-  current.restore = discarded?.restore ?? null
+  current.restore = discarded?.session ?? null
 }
 
 // The toast's Undo -> App.completeSession, which saves the session like Complete does.
@@ -221,6 +232,7 @@ function reset(): void {
   rejected = null
   discardFault = null
   clearRows.run()
+  discardedStarts().clear()
   timer = mount(() => useReadingTimer(bookId, onSave, now))
 }
 
@@ -238,6 +250,7 @@ function capture(): () => void {
     gone,
     rejected,
     discardFault,
+    discardedStarts: [...discardedStarts()],
   }
 
   sqlite.exec('SAVEPOINT step')
@@ -254,6 +267,8 @@ function capture(): () => void {
     gone = saved.gone
     rejected = saved.rejected
     discardFault = saved.discardFault
+    discardedStarts().clear()
+    for (const [id, start] of saved.discardedStarts) discardedStarts().set(id, start)
   }
 }
 
@@ -312,7 +327,7 @@ function apply(action: Action): void {
       break
     case 'stop':
     case 'close':
-      timer.result().stop()
+      stop()
       end()
       break
     case 'discard':

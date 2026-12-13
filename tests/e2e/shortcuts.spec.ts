@@ -7,6 +7,7 @@ import {
   importThroughDialog,
   clickText,
   collectErrors,
+  minutesAndSeconds,
   queryDb,
   selectWithMouse,
 } from './helpers'
@@ -14,7 +15,10 @@ import {
 const NOW = '2026-03-10T09:00:00'
 
 const sessions = (data: string) =>
-  queryDb(data, 'SELECT day, seconds, mode, target_seconds FROM reading_sessions')
+  queryDb<{ day: string; seconds: number; mode: string; target_seconds: number | null }>(
+    data,
+    'SELECT day, seconds, mode, target_seconds FROM reading_sessions',
+  )
 
 function storedShortcuts(data: string): unknown {
   const [row] = queryDb<{ value: string }>(data, 'SELECT value FROM settings')
@@ -113,9 +117,15 @@ test('the default keys start, pause, resume and complete the timer on a PDF', ()
     const { seconds } = sessions(data)[0]
 
     expect(seconds).toBeGreaterThanOrEqual(2)
-    await expect(page.getByText(`Saved 00:0${seconds} of reading time`)).toBeVisible()
+
+    await expect(
+      page.getByText(`Saved ${minutesAndSeconds(seconds)} of reading time`),
+    ).toBeVisible()
+
     await page.screenshot({ path: 'tests/e2e/screenshots/reader-timer-saved.png' })
 
+    // The renderer's clock stands still, so a slow machine cannot turn this into a full second.
+    await page.clock.setFixedTime(new Date())
     await page.keyboard.press('Alt+s')
     await expectTimer(page, 'running')
     await page.keyboard.press('Alt+c')

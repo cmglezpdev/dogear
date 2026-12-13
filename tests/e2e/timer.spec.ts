@@ -8,6 +8,7 @@ import {
   importThroughDialog,
   collectErrors,
   elementRgb,
+  minutesAndSeconds,
   queryDb,
   rgbDistance,
 } from './helpers'
@@ -187,7 +188,11 @@ test('Discard deletes the saved time, and Undo brings the same session back', as
 
     await page.waitForTimeout(1500)
     await undo.click()
-    await expect(page.getByText(`Saved 00:0${paused.seconds} of reading time`)).toBeVisible()
+
+    await expect(
+      page.getByText(`Saved ${minutesAndSeconds(paused.seconds)} of reading time`),
+    ).toBeVisible()
+
     expect(sessions(data)).toEqual([paused])
     await expect(discarded).toHaveCount(0)
 
@@ -235,13 +240,73 @@ test('a discard that fails keeps the time and can be retried', async () => {
     await pressInPill(page, 'Discard')
     await expect(page.getByText(/^Could not discard your reading time/)).toBeVisible()
     expect(sessions(data)).toHaveLength(1)
+    await page.getByRole('button', { name: 'Library' }).click()
+    await expect(page.getByText(/^<1 min reading/)).toBeVisible()
 
     other.exec('ROLLBACK')
     await page.getByRole('button', { name: 'Retry', exact: true }).click()
     await expect(page.getByText('Reading time discarded')).toBeVisible()
     expect(sessions(data)).toEqual([])
+    await expect(page.getByText(/^0 min reading/)).toBeVisible()
   } finally {
     other.close()
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('an Undo that fails keeps the time until a retry saves it', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-undo-retry-'))
+  const { app, page } = await openPdf(data)
+  const other = new DatabaseSync(join(data, 'dogear.db'))
+  const failed = page.getByText(/^Could not save your reading time/)
+  const retry = page.getByRole('button', { name: 'Retry', exact: true })
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Pause')
+    await expect.poll(() => sessions(data)).toHaveLength(1)
+    const stored = sessions(data)
+
+    await pressInPill(page, 'Discard')
+    await expect.poll(() => sessions(data)).toEqual([])
+
+    other.exec('BEGIN IMMEDIATE')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(failed).toBeVisible()
+
+    // A retry that fails too leaves the toast where it is, longer than other messages stay.
+    await retry.click()
+    await page.waitForTimeout(6000)
+    await expect(failed).toHaveCount(1)
+    expect(sessions(data)).toEqual([])
+
+    other.exec('ROLLBACK')
+    await retry.click()
+    await expect(page.getByText(/^Saved /)).toBeVisible()
+    await expect(failed).toHaveCount(0)
+    expect(sessions(data)).toEqual(stored)
+  } finally {
+    other.close()
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('undoing a discard while the statistics are open updates them', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-undo-stats-'))
+  const { app, page } = await openPdf(data)
+  const allTime = page.getByRole('group', { name: 'All time' })
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Discard')
+    await page.getByRole('button', { name: 'Library' }).click()
+    await page.getByRole('button', { name: 'Statistics' }).click()
+    await expect(allTime).toContainText('· 0 min')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(allTime).toContainText('· <1 min')
+  } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })
   }
@@ -264,23 +329,30 @@ test('undoing the only session in the library puts its time back on the card', a
   }
 })
 
-test('a failed save shows one error and no confirmation', async () => {
+test('Stop saves once, so a failed save shows one error and no confirmation', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-timer-failed-'))
   const { app, page } = await openPdf(data)
 
   try {
-    await app.evaluate(({ ipcMain }) => {
+    const saves = await app.evaluateHandle(({ ipcMain }) => {
+      const saves = { count: 0 }
+
       ipcMain.removeHandler('reading:session')
 
       ipcMain.handle('reading:session', () => {
+        saves.count++
+
         throw new Error('Disk full.')
       })
+
+      return saves
     })
 
     await startStopwatch(page, 1)
     await pressInPill(page, 'Stop')
     await expect(page.getByText(/^Could not save your reading time/)).toHaveCount(1)
     await expect(page.getByText(/^Saved /)).toHaveCount(0)
+    expect(await saves.evaluate(({ count }) => count)).toBe(1)
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

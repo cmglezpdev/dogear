@@ -53,7 +53,7 @@ This is the coverage record. The check executes these, unmodified:
 | File | What is covered |
 | --- | --- |
 | `src/renderer/src/timer/reducer.ts` | `timerReducer`, `settle`, `elapsedMs`, `displaySeconds`, `toSession` |
-| `src/renderer/src/timer/useReadingTimer.ts` | the whole hook: `send`, `persist`, the tick and heartbeat effect, the `pagehide` and unmount effect, `discard` and its `restore` |
+| `src/renderer/src/timer/useReadingTimer.ts` | the whole hook: `send`, `persist`, the tick and heartbeat effect, the `pagehide` and unmount effect, `stop` and `discard`, and the `session()` they return |
 | `src/main/reading.ts` | `ReadingLog.saveSession`, `ReadingLog.discardSession` |
 | `src/shared/contracts.ts` | `ReadingSessionSchema`, including `started_ms_ago` and its rule against more reading than time passed, and `SessionIdSchema` |
 | `src/main/database.ts` | migration 3's `reading_sessions` table and its CHECK, through `LibraryDatabase` |
@@ -64,8 +64,8 @@ The check copies these by hand. It does not execute them, so a change here needs
 | File | What is copied | Where in the check |
 | --- | --- | --- |
 | `src/renderer/src/timer/ReadingTimer.tsx` | which buttons each status shows, and which shortcut actions it accepts (`accepted`) | `options()` |
-| `src/renderer/src/App.tsx`, `src/preload/index.ts`, `src/main/index.ts` | `saveSession` to `saveReadingSession` to the `reading:session` handler, which parses with `ReadingSessionSchema` and calls `saveSession`. Leaving the reader unmounts the timer. | `onSave()`, the `leave` action |
-| the same three files | `discardSession` to `discardReadingSession` to the `reading:discard` handler, which parses with `SessionIdSchema` and calls `discardSession`. `Undo` saves `restore()`, also after the reader is left. | `discard()`, `undo()`, `options()` |
+| `src/renderer/src/App.tsx`, `src/preload/index.ts`, `src/main/index.ts` | `saveSession` to `saveReadingSession` to the `reading:session` handler, which parses with `ReadingSessionSchema` and calls `saveSession`. Leaving the reader unmounts the timer. `Stop` and `Close` save through `completeSession`, because the hook does not save a stopped session. | `onSave()`, `stop()`, the `leave` action |
+| the same three files | `discardSession` to `discardReadingSession` to the `reading:discard` handler, which parses with `SessionIdSchema` and calls `discardSession`. `Undo` saves the discarded `session()`, also after the reader is left. | `discard()`, `undo()`, `options()` |
 
 Sync commit: `43f2fd214d5099fbd736825786911ca4171d5e8a`. The check described all of the above at that commit, which is on `main`. Between the commit that fixed the wrong-day finding (`6ec6c46` on `main`) and this one, the covered code changed only in its error messages, in the timer's layout and labels, and in migrations 4 to 6, which do not touch `reading_sessions`. See what changed since:
 
@@ -97,7 +97,7 @@ Decide what it is before you change anything:
 
 ## A failure that is not a product bug
 
-`the search agrees with running each sequence from a fresh timer` fails when the search's shortcut is broken. The search keeps one timer alive and steps back after each action with `snapshot()` in `fake-react.ts` and a SQLite savepoint. Up to 4 steps it also runs every sequence from a fresh timer and compares the two. A mismatch means the hook now uses state that `snapshot()` does not restore, or a React hook that `fake-react.ts` does not provide (it has `useState`, `useRef`, `useCallback` and `useEffect`). Fix the stand-in. The rule results are not to be trusted until this test passes.
+`the search agrees with running each sequence from a fresh timer` fails when the search's shortcut is broken. The search keeps one timer alive and steps back after each action with `snapshot()` in `fake-react.ts`, a SQLite savepoint and a copy of `ReadingLog.discardedStarts`, the one thing `ReadingLog` remembers outside SQLite. Up to 4 steps it also runs every sequence from a fresh timer and compares the two. A mismatch means the hook or `ReadingLog` now uses state that the search does not restore, or a React hook that `fake-react.ts` does not provide (it has `useState`, `useRef`, `useCallback` and `useEffect`). Fix the stand-in. The rule results are not to be trusted until this test passes.
 
 `explored` must stay above 1000. A much smaller number than 195,578 means `options()` stopped offering actions.
 
@@ -142,7 +142,7 @@ Verified: every sequence of up to 7 actions (8 with the deeper run) from this se
 
 Assumed, not checked:
 
-- Saves reach main in the order they were sent, and none is lost in transit. P6 covers repeats and reordering in main only. A save that arrived after its own discard would store the session again.
+- Saves reach main in the order they were sent, and none is lost in transit or fails in main. `Retry` on a failed save of a stopped or undone session sends `session()` again, as `Undo` does. P6 covers repeats and reordering in main only. A save that arrived after its own discard would store the session again.
 - The stand-in for React behaves like React for this hook. Real React batches renders differently.
 - Time read is clock time while the timer runs. A stopwatch left running through a night of sleep counts the night, by design.
 
@@ -152,6 +152,7 @@ Not covered:
 - Sessions longer than 24 hours, which `ReadingSessionSchema` rejects.
 - A crash, except as the P4 bound. The bound holds at every moment the check observes, which excludes the time a window spends throttled or asleep.
 - Page visits, streaks, totals and the heatmap. They read these sessions but are computed elsewhere (`src/shared/stats.ts`, `ReadingLog.stats`).
+- A save that reaches main late enough to cross midnight. `tests/unit/reading.test.ts` covers it for `Undo`, where `ReadingLog` keeps the stored start.
 - The timer's display and messages, and two books or two windows at once.
 
 ## Files

@@ -228,6 +228,29 @@ test('discarding deletes only that session, and repeating it changes nothing', (
   expect(db.require(pdf).seconds_read).toBe(55)
 })
 
+test('a discarded session that is saved again keeps the start it was stored with', () => {
+  const session = {
+    id: randomUUID(),
+    book_id: pdf,
+    mode: 'stopwatch',
+    seconds: 2,
+    started_ms_ago: 2000,
+  } as const
+
+  // Stored at midnight, so it started on the 19th.
+  clock.set(2026, 3, 20, 0)
+  db.reading.saveSession(session)
+  const stored = db.reading.stats().heatmap
+
+  expect(stored).toEqual([{ day: '2026-03-19', pages: 0, seconds: 2 }])
+
+  // The save after Undo reaches main late, so its own start would fall on the 20th.
+  db.reading.discardSession(session.id)
+  clock.set(2026, 3, 20, 1)
+  db.reading.saveSession(session)
+  expect(db.reading.stats().heatmap).toEqual(stored)
+})
+
 test('a session belongs to the day it started even when saved after midnight', () => {
   clock.set(2026, 3, 20, 23)
   const id = randomUUID()

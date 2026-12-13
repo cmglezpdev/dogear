@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { isTyping, shortcutOf, shortcutText } from '@/settings/shortcuts'
 import { clockText, customSeconds, type Plan, type TimerState } from './reducer'
-import { useReadingTimer, type DiscardedSession } from './useReadingTimer'
+import { useReadingTimer, type EndedSession } from './useReadingTimer'
 
 const PRESETS = [15, 25, 30, 45]
 
@@ -26,8 +26,8 @@ interface Props {
   shortcuts: TimerShortcuts
   onSave: (session: ReadingSession) => void
   // Null means the timer ran for less than a second.
-  onComplete: (session: ReadingSession | null) => void
-  onDiscard: (discarded: DiscardedSession | null) => void
+  onComplete: (completed: EndedSession | null) => void
+  onDiscard: (discarded: EndedSession | null) => void
 }
 
 export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, onDiscard }: Props) {

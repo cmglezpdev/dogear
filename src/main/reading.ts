@@ -15,6 +15,10 @@ import { localDay, type Clock } from './clock'
 
 // Raw reading facts and every statistic derived from them. Nothing here is stored as a total.
 export class ReadingLog {
+  // The stored start of each session discarded since the app opened. Undo saves the session again,
+  // and a start worked out a second time could fall on the other side of midnight.
+  private readonly discardedStarts = new Map<ReadingSession['id'], Date>()
+
   constructor(
     private readonly db: DatabaseSync,
     private readonly clock: Clock,
@@ -66,8 +70,9 @@ export class ReadingLog {
     if (!this.db.prepare('SELECT 1 FROM books WHERE id = ?').get(input.book_id))
       throw new Error('Book not found.')
 
-    const now = this.clock.now()
-    const startedAt = new Date(now.getTime() - input.started_ms_ago)
+    const startedAt =
+      this.discardedStarts.get(input.id) ??
+      new Date(this.clock.now().getTime() - input.started_ms_ago)
 
     this.db
       .prepare(
@@ -87,7 +92,11 @@ export class ReadingLog {
   }
 
   discardSession(id: ReadingSession['id']): void {
-    this.db.prepare('DELETE FROM reading_sessions WHERE id = ?').run(id)
+    const deleted = this.db
+      .prepare('DELETE FROM reading_sessions WHERE id = ? RETURNING started_at')
+      .get(id)
+
+    if (deleted) this.discardedStarts.set(id, new Date(String(deleted.started_at)))
   }
 
   // Statistics
