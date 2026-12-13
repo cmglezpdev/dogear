@@ -6,35 +6,10 @@ import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { PDFDocument } from 'pdf-lib'
 import { unzipSync, strFromU8 } from 'fflate'
-import { XMLParser } from 'fast-xml-parser'
 import { z } from 'zod'
 import { BookIdSchema, type Book, type BookId } from '@shared/contracts'
 import { LibraryDatabase } from './database'
-
-// EPUB metadata parsing
-
-const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true })
-
-const ContainerSchema = z.object({
-  container: z.object({
-    rootfiles: z.object({ rootfile: z.object({ '@_full-path': z.string() }) }),
-  }),
-})
-
-const PackageSchema = z.object({
-  package: z.object({
-    metadata: z.object({ title: z.unknown().optional(), creator: z.unknown().optional() }),
-  }),
-})
-
-function metadataText(value: unknown): string | null {
-  if (typeof value === 'string' && value.trim()) return value.trim()
-  if (Array.isArray(value)) return value.map(metadataText).filter(Boolean).join(', ') || null
-
-  const text = z.object({ '#text': z.union([z.string(), z.number()]) }).safeParse(value)
-
-  return text.success ? String(text.data['#text']).trim() || null : null
-}
+import { ContainerSchema, PackageSchema, metadataText, xml } from './epubPackage'
 
 // Import and storage
 

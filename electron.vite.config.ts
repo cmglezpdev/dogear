@@ -10,7 +10,10 @@ export default defineConfig(({ command }) => {
 
   return {
     // Main and preload bundle their dependencies, so the packaged app ships no node_modules.
-    main: { resolve: { alias: shared }, build: { externalizeDeps: false } },
+    main: {
+      resolve: { alias: { ...shared, '@main': resolve('src/main') } },
+      build: { externalizeDeps: false },
+    },
     preload: {
       resolve: { alias: shared },
       build: {
