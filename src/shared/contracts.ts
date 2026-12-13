@@ -166,8 +166,10 @@ export const maxSessionSeconds = 24 * 60 * 60
 // How long ago a session may have started when it is saved. A paused timer can wait for days.
 export const maxSessionAgeMs = 366 * 24 * 60 * 60 * 1000
 
+export const SessionIdSchema = z.uuid()
+
 const sessionFields = {
-  id: z.uuid(),
+  id: SessionIdSchema,
   book_id: BookIdSchema,
   // Active reading time. Pauses are excluded.
   seconds: z.number().int().min(1).max(maxSessionSeconds),
@@ -280,6 +282,49 @@ export const EpubTypographySchema = z
 
 export type EpubTypography = z.infer<typeof EpubTypographySchema>
 
+// Combinations that macOS, Electron's default menu or the PDF zoom already use.
+const reservedShortcut = /(Ctrl|Meta)\+(.*\+)?[ACFHMQRVWXZ0]$|^Alt\+Meta\+I$/
+
+// One canonical spelling per key combination, so equal strings are equal shortcuts.
+export const ShortcutSchema = z
+  .string()
+  .regex(
+    /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?([A-Z0-9]|F([1-9]|1[0-2]))$/,
+    'Use a letter, a digit or a function key.',
+  )
+  .refine(
+    (shortcut) => !reservedShortcut.test(shortcut),
+    'Dogear or macOS already uses this shortcut.',
+  )
+  .brand<'Shortcut'>()
+
+export type Shortcut = z.infer<typeof ShortcutSchema>
+
+// Start and Pause are not here: the timer never accepts both at once, so one shared key toggles it.
+const separateShortcuts = [
+  ['start', 'complete', 'Start and Complete cannot share a shortcut.'],
+  ['pause', 'complete', 'Pause and Complete cannot share a shortcut.'],
+  ['start', 'discard', 'Start and Discard cannot share a shortcut.'],
+  ['pause', 'discard', 'Pause and Discard cannot share a shortcut.'],
+  ['complete', 'discard', 'Complete and Discard cannot share a shortcut.'],
+] as const
+
+export const TimerShortcutsSchema = z
+  .object({
+    start: ShortcutSchema.prefault('Alt+S'),
+    pause: ShortcutSchema.prefault('Alt+P'),
+    complete: ShortcutSchema.prefault('Alt+C'),
+    // Null until the reader chooses one.
+    discard: ShortcutSchema.nullable().default(null),
+  })
+  .strict()
+  .superRefine((shortcuts, context) => {
+    for (const [one, other, message] of separateShortcuts)
+      if (shortcuts[one] === shortcuts[other]) context.addIssue({ code: 'custom', message })
+  })
+
+export type TimerShortcuts = z.infer<typeof TimerShortcutsSchema>
+
 export const SettingsSchema = z
   .object({
     appTheme: AppThemeSchema.default('system'),
@@ -290,6 +335,7 @@ export const SettingsSchema = z
     readingContrast: z.number().min(0).max(1).default(1),
     readingBrightness: z.number().min(0).max(1).default(1),
     epub: EpubTypographySchema.default(() => EpubTypographySchema.parse({})),
+    timerShortcuts: TimerShortcutsSchema.default(() => TimerShortcutsSchema.parse({})),
   })
   .strict()
 
@@ -303,6 +349,7 @@ export const defaultSettings: Settings = SettingsSchema.parse({})
 export interface DogearAPI {
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
+  discardReadingSession(id: ReadingSession['id']): Promise<void>
   getStats(): Promise<Stats>
 
   getSettings(): Promise<Settings>

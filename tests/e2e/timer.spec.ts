@@ -1,8 +1,17 @@
 import { test, expect, type Page } from '@playwright/test'
+import { DatabaseSync } from 'node:sqlite'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, queryDb } from './helpers'
+import {
+  launch,
+  importThroughDialog,
+  collectErrors,
+  elementRgb,
+  minutesAndSeconds,
+  queryDb,
+  rgbDistance,
+} from './helpers'
 
 const NOW = '2026-03-10T09:00:00'
 
@@ -26,6 +35,18 @@ async function shown(page: Page): Promise<number> {
   const [minutes, seconds] = ((await clock(page).textContent()) ?? '').split(':').map(Number)
 
   return minutes * 60 + seconds
+}
+
+async function startStopwatch(page: Page, seconds: number): Promise<void> {
+  await page.getByRole('button', { name: 'Timer' }).click()
+  await page.getByRole('radio', { name: 'Stopwatch' }).click()
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect.poll(() => shown(page)).toBeGreaterThanOrEqual(seconds)
+}
+
+async function pressInPill(page: Page, name: 'Pause' | 'Stop' | 'Discard'): Promise<void> {
+  await clock(page).hover()
+  await page.getByRole('button', { name, exact: true }).click()
 }
 
 async function openPdf(
@@ -147,6 +168,197 @@ test('a short countdown ends by itself with a calm message and can continue as a
   }
 })
 
+test('Discard deletes the saved time, and Undo brings the same session back', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-discard-'))
+  const { app, page, errors } = await openPdf(data)
+  const discarded = page.getByText('Reading time discarded')
+  const undo = page.getByRole('button', { name: 'Undo', exact: true })
+
+  try {
+    // Paused: the row is stored already.
+    await startStopwatch(page, 2)
+    await pressInPill(page, 'Pause')
+    await expect.poll(() => sessions(data)).toHaveLength(1)
+    const [paused] = sessions(data)
+
+    await pressInPill(page, 'Discard')
+    await expect(discarded).toBeVisible()
+    await expect(page.locator('.reading-timer')).toHaveAttribute('data-status', 'idle')
+    expect(sessions(data)).toEqual([])
+
+    await page.waitForTimeout(1500)
+    await undo.click()
+
+    await expect(
+      page.getByText(`Saved ${minutesAndSeconds(paused.seconds)} of reading time`),
+    ).toBeVisible()
+
+    expect(sessions(data)).toEqual([paused])
+    await expect(discarded).toHaveCount(0)
+
+    // Running, and undone from the library, where the card shows the time again.
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Discard')
+    await expect(discarded).toBeVisible()
+    await page.getByRole('button', { name: 'Library' }).click()
+    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
+    expect(sessions(data)).toEqual([paused])
+    await undo.click()
+    await expect.poll(() => sessions(data)).toHaveLength(2)
+
+    // A finished countdown.
+    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await page.getByRole('button', { name: 'Timer' }).click()
+    await page.getByRole('radio', { name: 'Countdown' }).click()
+    await page.getByRole('radio', { name: 'Custom' }).click()
+    await page.getByRole('textbox', { name: 'Countdown minutes' }).fill('0.05')
+    await page.getByRole('button', { name: 'Start' }).click()
+    await expect(page.getByText("Time's up")).toBeVisible()
+    await expect.poll(() => sessions(data)).toHaveLength(3)
+    await page.getByRole('button', { name: 'Discard' }).click()
+    await expect(discarded).toBeVisible()
+    expect(sessions(data)).toHaveLength(2)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('a discard that fails keeps the time and can be retried', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-retry-'))
+  const { app, page } = await openPdf(data)
+  const other = new DatabaseSync(join(data, 'dogear.db'))
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Pause')
+    await expect.poll(() => sessions(data)).toHaveLength(1)
+
+    // A second connection that holds the write lock makes the real delete fail.
+    other.exec('BEGIN IMMEDIATE')
+    await pressInPill(page, 'Discard')
+    await expect(page.getByText(/^Could not discard your reading time/)).toBeVisible()
+    expect(sessions(data)).toHaveLength(1)
+    await page.getByRole('button', { name: 'Library' }).click()
+    await expect(page.getByText(/^<1 min reading/)).toBeVisible()
+
+    other.exec('ROLLBACK')
+    await page.getByRole('button', { name: 'Retry', exact: true }).click()
+    await expect(page.getByText('Reading time discarded')).toBeVisible()
+    expect(sessions(data)).toEqual([])
+    await expect(page.getByText(/^0 min reading/)).toBeVisible()
+  } finally {
+    other.close()
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('an Undo that fails keeps the time until a retry saves it', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-undo-retry-'))
+  const { app, page } = await openPdf(data)
+  const other = new DatabaseSync(join(data, 'dogear.db'))
+  const failed = page.getByText(/^Could not save your reading time/)
+  const retry = page.getByRole('button', { name: 'Retry', exact: true })
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Pause')
+    await expect.poll(() => sessions(data)).toHaveLength(1)
+    const stored = sessions(data)
+
+    await pressInPill(page, 'Discard')
+    await expect.poll(() => sessions(data)).toEqual([])
+
+    other.exec('BEGIN IMMEDIATE')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(failed).toBeVisible()
+
+    // A retry that fails too leaves the toast where it is, longer than other messages stay.
+    await retry.click()
+    await page.waitForTimeout(6000)
+    await expect(failed).toHaveCount(1)
+    expect(sessions(data)).toEqual([])
+
+    other.exec('ROLLBACK')
+    await retry.click()
+    await expect(page.getByText(/^Saved /)).toBeVisible()
+    await expect(failed).toHaveCount(0)
+    expect(sessions(data)).toEqual(stored)
+  } finally {
+    other.close()
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('undoing a discard while the statistics are open updates them', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-undo-stats-'))
+  const { app, page } = await openPdf(data)
+  const allTime = page.getByRole('group', { name: 'All time' })
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Discard')
+    await page.getByRole('button', { name: 'Library' }).click()
+    await page.getByRole('button', { name: 'Statistics' }).click()
+    await expect(allTime).toContainText('· 0 min')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(allTime).toContainText('· <1 min')
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('undoing the only session in the library puts its time back on the card', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-undo-card-'))
+  const { app, page } = await openPdf(data)
+
+  try {
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Discard')
+    await page.getByRole('button', { name: 'Library' }).click()
+    await expect(page.getByText(/^0 min reading/)).toBeVisible()
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(page.getByText(/^<1 min reading/)).toBeVisible()
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('Stop saves once, so a failed save shows one error and no confirmation', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-timer-failed-'))
+  const { app, page } = await openPdf(data)
+
+  try {
+    const saves = await app.evaluateHandle(({ ipcMain }) => {
+      const saves = { count: 0 }
+
+      ipcMain.removeHandler('reading:session')
+
+      ipcMain.handle('reading:session', () => {
+        saves.count++
+
+        throw new Error('Disk full.')
+      })
+
+      return saves
+    })
+
+    await startStopwatch(page, 1)
+    await pressInPill(page, 'Stop')
+    await expect(page.getByText(/^Could not save your reading time/)).toHaveCount(1)
+    await expect(page.getByText(/^Saved /)).toHaveCount(0)
+    expect(await saves.evaluate(({ count }) => count)).toBe(1)
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
 test('the quiet timer expands on hover and keyboard focus without covering PDF text', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-timer-quiet-'))
   const { app, page, errors } = await openPdf(data)
@@ -229,11 +441,19 @@ test('the quiet timer expands on hover and keyboard focus without covering PDF t
 
     // A mouse click must not hold the controls open after the pointer leaves.
     await clock(page).hover()
+    const runningColor = await elementRgb(pill, 'backgroundColor')
+
     await page.getByRole('button', { name: 'Pause' }).click()
-    await expect(clock(page)).toHaveClass(/text-muted-foreground/)
     await page.mouse.move(600, 300)
+    const pausedColor = await elementRgb(pill, 'backgroundColor')
+
+    expect(rgbDistance(pausedColor, runningColor)).toBeGreaterThan(120)
+
+    expect(rgbDistance(pausedColor, await elementRgb(clock(page), 'color'))).toBeGreaterThan(120)
     await expect.poll(async () => (await pill.boundingBox())?.width).toBe(collapsed.width)
     await expect(pill).toHaveText(/^\d+:\d{2}$/)
+    await checkOverlap(pill)
+    await page.screenshot({ path: 'tests/e2e/screenshots/reader-timer-paused.png' })
     await clock(page).hover()
     await page.getByRole('button', { name: 'Resume' }).click()
     await page.mouse.move(600, 300)
@@ -250,6 +470,8 @@ test('the quiet timer expands on hover and keyboard focus without covering PDF t
     await expect(pill.locator('> div')).toHaveCSS('opacity', '1')
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'Stop' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Discard' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect.poll(async () => (await pill.boundingBox())?.width).toBe(collapsed.width)
 

@@ -20,9 +20,18 @@ type Command = TimerEvent extends infer E
     : never
   : never
 
+// A session the reader stopped or discarded.
+export interface EndedSession {
+  id: ReadingSession['id']
+  // The session to save, at any later moment. Its seconds stay as they were when it ended, and the
+  // time since its start is worked out again, because main places the start with it.
+  session: () => ReadingSession
+}
+
 // Runs the timer reducer against a clock. While running it saves the session every HEARTBEAT_MS,
-// and it saves again when the timer pauses, stops or ends, and when the reader closes.
+// and it saves again when the timer pauses or a countdown ends, and when the reader closes.
 // A crash therefore loses at most one heartbeat. Saving the same session again changes nothing.
+// `stop` and `discard` do not save: they return the session, and the caller saves or deletes it.
 export function useReadingTimer(
   bookId: BookId,
   onSave: (session: ReadingSession) => void,
@@ -46,7 +55,7 @@ export function useReadingTimer(
   )
 
   const send = useCallback(
-    (command: Command): void => {
+    (command: Command): { previous: TimerState; when: number } => {
       const when = now()
       const event: TimerEvent = { ...command, at: when }
       const previous = current.current
@@ -54,15 +63,27 @@ export function useReadingTimer(
 
       setAt(when)
 
-      if (next === previous) return
+      if (next === previous) return { previous, when }
 
       current.current = next
       setState(next)
 
-      if (previous.status === 'running' && next.status !== 'running') persist(previous, when)
+      if (previous.status === 'running' && next.status !== 'running' && next.status !== 'idle')
+        persist(previous, when)
+
+      return { previous, when }
     },
     [now, persist],
   )
+
+  // Null when the session lasted less than a second.
+  const end = (type: 'stop' | 'discard'): EndedSession | null => {
+    const { previous, when } = send({ type })
+    const frozen = timerReducer(previous, { type: 'pause', at: when })
+    const session = toSession(frozen, when, bookId)
+
+    return session && { id: session.id, session: () => toSession(frozen, now(), bookId) ?? session }
+  }
 
   const running = state.status === 'running'
 
@@ -99,7 +120,8 @@ export function useReadingTimer(
     start: (plan: Plan) => send({ type: 'start', id: crypto.randomUUID(), plan }),
     pause: () => send({ type: 'pause' }),
     resume: () => send({ type: 'resume' }),
-    stop: () => send({ type: 'stop' }),
+    stop: () => end('stop'),
+    discard: () => end('discard'),
     keepReading: () => send({ type: 'keepReading', id: crypto.randomUUID() }),
   }
 }

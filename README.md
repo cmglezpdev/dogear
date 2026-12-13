@@ -4,6 +4,7 @@ Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it,
 
 - Highlight text, add comments and sticky notes, and draw on PDFs.
 - Time your reading with a stopwatch or a countdown.
+- Start, pause and complete the timer from the keyboard, with shortcuts you can change.
 - See your streaks, pages and minutes per day, and totals per book.
 - Choose an app colour and a reading theme, and set the font and spacing of EPUBs.
 

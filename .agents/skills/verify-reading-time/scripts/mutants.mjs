@@ -41,7 +41,7 @@ const MUTANTS = [
   {
     name: 'the timer does not save when it stops running',
     file: hook,
-    find: "if (previous.status === 'running' && next.status !== 'running') persist(previous, when)",
+    find: "if (previous.status === 'running' && next.status !== 'running' && next.status !== 'idle')\n        persist(previous, when)",
     replace: '',
     rules: ['P3'],
   },
@@ -62,8 +62,8 @@ const MUTANTS = [
   {
     name: 'main places the start by the seconds read, not by the time since the start',
     file: reading,
-    find: 'const startedAt = new Date(now.getTime() - input.started_ms_ago)',
-    replace: 'const startedAt = new Date(now.getTime() - input.seconds * 1000)',
+    find: 'new Date(this.clock.now().getTime() - input.started_ms_ago)',
+    replace: 'new Date(this.clock.now().getTime() - input.seconds * 1000)',
     rules: ['P5'],
   },
   {
@@ -72,6 +72,34 @@ const MUTANTS = [
     find: 'ON CONFLICT(id) DO UPDATE SET seconds = MAX(seconds, excluded.seconds)',
     replace: 'ON CONFLICT(id) DO UPDATE SET seconds = excluded.seconds',
     rules: ['P6'],
+  },
+  {
+    name: 'discarding still saves the session',
+    file: hook,
+    find: " && next.status !== 'idle'",
+    replace: '',
+    rules: ['P7'],
+  },
+  {
+    name: 'undo counts the time after the discard',
+    file: hook,
+    find: "const frozen = timerReducer(previous, { type: 'pause', at: when })",
+    replace: 'const frozen = previous',
+    rules: ['P7'],
+  },
+  {
+    name: 'undo places the start as if the session were saved at the discard',
+    file: hook,
+    find: 'session: () => toSession(frozen, now(), bookId) ?? session',
+    replace: 'session: () => session',
+    rules: ['P7'],
+  },
+  {
+    name: 'main does not delete a discarded session',
+    file: reading,
+    find: "'DELETE FROM reading_sessions WHERE id = ? RETURNING started_at'",
+    replace: "'SELECT started_at FROM reading_sessions WHERE id = ?'",
+    rules: ['P7'],
   },
 ]
 

@@ -6,7 +6,7 @@ Networking, accounts, sync, MCP, library search and in-app updates are out of sc
 
 ## Checks and proof
 
-Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four on Linux, so check macOS-only behavior on a Mac. A new check also goes in `.github/workflows/ci.yml`.
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A new check also goes in `.github/workflows/ci.yml`.
 
 Prove what a reader does by driving the built app with the `verify-dogear` skill. A new or changed feature updates its recipe in `.agents/skills/verify-dogear/features/`.
 

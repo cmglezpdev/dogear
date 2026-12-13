@@ -4,6 +4,7 @@ import type { DogearAPI } from '@shared/contracts'
 const api: DogearAPI = {
   recordPageVisit: (input) => ipcRenderer.invoke('reading:visit', input),
   saveReadingSession: (input) => ipcRenderer.invoke('reading:session', input),
+  discardReadingSession: (id) => ipcRenderer.invoke('reading:discard', id),
   getStats: () => ipcRenderer.invoke('reading:stats'),
 
   getSettings: () => ipcRenderer.invoke('settings:get'),
