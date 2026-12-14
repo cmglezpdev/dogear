@@ -32,6 +32,7 @@ import { clockText } from './timer/reducer'
 import type { EndedSession } from './timer/useReadingTimer'
 import { Appearance } from './settings/Appearance'
 import { SettingsView } from './settings/SettingsView'
+import { AboutPage } from './about/AboutPage'
 import type { ReadingAdjust } from './readers/themes'
 import { UpdateButton } from './updates/UpdateButton'
 import { applyAppColor } from './settings/appColor'
@@ -43,6 +44,9 @@ type View =
   | { kind: 'reader'; book: Book }
   | { kind: 'stats' }
   | { kind: 'settings' }
+  | { kind: 'about' }
+
+const pageTitles = { stats: 'Statistics', settings: 'Settings', about: 'About' }
 
 // Brings the card into view inside the transition update, so the new snapshot contains it.
 const showCard = (element: HTMLElement | null): void =>
@@ -268,6 +272,12 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           <Button
             variant="ghost"
             onClick={() => {
+              if (view.kind === 'about') {
+                setView({ kind: 'settings' })
+
+                return
+              }
+
               if (view.kind === 'reader') {
                 const focus = view.book.id
 
@@ -280,7 +290,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
               void refresh()
             }}
           >
-            <ArrowLeft size={17} /> Library
+            <ArrowLeft size={17} /> {view.kind === 'about' ? 'Settings' : 'Library'}
           </Button>
         ) : (
           <div className="brand">
@@ -289,14 +299,12 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           </div>
         )}
 
-        {view.kind === 'reader' ? (
-          <span className="reader-title">{view.book.title}</span>
-        ) : view.kind === 'stats' ? (
-          <span className="reader-title">Statistics</span>
-        ) : view.kind === 'settings' ? (
-          <span className="reader-title">Settings</span>
-        ) : (
+        {view.kind === 'library' ? (
           <span className="local-label truncate">Your reading space</span>
+        ) : (
+          <span className="reader-title">
+            {view.kind === 'reader' ? view.book.title : pageTitles[view.kind]}
+          </span>
         )}
 
         <div className="topbar-actions">
@@ -354,7 +362,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
         </div>
       </header>
 
-      {/* Main view: reader, statistics, settings or library */}
+      {/* Main view: reader, statistics, settings, about or library */}
       {view.kind === 'reader' ? (
         <div className="reader-layout">
           {view.book.format === 'pdf' ? (
@@ -393,7 +401,13 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       ) : view.kind === 'stats' ? (
         <StatsView revision={statsRevision} />
       ) : view.kind === 'settings' ? (
-        <SettingsView settings={settings} onChange={saveSettings} />
+        <SettingsView
+          settings={settings}
+          onChange={saveSettings}
+          onAbout={() => setView({ kind: 'about' })}
+        />
+      ) : view.kind === 'about' ? (
+        <AboutPage />
       ) : (
         <main className="library">
           {/* Library */}

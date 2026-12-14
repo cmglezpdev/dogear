@@ -22,8 +22,8 @@ const labels: Partial<Record<UpdateState['kind'], string>> = {
 export function UpdateButton() {
   const update = useUpdate()
 
-  // Without a release there is nothing to offer. A failed check shows only in Settings, so being
-  // offline never nags.
+  // Without a release there is nothing to offer. A failed check shows only in Settings and
+  // on the About page, so being offline never nags.
   if (!update || !('release' in update.state)) return null
 
   const { version, state } = update

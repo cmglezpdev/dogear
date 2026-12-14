@@ -10,7 +10,11 @@ export function useUpdate(): UpdateStatus | null {
 
     void window.dogear.getUpdate().then(
       (loaded) => setStatus((current) => current ?? loaded),
-      (error) => toast.error(`Could not load the update status. ${String(error)}`),
+      // The fixed id keeps the failures of two sections on one page in a single toast.
+      (error) =>
+        toast.error(`Could not load the update status. ${String(error)}`, {
+          id: 'update-status-failed',
+        }),
     )
 
     return stop

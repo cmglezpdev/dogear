@@ -5,8 +5,11 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import type { UpdateState, UpdateStatus } from '@shared/contracts'
 
 // `now` starts the app's clock at that instant (DOGEAR_NOW), so a test can read on a chosen day.
 export async function launch(data: string, now?: string): Promise<ElectronApplication> {
@@ -118,6 +121,35 @@ export function collectErrors(page: Page): string[] {
   })
 
   return errors
+}
+
+// Runs a test in an app with an empty library, and fails it on any renderer error.
+export async function withApp(
+  run: (app: ElectronApplication, page: Page) => Promise<void>,
+): Promise<void> {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-e2e-'))
+  const app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
+    await run(app, page)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+}
+
+// Sends the window an update status, as main does, with 0.1.0 as the installed version.
+export function pushUpdate(app: ElectronApplication, state: UpdateState): Promise<void> {
+  const status: UpdateStatus = { version: '0.1.0', state }
+
+  return app.evaluate(({ BrowserWindow }, next) => {
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send('updates:status', next)
+  }, status)
 }
 
 export async function expectEpubHeading(page: Page, heading: string): Promise<void> {
