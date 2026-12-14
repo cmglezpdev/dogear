@@ -1,0 +1,87 @@
+---
+import readerImage from '@/assets/reader.jpg'
+import statisticsImage from '@/assets/statistics.jpg'
+import Figure from '@/components/Figure.astro'
+import FoldCorner from '@/components/FoldCorner.astro'
+import Hero from '@/components/Hero.astro'
+import Highlight from '@/components/Highlight.astro'
+import HighlightPopover from '@/components/HighlightPopover.astro'
+import InstallCommand from '@/components/InstallCommand.astro'
+import MarginNote from '@/components/MarginNote.astro'
+import NotesPanel from '@/components/NotesPanel.astro'
+import ReaderBar from '@/components/ReaderBar.astro'
+import SectionTitle from '@/components/SectionTitle.astro'
+import StickyNote from '@/components/StickyNote.astro'
+import Timer from '@/components/Timer.astro'
+import Toast from '@/components/Toast.astro'
+import { notes } from '@/data/highlights'
+import Base from '@/layouts/Base.astro'
+import { links, version } from '@/site'
+---
+
+<Base>
+  <script is:inline>
+    document.documentElement.classList.add('js')
+  </script>
+
+  <ReaderBar />
+
+  <main class="book" data-book>
+    <FoldCorner />
+    <Hero />
+    <NotesPanel />
+
+    <SectionTitle>Argue with the author</SectionTitle>
+    <p>
+      <Highlight color="yellow" quote="Highlight the good lines," />{' '}
+      <Highlight color="red" quote="comment on the wrong ones" />{' '}
+      and <Highlight {...notes.draw} /> Find any note later by word or colour.
+    </p>
+    <Figure
+      src={readerImage}
+      alt="Walden open in Dogear with highlights, a red pen stroke, a sticky note and the notes panel"
+      loading="eager"
+    >
+      <StickyNote />
+    </Figure>
+
+    <SectionTitle>Did you read today?</SectionTitle>
+    <p>
+      Dogear counts the pages you read, not the ones you skip. <Highlight {...notes.gap} />
+    </p>
+    <Figure
+      src={statisticsImage}
+      alt="Dogear statistics with a 25 day streak and a calendar of reading days"
+      loading="lazy"
+    />
+
+    <SectionTitle>Yours, even without Dogear</SectionTitle>
+    <p>
+      Your books and notes stay on your Mac, with no account. <Highlight {...notes.exported} />
+    </p>
+
+    <SectionTitle id="install">Start with the book you never finished</SectionTitle>
+    <div class="relative">
+      <InstallCommand class="mt-6.5" />
+      <p class="text-[0.82em] text-soft">
+        Paste it in Terminal. Free, for Macs with Apple silicon.{' '}
+        <a class="underline underline-offset-3" href={links.source}>Source on GitHub</a>
+      </p>
+      <MarginNote tilt={-5}>you read all this in <span data-time>00:00</span></MarginNote>
+    </div>
+  </main>
+
+  <footer class="px-4 pt-27.5 pb-22.5 text-center text-[0.86em] text-soft italic">
+    <a class="hover:underline" href={links.releases}>
+      Dogear <span data-release-version>{version}</span>
+    </a>
+  </footer>
+
+  <HighlightPopover />
+  <Timer />
+  <Toast />
+
+  <script>
+    import '@/scripts/main'
+  </script>
+</Base>

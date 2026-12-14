@@ -1,5 +1,6 @@
 out
 dist
+.astro
 pnpm-lock.yaml
 patches
 test-results

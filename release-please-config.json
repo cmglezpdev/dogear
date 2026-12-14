@@ -9,6 +9,7 @@
       "draft": true,
       "force-tag-creation": true,
       "changelog-path": "CHANGELOG.md",
+      "exclude-paths": ["site"],
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },
