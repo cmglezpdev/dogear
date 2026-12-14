@@ -37,14 +37,14 @@ P2 to P6 leave out a session while it is discarded, and cover it again once it i
 
 An eighth test, `the search agrees with running each sequence from a fresh timer`, guards the check itself. See "A failure that is not a product bug".
 
-## Finding this check made
+## A wrong start day
 
-At commit `f3230fc`, `P5` failed. `ReadingLog.saveSession` worked out a session's start as the time of its first save minus the seconds saved so far, which is wrong whenever the first save comes later than the seconds explain. Two sequences showed it:
+A session's start cannot be worked out as the time of its first save minus the seconds saved so far: the first save can come later than the seconds explain. Two sequences show it:
 
-1. A countdown ends while the window is asleep or throttled past midnight. The session was stored on the next day.
-2. A timer is paused within its first second, so nothing is saved, and resumed after midnight. The session was stored on the next day.
+1. A countdown ends while the window is asleep or throttled past midnight. That sum puts the session on the next day.
+2. A timer is paused within its first second, so nothing is saved, and resumed after midnight. That sum puts the session on the next day.
 
-The fix: `toSession` sends `started_ms_ago`, the clock time since the timer started with pauses included, and `saveSession` subtracts it from main's clock. If `P5` fails again, compare the counterexample with these two.
+So `toSession` sends `started_ms_ago`, the clock time since the timer started with pauses included, and `saveSession` subtracts it from main's clock. If `P5` fails, compare the counterexample with these two.
 
 ## Does your change touch the verified code?
 
@@ -67,7 +67,7 @@ The check copies these by hand. It does not execute them, so a change here needs
 | `src/renderer/src/App.tsx`, `src/preload/index.ts`, `src/main/index.ts` | `saveSession` to `saveReadingSession` to the `reading:session` handler, which parses with `ReadingSessionSchema` and calls `saveSession`. Leaving the reader unmounts the timer. `Stop` and `Close` save through `completeSession`, because the hook does not save a stopped session. | `onSave()`, `stop()`, the `leave` action |
 | the same three files | `discardSession` to `discardReadingSession` to the `reading:discard` handler, which parses with `SessionIdSchema` and calls `discardSession`. `Undo` saves the discarded `session()`, also after the reader is left. | `discard()`, `undo()`, `options()` |
 
-Sync commit: `43f2fd214d5099fbd736825786911ca4171d5e8a`. The check described all of the above at that commit, which is on `main`. Between the commit that fixed the wrong-day finding (`6ec6c46` on `main`) and this one, the covered code changed only in its error messages, in the timer's layout and labels, and in migrations 4 to 6, which do not touch `reading_sessions`. See what changed since:
+Sync commit: `43f2fd214d5099fbd736825786911ca4171d5e8a`. The check described all of the above at that commit, which is on `main`. See what changed since:
 
 ```sh
 git diff --stat 43f2fd214d5099fbd736825786911ca4171d5e8a -- src/renderer/src/timer src/main/reading.ts src/main/database.ts src/main/clock.ts src/main/index.ts src/preload/index.ts src/shared/contracts.ts src/renderer/src/App.tsx
