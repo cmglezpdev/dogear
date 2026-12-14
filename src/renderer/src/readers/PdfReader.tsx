@@ -21,6 +21,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import type { Book, PageVisit, ReadingProgress, ReadingTheme } from '@shared/contracts'
+import { colorValues } from '@shared/annotationLook'
 import { openPdf } from './pdf'
 import { useDwell } from './dwell'
 import { hexToRgb, highlightStyle, pdfPageColors, type ReadingAdjust } from './themes'
@@ -30,7 +31,6 @@ import { useReadingTheme } from './useReadingTheme'
 import {
   useAnnotations,
   AnnotationPopover,
-  colorValues,
   ColorChoices,
   type PopoverSelection,
 } from './annotations'

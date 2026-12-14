@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors } from './helpers'
 
 const percent = async (page: Page): Promise<number> =>
   Number(
@@ -41,7 +41,7 @@ test('a trackpad pinch zooms the PDF around the pointer and the shortcuts zoom i
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
 
     const first = page.locator('[data-page="1"]')
 

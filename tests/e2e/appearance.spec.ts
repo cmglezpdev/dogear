@@ -5,6 +5,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  bookCard,
   launch,
   collectErrors,
   queryDb,
@@ -152,7 +153,7 @@ test('an EPUB takes its reading theme and typography in place and keeps them aft
     const errors = collectErrors(page)
 
     await importThroughDialog(app, source)
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await expectEpubHeading(page, 'El umbral')
 
@@ -241,7 +242,7 @@ test('an EPUB takes its reading theme and typography in place and keeps them aft
     page = await app.firstWindow()
     const reopenedErrors = collectErrors(page)
 
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
 
     await expect
@@ -292,7 +293,7 @@ test('a PDF recolours its pages with the reading theme and keeps its text select
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
 
     const phrase = page
       .locator('[data-page="1"] .textLayer')
@@ -332,7 +333,7 @@ test('a PDF recolours its pages with the reading theme and keeps its text select
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await expect.poll(async () => brightness(await paperPixel(page))).toBeLessThan(10)
 
     // Back to Light restores the paper.
@@ -394,7 +395,7 @@ test('a dark reading theme recolours the paper of a PDF and leaves its images al
     const errors = collectErrors(page)
 
     await importThroughDialog(app, source)
-    await page.getByRole('button', { name: /Una imagen/ }).click()
+    await bookCard(page, 'Una imagen').click()
     await expect(page.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
 
     const imagePixel = (): Promise<number[]> =>
@@ -475,7 +476,7 @@ test('an app colour retints the app in light and in dark and is already there at
     await expect(page.locator('.book-card')).toHaveCount(1)
     await importThroughDialog(app, garden)
     await expect(page.locator('.book-card')).toHaveCount(2)
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
@@ -645,7 +646,7 @@ test('lowering contrast softens the text of an open EPUB in place and keeps the 
     const errors = collectErrors(page)
 
     await importThroughDialog(app, source)
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
@@ -744,7 +745,7 @@ test('lowering contrast softens the text of an open EPUB in place and keeps the 
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await expect.poll(async () => (await epubDocument(page)).color).toBe(softened.color)
   } finally {
@@ -762,7 +763,7 @@ test('lowering brightness darkens a PDF page, and an adjusted light theme recolo
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await expect(page.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
 
     // Light draws the paper as made. Dimming it recolours the page toward a darker paper.

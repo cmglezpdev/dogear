@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, selectWithMouse } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors, selectWithMouse } from './helpers'
 
 test('PDF text follows the live page while drawing waits, and focused controls keep page shortcuts', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-zoom-content-'))
@@ -13,7 +13,7 @@ test('PDF text follows the live page while drawing waits, and focused controls k
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
 
     const first = page.locator('[data-page="1"]')
     const canvas = first.locator('canvas')

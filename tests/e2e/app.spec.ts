@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdtemp, rm, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors } from './helpers'
 
 test('PDF import, selectable text, navigation, and progress survive source deletion and relaunch', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-pdf-'))
@@ -18,7 +18,7 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     await expect(window.getByRole('heading', { name: 'Your library' })).toBeVisible()
 
     await importThroughDialog(app, source)
-    const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
+    const card = bookCard(window, 'Un paseo entre páginas')
 
     await expect(card).toBeVisible()
 
@@ -72,11 +72,9 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     window = await app.firstWindow()
     const reopenedErrors = collectErrors(window)
 
-    await expect(window.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
-      '57% read',
-    )
+    await expect(bookCard(window, 'Un paseo entre páginas')).toContainText('57% read')
 
-    await window.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(window, 'Un paseo entre páginas').click()
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
 
     await expect(

@@ -22,16 +22,16 @@ A reader opens an EPUB, turns its pages, jumps through the table of contents, an
 
 Preconditions:
 
-- `tests/fixtures/garden.epub` is imported: `dg import tests/fixtures/garden.epub`, then `dg wait --role button --name "El jardín de las palabras"`.
+- `tests/fixtures/garden.epub` is imported: `dg import tests/fixtures/garden.epub`, then `dg wait --css '.book-card:has-text("El jardín de las palabras")'`.
 
-- **Open.** Choose the card. Run `dg click --role button --name "El jardín de las palabras"`, then `dg wait --frame epub --role heading --name "El umbral" --exact`. The first chapter's heading is visible inside the book.
+- **Open.** Choose the card. Run `dg click --css '.book-card:has-text("El jardín de las palabras")'`, then `dg wait --frame epub --role heading --name "El umbral" --exact`. The first chapter's heading is visible inside the book.
 - **Position.** Run `dg get --css .epub-content --attr data-cfi`. `data-cfi` starts with `epubcfi(`. Keep the value as the first position.
 - **Next and previous.** Run `dg click --role button --name Next`, then `dg get --css .epub-content --attr data-cfi`: the CFI differs from the first. Run `dg click --role button --name Previous` and `dg wait --css .epub-content --attr data-cfi --value '<first CFI>'`.
 - **Keyboard.** Run `dg wait --css 'button:enabled:has-text("Next")'`, `dg press --css .epub-content --key ArrowRight`, then `dg wait --css 'button:enabled:has-text("Previous")'` and `dg get --css .epub-content --attr data-cfi`: the CFI differs from the first. Run `dg press --css .epub-content --key ArrowLeft` and `dg wait --css .epub-content --attr data-cfi --value '<first CFI>'`.
 - **Table of contents.** Run `dg click --role button --name "Show panel"`, `dg click --role tab --name Contents`, and `dg get --role navigation --name "Table of contents"`: it lists `El umbral`, `El jardín`, `La vuelta`. Run `dg click --in 'nav[aria-label="Table of contents"]' --role button --name "El jardín" --exact`, then `dg wait --frame epub --role heading --name "El jardín" --exact`.
 - **Proof of the action.** Run `dg screenshot --path read-epub/01-chapter.png`.
 - **Saved position.** Run `dg get --css .epub-content --attr data-cfi` and keep it as the saved CFI. Run `dg click --role button --name Library`, then `dg db "SELECT locator, progress FROM books WHERE format = 'epub'"`. The locator is `{"kind":"epub","cfi":"<saved CFI>"}` and progress is above 0.
-- **Relaunch.** Run `dg relaunch`, `dg click --role button --name "El jardín de las palabras"`, `dg wait --role button --name Next`, then `dg wait --css .epub-content --attr data-cfi --value '<saved CFI>'`. Run `dg errors`.
+- **Relaunch.** Run `dg relaunch`, `dg click --css '.book-card:has-text("El jardín de las palabras")'`, `dg wait --role button --name Next`, then `dg wait --css .epub-content --attr data-cfi --value '<saved CFI>'`. Run `dg errors`.
 
 ## Gotchas
 

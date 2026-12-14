@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { compare } from 'foliate-js/epubcfi.js'
 import type { Annotation, AnnotationColor } from '@shared/contracts'
+import { colorValues } from '@shared/annotationLook'
 import { matchesSearch, noteSearchText } from '@shared/search'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { RichText, RichTextEditor, bodyTooLong } from './RichText'
-import { ColorChoices, colorValues, type AnnotationStore } from './annotations'
+import { ColorChoices, type AnnotationStore } from './annotations'
 
 function position(item: Annotation): number {
   if (item.mark.type === 'highlight' && 'rects' in item.mark) return item.mark.rects[0].y

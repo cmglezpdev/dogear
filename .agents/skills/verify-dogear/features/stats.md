@@ -23,7 +23,7 @@ Preconditions:
 - A fixed clock: `dg launch --now 2026-03-10T09:00:00`.
 - `walk.pdf` is imported. `dg db "SELECT count(*) AS n FROM page_visits"` is `0`.
 
-- **Read on day 1.** Run `dg click --role button --name "Un paseo entre páginas"`, `dg wait --css '[data-current-page="1"]'`, then poll: `until dg db "SELECT count(*) AS n FROM page_visits WHERE day = '2026-03-10'" | grep -q '"n": 1'; do sleep 1; done`. One row is `2026-03-10`, page `1`.
+- **Read on day 1.** Run `dg click --css '.book-card:has-text("Un paseo entre páginas")'`, `dg wait --css '[data-current-page="1"]'`, then poll: `until dg db "SELECT count(*) AS n FROM page_visits WHERE day = '2026-03-10'" | grep -q '"n": 1'; do sleep 1; done`. One row is `2026-03-10`, page `1`.
 - **A jump counts nothing.** Run `dg fill --role spinbutton --name "Go to page" --value 8`, `dg press --role spinbutton --name "Go to page" --key Enter`, `dg wait --css '[data-current-page="8"]'`, and at once `dg click --role button --name Library`. `dg db "SELECT page FROM page_visits ORDER BY page"` still lists only page `1`.
 - **Days 2 and 3.** For each of `2026-03-11T09:00:00` and `2026-03-12T09:00:00`: run `dg relaunch --now <that time>`, open the book, go to page 1 as in [Read a PDF](./read-pdf.md), poll for that day's row as above, then `dg click --role button --name Library`.
 - **Open statistics.** Run `dg click --role button --name "Statistics"`, `dg wait --role heading --name "Statistics"`, then `dg snapshot --path stats/00-stats.aria.yml`.

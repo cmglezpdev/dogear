@@ -15,7 +15,7 @@ This folder is the maintained source for verifying what a reader can do in Dogea
 ## Driving conventions
 
 - Start each recipe from the baseline unless its preconditions say otherwise. A recipe that needs a book imports it first with `dg import`.
-- Prefer `--role` and `--name` to `--css`. Use `--css` for the state attributes the recipes name.
+- Prefer `--role` and `--name` to `--css`. Use `--css` for the state attributes the recipes name, and for a book's card, `.book-card:has-text("<title>")`, because the card's `Export` button holds the title too.
 - Treat every command as literal. Keep quotes and flags unchanged. Fixture book content stays in Spanish. Regex selectors below use a dot for accented letters in fixture titles; prose spells them with Unicode escapes.
 - `Library` in the top bar returns to the library from a reader or from statistics. From a reader the cover swings shut over the reader as it shrinks back to its card (about 500 ms), and opening a card runs the same animation the other way, with the cover swinging open on a hinge (left for an odd PDF page, right for an even one). Statistics switches instantly. The harness emulates `prefers-reduced-motion: reduce`, so under it every switch is instant; wait for the reader text before a raw mouse step all the same.
 - Wait with `dg wait` on the state the step names. Sleep only for the two timed product rules: a page counts after about 3 s, and the timer saves about every 15 s.
@@ -43,6 +43,7 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 ## Features
 
 - [Import books](./import.md) covers the import button, the empty-state button, file drop, the stored copy and duplicate imports.
+- [Export a book](./export.md) covers the export button on a card, the choices in its dialog, and the new PDF or EPUB.
 - [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
 - [Read an EPUB](./read-epub.md) covers opening, previous and next, keyboard page turns, the table of contents, and the position that survives a relaunch.
 - [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.

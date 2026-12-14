@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdtemp, rm, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors } from './helpers'
 
 declare global {
   interface Window {
@@ -134,7 +134,7 @@ test('the cover swings open into the reader and shuts over it on its way back', 
     await window.emulateMedia({ reducedMotion: 'no-preference' })
     await importFixture(app, data, 'walk.pdf')
 
-    const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
+    const card = bookCard(window, 'Un paseo entre páginas')
 
     await expect(card).toBeVisible()
 
@@ -181,7 +181,7 @@ test('a book left on an even page hinges on the right', async () => {
     await window.emulateMedia({ reducedMotion: 'no-preference' })
     await importFixture(app, data, 'walk.pdf')
 
-    const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
+    const card = bookCard(window, 'Un paseo entre páginas')
 
     // Opens on page 1; the type is read while the transition is held.
     await watchTransitions(window, true)
@@ -228,7 +228,7 @@ test('reduced motion switches between the library and the reader instantly', asy
     await window.emulateMedia({ reducedMotion: 'reduce' })
     await importFixture(app, data, 'walk.pdf')
 
-    const card = window.getByRole('button', { name: /Un paseo entre páginas/ })
+    const card = bookCard(window, 'Un paseo entre páginas')
 
     await expect(card).toBeVisible()
     await watchTransitions(window)

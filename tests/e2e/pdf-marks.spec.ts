@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  bookCard,
   launch,
   importThroughDialog,
   collectErrors,
@@ -31,7 +32,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     const phrase = page
       .locator('[data-page="1"] .textLayer')
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
@@ -237,7 +238,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await expect(page.locator('.pdf-highlight')).toHaveCount(1)
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
 
@@ -256,11 +257,9 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
 
     await page.getByRole('button', { name: 'Library' }).click()
 
-    await expect(page.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
-      '3 notes',
-    )
+    await expect(bookCard(page, 'Un paseo entre páginas')).toContainText('3 notes')
 
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     if (
       (await page.getByRole('button', { name: 'Show panel' }).getAttribute('aria-expanded')) !==
       'true'
@@ -278,7 +277,7 @@ test('PDF highlights keep their quote, comment and geometry through zoom and rel
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await expect(page.locator('.pdf-highlight')).toHaveCount(0)
     await expect(page.locator('.ink-stroke')).toHaveCount(1)
     await expect(page.locator('.pdf-note-marker')).toHaveCount(1)
@@ -300,7 +299,7 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     const phrase = page
       .locator('[data-page="1"] .textLayer')
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
@@ -354,7 +353,7 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     page = await app.firstWindow()
     const relaunchedErrors = collectErrors(page)
 
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await page.getByRole('button', { name: 'Show panel' }).click()
     const restored = page.locator('.note-item').first()
 
@@ -379,7 +378,7 @@ test('rich comments persist formatting and reject unsafe links', async () => {
     })
 
     await page.getByRole('button', { name: 'Library' }).click()
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     if (
       (await page.getByRole('button', { name: 'Show panel' }).getAttribute('aria-expanded')) !==
       'true'
@@ -444,7 +443,7 @@ test('comment editors fix scheme-less links, refuse oversized comments and keep 
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     const phrase = page
       .locator('[data-page="1"] .textLayer')
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })
@@ -555,7 +554,7 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await expect(page.locator('[data-page="1"] .textLayer span').first()).toBeVisible()
     await page.getByRole('radio', { name: 'Sticky note', exact: true }).click()
     let paper = await boxOf(page.locator('[data-page="1"]'))
@@ -677,7 +676,7 @@ test('PDF sticky notes distinguish clicks from drags and keep their dropped posi
     page = await app.firstWindow()
     const reopenedErrors = collectErrors(page)
 
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     marker = page.getByRole('button', { name: 'Open sticky note: Move this note' })
     popover = page.getByRole('dialog', { name: 'Edit note' })
     await expect(marker).toBeVisible()
@@ -706,7 +705,7 @@ test('PDF ink passes text drags through and supports selection, comments and key
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     const phrase = page
       .locator('[data-page="1"] .textLayer')
       .getByText('Pagina 1: El jardin de las palabras', { exact: true })

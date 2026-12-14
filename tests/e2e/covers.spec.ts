@@ -4,7 +4,14 @@ import { mkdtemp, rm, copyFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PDFDocument } from 'pdf-lib'
-import { launch, importThroughDialog, collectErrors, elementRgb, rgbDistance } from './helpers'
+import {
+  bookCard,
+  launch,
+  importThroughDialog,
+  collectErrors,
+  elementRgb,
+  rgbDistance,
+} from './helpers'
 
 async function expectFormat(card: Locator, format: 'PDF' | 'EPUB'): Promise<void> {
   const badge = card.getByText(format, { exact: true })
@@ -20,7 +27,7 @@ async function expectCovers(page: Page): Promise<void> {
   await expect(page.locator('.book-cover img')).toHaveCount(2)
 
   for (const title of ['Un paseo entre páginas', 'Un libro bajo el sol']) {
-    const card = page.getByRole('button', { name: new RegExp(title) })
+    const card = bookCard(page, title)
     const image = card.locator('.book-cover img')
 
     await expect
@@ -30,13 +37,13 @@ async function expectCovers(page: Page): Promise<void> {
     await expect(card.locator('.book-cover strong')).toHaveCount(0)
   }
 
-  const garden = page.getByRole('button', { name: /El jardín de las palabras/ })
+  const garden = bookCard(page, 'El jardín de las palabras')
 
   await expect(garden.locator('.book-cover img')).toHaveCount(0)
   await expect(garden.locator('.book-cover strong')).toHaveText('El jardín de las palabras')
 
-  const walk = page.getByRole('button', { name: /Un paseo entre páginas/ })
-  const sun = page.getByRole('button', { name: /Un libro bajo el sol/ })
+  const walk = bookCard(page, 'Un paseo entre páginas')
+  const sun = bookCard(page, 'Un libro bajo el sol')
 
   await expectFormat(walk, 'PDF')
   await expectFormat(sun, 'EPUB')
@@ -154,7 +161,7 @@ test('books with short and long titles line up in a row and stay inside their ca
 
     await expect(page.locator('.book-cover img')).toHaveCount(3)
 
-    const cards = titles.map((title) => page.getByRole('button', { name: new RegExp(title) }))
+    const cards = titles.map((title) => bookCard(page, title))
 
     const layouts = await Promise.all(
       cards.map(async (card) => ({

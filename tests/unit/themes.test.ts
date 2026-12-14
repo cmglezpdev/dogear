@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ReadingThemeSchema } from '@shared/contracts'
-import { colorValues } from '@/readers/annotations'
+import { colorValues } from '@shared/annotationLook'
 import {
   adjustPalette,
   blendHighlight,

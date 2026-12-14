@@ -1,40 +1,24 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readFile, writeFile, rename, rm, stat } from 'node:fs/promises'
-import { basename, extname, join } from 'node:path'
+import { mkdir, readFile, realpath, writeFile, rename, rm, stat } from 'node:fs/promises'
+import { basename, dirname, extname, join, relative, sep } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { PDFDocument } from 'pdf-lib'
 import { unzipSync, strFromU8 } from 'fflate'
-import { XMLParser } from 'fast-xml-parser'
 import { z } from 'zod'
-import { BookIdSchema, type Book, type BookId } from '@shared/contracts'
+import {
+  BookIdSchema,
+  type Book,
+  type BookId,
+  type ExportOptions,
+  type ExportResult,
+} from '@shared/contracts'
+import { selectMarks } from '@shared/exportMarks'
 import { LibraryDatabase } from './database'
-
-// EPUB metadata parsing
-
-const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true })
-
-const ContainerSchema = z.object({
-  container: z.object({
-    rootfiles: z.object({ rootfile: z.object({ '@_full-path': z.string() }) }),
-  }),
-})
-
-const PackageSchema = z.object({
-  package: z.object({
-    metadata: z.object({ title: z.unknown().optional(), creator: z.unknown().optional() }),
-  }),
-})
-
-function metadataText(value: unknown): string | null {
-  if (typeof value === 'string' && value.trim()) return value.trim()
-  if (Array.isArray(value)) return value.map(metadataText).filter(Boolean).join(', ') || null
-
-  const text = z.object({ '#text': z.union([z.string(), z.number()]) }).safeParse(value)
-
-  return text.success ? String(text.data['#text']).trim() || null : null
-}
+import { exportEpub } from './export/epub'
+import { exportPdf } from './export/pdf'
+import { ContainerSchema, PackageSchema, metadataText, xml } from './epubPackage'
 
 // Import and storage
 
@@ -194,5 +178,53 @@ export class Library {
     } finally {
       await rm(temporary, { force: true })
     }
+  }
+
+  // Export
+
+  // Writes a new file with the reader's changes. The stored copy is only read, because its bytes
+  // are the book's id and every mark points into them.
+  async exportBook(id: BookId, options: ExportOptions, destination: string): Promise<ExportResult> {
+    const book = this.db.require(id)
+
+    const library = await realpath(this.folder).catch(() => {
+      throw new Error('The library folder is missing.')
+    })
+
+    const folder = await realpath(dirname(destination)).catch(() => {
+      throw new Error('That folder no longer exists.')
+    })
+
+    if (relative(library, folder).split(sep)[0] !== '..')
+      throw new Error('Choose a folder outside the Dogear library.')
+
+    const bytes = await readFile(this.path(id)).catch(() => {
+      throw new Error('The library has no file for this book.')
+    })
+
+    const input = {
+      bytes,
+      marks: selectMarks(this.db.listAnnotations(id), options),
+      details: options.details ? { title: book.title, author: book.author } : null,
+      fallbackTitle: basename(book.file_name, extname(book.file_name)),
+    }
+
+    const output = book.format === 'pdf' ? await exportPdf(input) : exportEpub(input)
+
+    // The rename replaces a file only once the new one is complete. It also replaces a link instead
+    // of writing through it, so a link to the stored book never changes the book.
+    const temporary = join(folder, `.dogear-export-${randomUUID()}`)
+
+    try {
+      await writeFile(temporary, output.bytes ?? bytes, { flag: 'wx' })
+      await rename(temporary, destination)
+    } catch {
+      await rm(temporary, { force: true }).catch(() => undefined)
+
+      // Node's own message names the path, which the renderer never receives.
+      throw new Error('Dogear cannot write to that folder, or the disk is full.')
+    }
+
+    return { status: 'saved', file_name: basename(destination), unplaced: output.unplaced }
   }
 }

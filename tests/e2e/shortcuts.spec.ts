@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  bookCard,
   launch,
   importThroughDialog,
   clickText,
@@ -40,7 +41,7 @@ const expectClockPast = (page: Page, seconds: number) =>
     .toBeGreaterThan(seconds)
 
 async function openPdf(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+  await bookCard(page, 'Un paseo entre páginas').click()
   await expect(page.locator('[data-current-page="1"]')).toBeVisible()
 }
 
@@ -175,7 +176,7 @@ test('the keys work with the focus inside EPUB text, and arrows still turn one p
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
 
     const content = page.locator('.epub-content')

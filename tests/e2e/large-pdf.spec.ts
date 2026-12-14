@@ -3,7 +3,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, importThroughDialog, collectErrors } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors } from './helpers'
 
 test('a 500-page PDF keeps a bounded number of canvases while jumping and scrolling', async () => {
   const data = await mkdtemp(join(tmpdir(), 'dogear-large-'))
@@ -28,7 +28,7 @@ test('a 500-page PDF keeps a bounded number of canvases while jumping and scroll
     const errors = collectErrors(window)
 
     await importThroughDialog(app, source)
-    await window.getByRole('button', { name: /Quinientas páginas/ }).click()
+    await bookCard(window, 'Quinientas páginas').click()
     await expect(window.locator('[data-page="1"] canvas[data-rendered=true]')).toBeVisible()
     expect(await window.locator('.pdf-page canvas').count()).toBeLessThan(10)
 
