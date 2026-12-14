@@ -147,7 +147,7 @@ async function answerProviders(app: ElectronApplication, ids: string[]): Promise
   }, ids)
 }
 
-// The function it returns waits until the page has the answer to the next request of main.
+// The function it returns waits until the page has drawn the answer to the next request of main.
 async function followNextAnswer(
   app: ElectronApplication,
   page: Page,
@@ -175,8 +175,13 @@ async function followNextAnswer(
   return async () => {
     await read.evaluate(({ answer }) => answer)
 
-    // Main answers the page in order, so the list came before this
-    await page.evaluate(() => window.dogear.listKeys())
+    await page.evaluate(async () => {
+      // Main answers the page in order, so the list came before this
+      await window.dogear.listKeys()
+
+      // React draws what it got before the second frame
+      for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+    })
   }
 }
 
