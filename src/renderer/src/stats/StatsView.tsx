@@ -102,6 +102,7 @@ export function StatsView({ revision }: { revision: number }) {
             <TableHeader className="text-[11px] text-muted-foreground">
               <TableRow>
                 <TableHead className="font-normal text-muted-foreground">Book</TableHead>
+                <TableHead className="font-normal text-muted-foreground">Type</TableHead>
                 <TableHead className="font-normal text-muted-foreground">Progress</TableHead>
                 <TableHead className="font-normal text-muted-foreground">Pages read</TableHead>
                 <TableHead className="font-normal text-muted-foreground">Time</TableHead>
@@ -114,6 +115,7 @@ export function StatsView({ revision }: { revision: number }) {
                   <TableHead scope="row" className="font-medium">
                     {book.title}
                   </TableHead>
+                  <TableCell>{book.format.toUpperCase()}</TableCell>
                   <TableCell>{Math.round(book.progress * 100)}%</TableCell>
                   <TableCell>
                     {book.format === 'epub' ? '≈ ' : ''}

@@ -39,6 +39,8 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
     await expect(bookCard(page, 'Un paseo entre páginas')).toBeVisible()
+    await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
+    await expect(bookCard(page, 'El jardín de las palabras')).toBeVisible()
     page = await readPageOne(app, data, '2026-03-10')
     // On the first day, also time the reading with the stopwatch.
     await page.getByRole('button', { name: 'Timer' }).click()
@@ -106,10 +108,15 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
     await expect(filled(page)).toHaveCount(3)
     const row = page.getByRole('row', { name: /Un paseo entre páginas/ })
 
+    await expect(row.getByRole('cell').nth(0)).toHaveText('PDF')
     await expect(row).toContainText('0%')
-    await expect(row.getByRole('cell').nth(1)).toHaveText('3')
-    await expect(row.getByRole('cell').nth(2)).toHaveText(time)
-    await expect(row.getByRole('cell').nth(3)).toHaveText(/Mar 12, 2026/)
+    await expect(row.getByRole('cell').nth(2)).toHaveText('3')
+    await expect(row.getByRole('cell').nth(3)).toHaveText(time)
+    await expect(row.getByRole('cell').nth(4)).toHaveText(/Mar 12, 2026/)
+
+    const epubRow = page.getByRole('row', { name: /El jardín de las palabras/ })
+
+    await expect(epubRow.getByRole('cell').nth(0)).toHaveText('EPUB')
     await page.mouse.move(0, 0)
     await page.screenshot({ path: 'tests/e2e/screenshots/stats.png' })
     expect(errors).toEqual([])
