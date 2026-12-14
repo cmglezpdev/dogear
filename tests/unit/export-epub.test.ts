@@ -1,12 +1,9 @@
 import { expect, test } from 'vitest'
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { exportEpub } from '@main/export/epub'
-import type { Details } from '@main/export/details'
 import type { ExportMark } from '@shared/exportMarks'
 import type { Annotation } from '@shared/contracts'
 import { epubHighlight, epubNote } from './exportFixtures'
-
-const held: Details = { title: 'The garden', author: 'Ana, Luis' }
 
 const xhtml = (body: string): string =>
   `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter</title></head><body>${body}</body></html>`
@@ -49,8 +46,8 @@ const drawn = (annotation: Annotation): ExportMark => ({
   comment: annotation.mark.type === 'note' ? annotation.body : annotation.body || null,
 })
 
-function write(bytes: Uint8Array, marks: ExportMark[], details: Details | null = null) {
-  const output = exportEpub({ bytes, marks, details, fallbackTitle: 'garden' })
+function write(bytes: Uint8Array, marks: ExportMark[]) {
+  const output = exportEpub({ bytes, marks })
 
   if (!output.bytes) throw new Error('Nothing was written.')
 
@@ -225,12 +222,7 @@ test('a mark that cannot be placed is listed in Notes and never drawn elsewhere'
 // Package
 
 test('a damaged EPUB says so when there is something to write into it', () => {
-  const input = {
-    bytes: strToU8('not a ZIP file'),
-    marks: [],
-    details: { title: 'garden', author: null },
-    fallbackTitle: 'garden',
-  }
+  const input = { bytes: strToU8('not a ZIP file'), marks: [] }
 
   expect(exportEpub(input)).toEqual({ bytes: null, unplaced: 0 })
 
@@ -296,7 +288,7 @@ test('entries that do not change keep their bytes, and mimetype stays first and 
 
 test('a name already marked as UTF-8 is kept, even when it looks garbled', () => {
   const source = book({ 'Ã©.xhtml': xhtml('<p>alpha</p>'), 'é.xhtml': xhtml('<p>beta</p>') })
-  const { entries } = write(source, [], { ...held, title: 'New' })
+  const { entries } = write(source, [drawn(epubHighlight('epubcfi(/6/2!/4/2,/1:0,/1:5)', 'alpha'))])
 
   expect(Object.keys(entries).sort()).toEqual(Object.keys(unzipSync(source)).sort())
 })
@@ -308,10 +300,10 @@ test('a book with a damaged chapter is still copied when nothing changes', () =>
   // Overwrite the start of the compressed chapter, which follows its name
   source.fill(0xff, source.indexOf(name) + name.length, source.indexOf(name) + name.length + 8)
 
-  const input = { bytes: source, marks: [], fallbackTitle: 'garden' }
+  const mark = drawn(epubHighlight('epubcfi(/6/2!/4/2,/1:0,/1:5)', 'alpha'))
 
-  expect(exportEpub({ ...input, details: held }).bytes).toBeNull()
-  expect(() => exportEpub({ ...input, details: { ...held, title: 'New' } })).toThrow('damaged')
+  expect(exportEpub({ bytes: source, marks: [] }).bytes).toBeNull()
+  expect(() => exportEpub({ bytes: source, marks: [mark] })).toThrow('damaged')
 })
 
 test('an exported book exports again, beside its earlier Notes chapter', () => {
@@ -330,47 +322,4 @@ test('an exported book exports again, beside its earlier Notes chapter', () => {
   expect(second.text('EPUB/dogear-notes.xhtml')).toBe(first.text('EPUB/dogear-notes.xhtml'))
   expect(second.text('EPUB/dogear-notes-2.xhtml')).toContain('Second')
   expect(second.text('EPUB/content.opf')).toContain('<itemref idref="dogear-notes-2"/></spine>')
-})
-
-// Details
-
-const metadata = `<dc:title id="t" opf:file-as="garden, The">The garden</dc:title><meta refines="#t" property="file-as">garden, The</meta><meta refines="#t" property="title-type">main</meta><dc:creator id="a">Ana</dc:creator><meta refines="#a" property="role">aut</meta><dc:creator id="b">Luis</dc:creator><meta refines="#b" property="role">aut</meta><dc:language>es</dc:language>`
-
-test('details equal to what an import reads are left alone', () => {
-  const bytes = book({ 'one.xhtml': xhtml('<p>alpha</p>') }, { metadata })
-
-  expect(exportEpub({ bytes, marks: [], details: held, fallbackTitle: 'garden' })).toEqual({
-    bytes: null,
-    unplaced: 0,
-  })
-})
-
-test('a new title and author replace every old one, with the data that described them', () => {
-  const bytes = book({ 'one.xhtml': xhtml('<p>alpha</p>') }, { metadata })
-  const { text } = write(bytes, [], { title: 'Jardín & <sol>', author: 'Eva' })
-
-  expect(text('EPUB/content.opf')).toContain(
-    '<dc:title id="t">Jardín &amp; &lt;sol&gt;</dc:title><meta refines="#t" property="title-type">main</meta><dc:creator id="a">Eva</dc:creator><meta refines="#a" property="role">aut</meta><dc:language>es</dc:language></metadata>',
-  )
-})
-
-test('a cleared author removes every creator', () => {
-  const bytes = book({ 'one.xhtml': xhtml('<p>alpha</p>') }, { metadata })
-  const { text } = write(bytes, [], { title: held.title, author: null })
-
-  expect(text('EPUB/content.opf')).not.toContain('dc:creator')
-  expect(text('EPUB/content.opf')).toContain('opf:file-as="garden, The">The garden</dc:title>')
-})
-
-test('a book without an author gets one', () => {
-  const bytes = book(
-    { 'one.xhtml': xhtml('<p>alpha</p>') },
-    { metadata: '<dc:title>The garden</dc:title>' },
-  )
-
-  const { text } = write(bytes, [], { title: held.title, author: 'Eva' })
-
-  expect(text('EPUB/content.opf')).toContain(
-    '<dc:title>The garden</dc:title><dc:creator>Eva</dc:creator></metadata>',
-  )
 })

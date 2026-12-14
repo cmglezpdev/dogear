@@ -573,7 +573,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   <RenameBook
                     book={item}
                     titleId={`book-title-${item.id}`}
-                    className="absolute top-2.5 left-12 opacity-0 shadow-sm group-hover:opacity-100 focus-visible:opacity-100 data-open:opacity-100"
+                    className="absolute top-2.5 left-12 opacity-0 shadow-sm group-hover:opacity-100 hover:bg-secondary focus-visible:opacity-100 data-open:opacity-100"
                     onRename={(title) => saveDetails(item.id, { title })}
                     onAllDetails={(title) => {
                       if (title !== item.title)

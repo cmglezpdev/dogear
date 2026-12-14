@@ -1,5 +1,6 @@
-import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
+import { strFromU8, strToU8 } from 'fflate'
 import type { BookDetails } from '@shared/contracts'
+import { containerPath, readArchive, writeArchive, type Archive } from '@main/epubArchive'
 import { epubDescription } from './description'
 import { detailNames, foundDetails, sameDetails, type DetailName, type FoundDetails } from './found'
 import {
@@ -15,19 +16,21 @@ import {
 const opf = (local: string): string => `{http://www.idpf.org/2007/opf}${local}`
 const dc = (local: string): string => `{http://purl.org/dc/elements/1.1/}${local}`
 
-const containerPath = 'META-INF/container.xml'
+const textOf = (archive: Archive, name: string): string => {
+  const entry = archive.get(name)
 
-function packagePath(container: Uint8Array | undefined): string {
-  const path =
-    container &&
-    findAll(
-      parseXml(strFromU8(container)),
-      '{urn:oasis:names:tc:opendocument:xmlns:container}rootfile',
-    )[0]?.attributes['full-path']
+  if (!entry) throw new Error(`The EPUB has no ${name}.`)
 
-  if (!path) throw new Error('The EPUB names no package document.')
+  return new TextDecoder('utf-8', { fatal: true }).decode(entry.data)
+}
 
-  return path
+function packagePath(archive: Archive): string {
+  const [rootfile] = findAll(
+    parseXml(textOf(archive, containerPath)),
+    '{urn:oasis:names:tc:opendocument:xmlns:container}rootfile',
+  )
+
+  return rootfile?.attributes['full-path'] ?? ''
 }
 
 // Where each detail is
@@ -162,29 +165,21 @@ const idsIn = (element: XmlElement): Set<string> =>
 // Reading
 
 export function readEpub(bytes: Uint8Array): FoundDetails {
-  const files = unzipSync(bytes, {
-    filter: (file) => file.name === containerPath || file.name.endsWith('.opf'),
-  })
+  const archive = readArchive(bytes, (name) => name === containerPath || name.endsWith('.opf'))
+  const entry = archive.get(packagePath(archive))
 
-  return readPackage(strFromU8(files[packagePath(files[containerPath])])).found
+  if (!entry) throw new Error('The EPUB has no package document.')
+
+  return readPackage(strFromU8(entry.data)).found
 }
 
 // Writing
 
 // Everything outside <metadata> stays as it was: a reading position counts the children of <package>.
 export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
-  const stored = new Set<string>()
-
-  const files = unzipSync(bytes, {
-    filter: (file) => {
-      if (file.compression === 0) stored.add(file.name)
-
-      return true
-    },
-  })
-
-  const path = packagePath(files[containerPath])
-  const source = new TextDecoder('utf-8', { fatal: true }).decode(files[path])
+  const archive = readArchive(bytes)
+  const path = packagePath(archive)
+  const source = textOf(archive, path)
   const { metadata, version, found, holders, ids } = readPackage(source)
 
   if (sameDetails(found, details)) return bytes
@@ -221,17 +216,9 @@ export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
     insertFirst(source, metadata, markup),
   ])
 
-  // The format needs `mimetype` first and not compressed.
-  const { mimetype, ...rest } = files
+  archive.set(path, { data: strToU8(edited), stored: false })
 
-  const entries: Zippable = {
-    mimetype: [mimetype ?? strToU8('application/epub+zip'), { level: 0 }],
-  }
-
-  for (const [name, content] of Object.entries(rest))
-    entries[name] = [name === path ? strToU8(edited) : content, { level: stored.has(name) ? 0 : 6 }]
-
-  const written = zipSync(entries)
+  const written = writeArchive(archive)
 
   if (readEpub(written).title !== details.title)
     throw new Error('The EPUB does not read back as written.')

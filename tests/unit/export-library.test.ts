@@ -7,7 +7,7 @@ import { PDFDocument } from 'pdf-lib'
 import { LibraryDatabase } from '@main/database'
 import { exportFileName } from '@main/export/fileName'
 import { Library } from '@main/library'
-import type { ExportOptions } from '@shared/contracts'
+import { detailsOf, type ExportOptions } from '@shared/contracts'
 
 let directory: string
 let db: LibraryDatabase
@@ -25,7 +25,6 @@ afterEach(async () => {
 })
 
 const all: ExportOptions = {
-  details: true,
   highlights: true,
   notes: true,
   drawings: true,
@@ -87,6 +86,46 @@ test('an export with marks leaves the stored book as it was', async () => {
   expect(written.getPage(0).node.Annots()?.size() ?? 0).toBe(0)
   expect(written.getPage(1).node.Annots()?.size()).toBe(1)
 })
+
+test.each(['walk.pdf', 'garden.epub'])(
+  'the details edited in %s are in its export, with and without marks, even during a save',
+  async (name) => {
+    const book = await library.importFile(resolve('tests/fixtures', name))
+    const details = { ...detailsOf(book), title: 'Edited', author: 'Ada, Bo', series: 'Saga' }
+
+    const importExport = async (file: string) => {
+      const folder = await mkdtemp(join(directory, 'other-'))
+      const other = new LibraryDatabase(join(folder, 'dogear.db'))
+
+      try {
+        return detailsOf(await new Library(other, folder).importFile(join(directory, file)))
+      } finally {
+        other.close()
+      }
+    }
+
+    const saving = library.saveDetails(book.id, details)
+
+    await library.exportBook(book.id, all, join(directory, `plain-${name}`))
+    await saving
+
+    db.createAnnotation({
+      book_id: book.id,
+      color: 'yellow',
+      body: 'Note',
+      ...(book.format === 'epub'
+        ? heading
+        : { locator: { kind: 'pdf', page: 1 }, mark: { type: 'note' } }),
+    })
+
+    await expect(
+      library.exportBook(book.id, all, join(directory, `marked-${name}`)),
+    ).resolves.toMatchObject({ unplaced: 0 })
+
+    expect(await importExport(`plain-${name}`)).toEqual(details)
+    expect(await importExport(`marked-${name}`)).toEqual(details)
+  },
+)
 
 test('an export never writes into the library folder', async () => {
   const book = await library.importFile(resolve('tests/fixtures/garden.epub'))

@@ -35,14 +35,3 @@ export const childElements = (parent: Element, name?: string): Element[] =>
   Array.from(parent.childNodes)
     .filter(isElement)
     .filter((child) => !name || child.localName === name)
-
-// A comment can hold control characters that XML has no way to write.
-export const xmlText = (text: string): string =>
-  text.replace(/[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu, '')
-
-export const escapeXml = (text: string): string =>
-  xmlText(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')

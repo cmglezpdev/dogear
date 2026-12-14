@@ -4,7 +4,6 @@ import type { ExportOptions } from '@shared/contracts'
 import { epubHighlight, epubNote, pdfInk } from './exportFixtures'
 
 const all: ExportOptions = {
-  details: true,
   highlights: true,
   notes: true,
   drawings: true,

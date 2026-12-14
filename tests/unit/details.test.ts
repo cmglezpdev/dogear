@@ -512,6 +512,28 @@ test.each(['2.0', '3.0'])('saving writes every detail into an EPUB %s', async (v
   })
 })
 
+test('saving keeps the file names that an EPUB wrote as UTF-8 without saying so', async () => {
+  const source = Buffer.from(
+    zipSync({ ...unzipSync(epub('<dc:title>Old</dc:title>')), 'OPS/capítulo.xhtml': strToU8('x') }),
+  )
+
+  // Clear the UTF-8 flag (bit 11) of every local and central header
+  for (const [signature, flags] of [
+    ['PK\u0003\u0004', 6],
+    ['PK\u0001\u0002', 8],
+  ] as const)
+    for (let at = source.indexOf(signature); at >= 0; at = source.indexOf(signature, at + 4))
+      source[at + flags + 1] &= ~0x08
+
+  const book = await add(source, 'names.epub')
+
+  expect((await library.saveDetails(book.id, everything)).file).toBe('written')
+
+  expect(Object.keys(unzipSync(await readFile(library.path(book.id))))).toContain(
+    'OPS/capítulo.xhtml',
+  )
+})
+
 test('changing one detail leaves the others in an EPUB as they were written', async () => {
   const kept =
     '<dc:creator id="a" opf:role="aut" opf:file-as="Tolkien">Tolkien, J. R. R.</dc:creator><dc:description>&lt;p&gt;Rich&lt;/p&gt;</dc:description><dc:date>1937-09-21T00:00:00Z</dc:date>'

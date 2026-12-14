@@ -220,8 +220,7 @@ export class Library {
 
   // Export
 
-  // Writes a new file with the reader's changes. The stored copy is only read, because its bytes
-  // are the book's id and every mark points into them.
+  // Writes a new file: the stored copy, which already has the edited details, with the marks in it.
   async exportBook(id: BookId, options: ExportOptions, destination: string): Promise<ExportResult> {
     const book = this.db.require(id)
 
@@ -236,16 +235,14 @@ export class Library {
     if (relative(library, folder).split(sep)[0] !== '..')
       throw new Error('Choose a folder outside the Dogear library.')
 
+    // A save that is still running puts its details in the stored copy first.
+    await this.detailWrites.get(id)
+
     const bytes = await readFile(this.path(id)).catch(() => {
       throw new Error('The library has no file for this book.')
     })
 
-    const input = {
-      bytes,
-      marks: selectMarks(this.db.listAnnotations(id), options),
-      details: options.details ? { title: book.title, author: book.author } : null,
-      fallbackTitle: basename(book.file_name, extname(book.file_name)),
-    }
+    const input = { bytes, marks: selectMarks(this.db.listAnnotations(id), options) }
 
     const output = book.format === 'pdf' ? await exportPdf(input) : exportEpub(input)
 

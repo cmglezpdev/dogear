@@ -1,11 +1,11 @@
 # Export a book
 
-A reader saves a copy of a library book that carries their changes: the title and author, highlights, comments, sticky notes and ink. They pick what goes in. A PDF gets standard annotations that other PDF apps can edit. An EPUB gets coloured text, and numbered links to a `Notes` chapter at the end. The book in the library stays as it was.
+A reader saves a copy of a library book that carries their highlights, comments, sticky notes and ink. They pick which of these go in. The copy also has the details they edited, because Dogear writes those into its own file first. A PDF gets standard annotations that other PDF apps can edit. An EPUB gets coloured text, and numbered links to a `Notes` chapter at the end. The book in the library stays as it was.
 
 ## Sub-features
 
 - `export-open` opens the `Export book` dialog from the button on a card's cover.
-- `export-choices` picks `Title and author`, `Highlights`, `Notes and comments`, `Drawings` (PDF only) and the mark colours. A row with no marks is disabled, and a book with no marks shows no colours.
+- `export-choices` picks `Highlights`, `Notes and comments`, `Drawings` (PDF only) and the mark colours. A row with no marks is disabled, and a book with no marks shows no colours.
 - `export-pdf` writes the marks as PDF annotations, beside those the file already had.
 - `export-epub` writes highlights as coloured text and comments as `[1]` links to the `Notes` chapter.
 - `export-comment-alone` keeps a comment as a note at the same place when its highlight or drawing is left out.
@@ -31,7 +31,8 @@ Preconditions:
 - **Comment alone.** Open the dialog, run `dg click --role checkbox --name Highlights`, then `dg export "$out/notes.pdf"`. The new file has no highlight. Preview shows a note with the comment at the start of the words.
 - **EPUB.** Highlight `El umbral` in the EPUB with a comment, return to the library, open `Export El jardín de las palabras` and run `dg export "$out/garden.epub"`, then `dg wait --text "Exported garden.epub."`. Then run `dg import "$out/garden.epub"`. The new card says `0 notes`, because the marks are now part of its text. Open it with `dg click --css '.book-card:has-text("0 notes"):has-text("El jardín de las palabras")'`: the heading has a yellow background and ends in `[1]`.
 - **Notes chapter.** Run `dg click --frame epub --role link --name "[1]"`, then `dg wait --frame epub --role heading --name Notes`. The entry holds the quote and the comment. `dg click --frame epub --role link --name "[1]"` goes back to the heading.
-- **Stored copy.** Run `shasum -a 256 <data>/library/*/book.*` (the `data` path is in `dg doctor`). Every hash equals the name of its folder.
+- **Stored copy.** Run `shasum -a 256 <data>/library/*/book.*` (the `data` path is in `dg doctor`). Every hash equals the name of its folder, unless you edited the details of that book.
+- **Edited details.** Rename the PDF to `A walk` as in [Book details](./details.md), then open `Export A walk` and run `dg export "$out/renamed.pdf"`. `mdls -name kMDItemTitle "$out/renamed.pdf"` gives `A walk`.
 - **Proof.** Run `dg screenshot --path export/02-epub.png` with the exported EPUB open, then `dg errors`. The error list is empty.
 
 ## Gotchas
@@ -40,4 +41,4 @@ Preconditions:
 - `dg export` replaces the answer of the system dialog, so the suggested file name and the question before replacing a file are never exercised. Say so in the report.
 - A mark whose passage is not found is never drawn somewhere else. An EPUB lists it in `Notes` without a link back, and the toast says how many there are.
 - Comments export as plain text. Bold, links and lists lose their formatting, not their words.
-- A locked PDF exports only as an exact copy. With marks to write, a toast starting `Could not export the book.` says that the PDF is locked, and the dialog stays open.
+- A locked PDF exports only as an exact copy, with the details it came with. With marks to write, a toast starting `Could not export the book.` says that the PDF is locked, and the dialog stays open.

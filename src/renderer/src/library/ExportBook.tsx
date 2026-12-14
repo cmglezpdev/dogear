@@ -41,8 +41,7 @@ function OptionRow({
   onChange,
 }: {
   label: string
-  // Absent for an option that does not depend on the marks of the book.
-  count?: number
+  count: number
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
@@ -53,7 +52,7 @@ function OptionRow({
     <div className="flex items-center gap-2.5">
       <Checkbox
         id={id}
-        aria-describedby={count === undefined ? undefined : `${id}-count`}
+        aria-describedby={`${id}-count`}
         disabled={empty}
         checked={checked && !empty}
         onCheckedChange={(checked) => onChange(checked === true)}
@@ -61,11 +60,9 @@ function OptionRow({
       <Label htmlFor={id} className="flex-1 font-normal">
         {label}
       </Label>
-      {count !== undefined && (
-        <span id={`${id}-count`} className="text-xs text-muted-foreground tabular-nums">
-          {count}
-        </span>
-      )}
+      <span id={`${id}-count`} className="text-xs text-muted-foreground tabular-nums">
+        {count}
+      </span>
     </div>
   )
 }
@@ -75,7 +72,6 @@ function ExportForm({ book, onClose }: { book: Book; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
 
   const [options, setOptions] = useState<ExportOptions>({
-    details: true,
     highlights: true,
     notes: true,
     drawings: true,
@@ -128,11 +124,6 @@ function ExportForm({ book, onClose }: { book: Book; onClose: () => void }) {
 
       {/* What goes in */}
       <div className="grid gap-3">
-        <OptionRow
-          label="Title and author"
-          checked={options.details}
-          onChange={(details) => change({ details })}
-        />
         <OptionRow
           label="Highlights"
           count={ofType('highlight')}

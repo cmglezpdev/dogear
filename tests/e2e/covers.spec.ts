@@ -84,7 +84,7 @@ test('PDF and EPUB covers persist without their sources and older books receive 
       await importThroughDialog(app, source)
 
       // The import still reads the source after the click.
-      await expect(page.locator('.book-tile')).toHaveCount(index + 1)
+      await expect(page.locator('.book-card')).toHaveCount(index + 1)
       await rm(source)
     }
 

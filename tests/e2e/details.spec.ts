@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
-import { collectErrors, expectEpubHeading, importThroughDialog, launch } from './helpers'
+import { bookCard, collectErrors, expectEpubHeading, importThroughDialog, launch } from './helpers'
 
 const storedBook = (page: Page) => page.evaluate(async () => (await window.dogear.listBooks())[0])
 
@@ -24,7 +24,7 @@ test('a book is renamed from its card, by mouse and by keyboard, and keeps its n
 
     await expect(rename).toHaveAccessibleDescription('Un paseo entre páginas')
     await expect(rename).toHaveCSS('opacity', '0')
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).hover()
+    await bookCard(page, 'Un paseo entre páginas').hover()
     await expect(rename).toHaveCSS('opacity', '1')
     await rename.click()
 
@@ -51,7 +51,7 @@ test('a book is renamed from its card, by mouse and by keyboard, and keeps its n
     await page.keyboard.press('Enter')
     await expect(title).toBeHidden()
 
-    const card = page.getByRole('button', { name: /A walk/ })
+    const card = bookCard(page, 'A walk')
 
     await expect(card).toBeVisible()
     await expect(card).toContainText('Dogear')
@@ -60,7 +60,7 @@ test('a book is renamed from its card, by mouse and by keyboard, and keeps its n
     await app.close()
     app = await launch(data)
     page = await app.firstWindow()
-    await expect(page.getByRole('button', { name: /A walk/ })).toBeVisible()
+    await expect(bookCard(page, 'A walk')).toBeVisible()
 
     await page.getByRole('button', { name: 'Rename' }).focus()
     await page.keyboard.press('Enter')
@@ -107,7 +107,7 @@ test('every detail of an open PDF can be edited without moving the page or stopp
     const errors = collectErrors(page)
 
     await importThroughDialog(app, source)
-    await page.getByRole('button', { name: /newsletter/ }).click()
+    await bookCard(page, 'newsletter').click()
     await expect(page.locator('[data-page="1"] .textLayer')).toContainText('Sheet number 1')
 
     await page.getByRole('spinbutton', { name: 'Go to page' }).fill('40')
@@ -215,7 +215,7 @@ test('every detail of an open PDF can be edited without moving the page or stopp
     const reopenedErrors = collectErrors(page)
 
     expect(await storedBook(page)).toMatchObject(details)
-    await page.getByRole('button', { name: /Issue 42/ }).click()
+    await bookCard(page, 'Issue 42').click()
     await expect(page.locator('[data-page="220"] .textLayer')).toContainText('Sheet number 220')
     await page.getByRole('button', { name: 'Edit details' }).click()
 
@@ -236,7 +236,7 @@ test('an open EPUB keeps its place and goes on after its details are saved', asy
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expectEpubHeading(page, 'El umbral')
     await page.getByRole('button', { name: 'Edit details' }).click()
 
@@ -271,7 +271,7 @@ test('an open EPUB keeps its place and goes on after its details are saved', asy
     const reopenedErrors = collectErrors(page)
 
     expect(await storedBook(page)).toMatchObject({ publisher: 'Dogear Press', language: 'es' })
-    await page.getByRole('button', { name: /The garden of words/ }).click()
+    await bookCard(page, 'The garden of words').click()
     await page.getByRole('button', { name: 'Edit details' }).click()
     await expect(page.locator('.epub-content')).toHaveAttribute('data-cfi', last ?? '')
     expect(reopenedErrors).toEqual([])

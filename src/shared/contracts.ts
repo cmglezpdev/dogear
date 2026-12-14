@@ -410,11 +410,10 @@ export type Settings = z.infer<typeof SettingsSchema>
 // Reproduces the look the app had before settings existed.
 export const defaultSettings: Settings = SettingsSchema.parse({})
 
-// Export. The reader picks which of their changes go into the new file.
+// Export. The reader picks which of their marks go into the new file.
 
 export const ExportOptionsSchema = z
   .object({
-    details: z.boolean(),
     highlights: z.boolean(),
     notes: z.boolean(),
     drawings: z.boolean(),
