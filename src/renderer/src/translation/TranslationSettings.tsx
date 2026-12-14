@@ -1,20 +1,27 @@
 import { Suspense, use } from 'react'
-import { ProviderIdSchema, type ProviderId } from '@shared/contracts'
-import { providers } from '@shared/providers'
+import {
+  ProviderIdSchema,
+  type ModelChoice,
+  type TranslationSettings as Translation,
+} from '@shared/contracts'
+import { modelInForce, providers } from '@shared/providers'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
-import { ProviderLogo } from './ProviderLogo'
+import { Logo } from './Logo'
+import { ModelPicker } from './ModelPicker'
 import { SettingRow } from './SettingRow'
 import type { ProviderKeys } from './useProviderKeys'
 
 interface Props {
-  provider: ProviderId
+  settings: Translation
   providerKeys: ProviderKeys
-  onProvider: (provider: ProviderId) => void
+  onChange: (settings: Translation) => void
 }
 
-export function TranslationSettings({ provider, providerKeys, onProvider }: Props) {
+export function TranslationSettings({ settings, providerKeys, onChange }: Props) {
+  const { provider } = settings
+
   return (
     <section aria-label="Translation" className="mt-12 grid max-w-2xl gap-4 text-sm">
       <div className="grid gap-1.5">
@@ -38,12 +45,12 @@ export function TranslationSettings({ provider, providerKeys, onProvider }: Prop
             onValueChange={(value) => {
               const next = ProviderIdSchema.safeParse(value)
 
-              if (next.success) onProvider(next.data)
+              if (next.success) onChange({ ...settings, provider: next.data })
             }}
           >
             {ProviderIdSchema.options.map((id) => (
               <ToggleGroupItem key={id} value={id}>
-                <ProviderLogo provider={id} />
+                <Logo id={id} />
                 {providers[id].name}
               </ToggleGroupItem>
             ))}
@@ -52,16 +59,26 @@ export function TranslationSettings({ provider, providerKeys, onProvider }: Prop
 
         <Suspense>
           {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
-          <ProviderKey key={provider} provider={provider} providerKeys={providerKeys} />
+          <ProviderSettings
+            key={provider}
+            settings={settings}
+            providerKeys={providerKeys}
+            onChange={onChange}
+          />
         </Suspense>
       </div>
     </section>
   )
 }
 
-function ProviderKey({ provider, providerKeys }: Pick<Props, 'provider' | 'providerKeys'>) {
+function ProviderSettings({ settings, providerKeys, onChange }: Props) {
+  const { provider, choices } = settings
   const { listed, retry, changed, attempts, save, remove, dismiss } = providerKeys
   const keys = changed ?? use(listed)
+  const saved = keys?.[provider]
+
+  const choose = (choice: ModelChoice): void =>
+    onChange({ ...settings, choices: { ...choices, [provider]: choice } })
 
   if (!keys)
     return (
@@ -73,13 +90,24 @@ function ProviderKey({ provider, providerKeys }: Pick<Props, 'provider' | 'provi
     )
 
   return (
-    <KeyForm
-      provider={provider}
-      saved={keys[provider]}
-      attempt={attempts[provider]}
-      onSave={save}
-      onRemove={() => remove(provider)}
-      onDismiss={() => dismiss(provider)}
-    />
+    <>
+      <KeyForm
+        provider={provider}
+        saved={saved}
+        attempt={attempts[provider]}
+        onSave={save}
+        onRemove={() => remove(provider)}
+        onDismiss={() => dismiss(provider)}
+      />
+
+      {saved && (
+        <ModelPicker
+          provider={provider}
+          saved={saved}
+          choice={modelInForce(settings)}
+          onChoose={choose}
+        />
+      )}
+    </>
   )
 }

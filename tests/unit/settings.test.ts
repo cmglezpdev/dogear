@@ -42,7 +42,13 @@ const changed: Settings = {
     complete: 'Ctrl+1',
     discard: 'F8',
   }),
-  translation: { provider: 'openai' },
+  translation: {
+    provider: 'openai',
+    choices: {
+      openai: { model: 'gpt-6.1-sol', effort: 'low' },
+      custom: { model: 'llama-4', effort: null },
+    },
+  },
 }
 
 test('an empty record parses to the defaults that reproduce the original look', () => {
@@ -56,7 +62,7 @@ test('an empty record parses to the defaults that reproduce the original look', 
     readingBrightness: 1,
     epub: { font: 'serif', fontSize: 19, lineHeight: 1.85, margins: 'medium' },
     timerShortcuts: { start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C', discard: null },
-    translation: { provider: 'gateway' },
+    translation: { provider: 'gateway', choices: {} },
   })
 })
 
@@ -113,6 +119,11 @@ test('settings reject unknown fields and out-of-range values', () => {
     { timerShortcuts: { stop: 'Alt+T' } },
     { translation: { provider: 'groq' } },
     { translation: { key: 'sk-secret-4f9c' } },
+    { translation: { choices: { groq: { model: 'llama-4', effort: null } } } },
+    { translation: { choices: { openai: { model: 'gpt-6-luna' } } } },
+    { translation: { choices: { openai: { model: 'gpt-6-luna', effort: 'instant' } } } },
+    { translation: { choices: { openai: { model: 'gpt 6 luna', effort: null } } } },
+    { translation: { choices: { openai: { model: 'a'.repeat(201), effort: null } } } },
   ]
 
   for (const value of invalid) expect(SettingsSchema.safeParse(value).success).toBe(false)

@@ -1,0 +1,111 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "alibaba/qwen-3-14b",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1745798400,
+      "owned_by": "alibaba",
+      "name": "Qwen3-14B",
+      "type": "language",
+      "reasoning_options": [{ "type": "toggle" }],
+      "pricing": { "input": "0.00000012", "output": "0.00000024" }
+    },
+    {
+      "id": "alibaba/qwen3-coder-30b-a3b",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1753920000,
+      "owned_by": "alibaba",
+      "name": "Qwen 3 Coder 30B A3B Instruct",
+      "type": "language",
+      "pricing": { "input": "0.00000015", "output": "0.0000006" }
+    },
+    {
+      "id": "alibaba/qwen3-embedding-0.6b",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1763078400,
+      "owned_by": "alibaba",
+      "name": "Qwen3 Embedding 0.6B",
+      "type": "embedding",
+      "pricing": { "input": "0.00000001" }
+    },
+    { "object": "model", "name": "No ID", "type": "language" },
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1791331200,
+      "owned_by": "anthropic",
+      "name": "Claude Haiku 5.5",
+      "type": "language",
+      "reasoning_options": [
+        { "type": "toggle" },
+        { "type": "effort", "values": ["none", "low", "medium", "high", "xhigh", "max"] }
+      ],
+      "pricing": { "input": "0.0000001", "output": "0.0000005" }
+    },
+    {
+      "id": "anthropic/claude-haiku-5.5-batch",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1791331200,
+      "owned_by": "anthropic",
+      "name": "Claude Haiku 5.5 (Batch)",
+      "type": "language",
+      "reasoning_options": [
+        { "type": "toggle" },
+        { "type": "effort", "values": ["none", "low", "medium", "high", "xhigh", "max"] }
+      ],
+      "pricing": { "input": "0.00000005", "output": "0.00000025" }
+    },
+    {
+      "id": "bfl/flux-2-flex",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1764028800,
+      "owned_by": "bfl",
+      "name": "FLUX.2 [flex]",
+      "type": "image",
+      "pricing": {}
+    },
+    {
+      "id": "callstack/apex",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1791417600,
+      "owned_by": "callstack",
+      "name": "Apex",
+      "type": "language",
+      "reasoning_options": [
+        { "type": "toggle" },
+        { "type": "effort", "values": ["none", "low", "medium", "xhigh"] }
+      ],
+      "pricing": { "input": "0.0000005", "output": "0.000003" }
+    },
+    {
+      "id": "inception/mercury-3",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1792368000,
+      "owned_by": "inception",
+      "name": "Mercury 3",
+      "type": "language",
+      "reasoning_options": [{ "type": "effort", "values": ["instant", "low", "medium", "high"] }],
+      "pricing": { "input": "0.0000001", "output": "0.00000035" }
+    },
+    {
+      "id": "sakana/fugu-max",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1788998400,
+      "owned_by": "sakana",
+      "name": "Fugu Max",
+      "type": "language",
+      "reasoning_options": [{ "type": "effort", "values": ["high", "xhigh", "max"] }],
+      "pricing": { "input": "0.000002", "output": "0.000006" }
+    }
+  ]
+}

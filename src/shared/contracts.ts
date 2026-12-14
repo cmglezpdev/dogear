@@ -368,9 +368,52 @@ export type SaveKeyResult =
   | { status: 'refused' }
   | { status: 'unavailable' }
 
-export const TranslationSettingsSchema = z
-  .object({ provider: ProviderIdSchema.default('gateway') })
+// How much a model reasons before it answers, from the least to the most.
+export const EffortSchema = z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
+export type Effort = z.infer<typeof EffortSchema>
+
+export const ModelIdSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a model ID.')
+  .max(200, 'Use a model ID of 200 characters or fewer.')
+  .regex(/^[\x21-\x7e]*$/, 'A model ID has only letters, digits and symbols, with no spaces.')
+
+// `effort` is worked out when the reader chooses the model, so a translation never waits for the
+// list. Null sends none.
+export const ModelChoiceSchema = z
+  .object({ model: ModelIdSchema, effort: EffortSchema.nullable() })
   .strict()
+
+export type ModelChoice = z.infer<typeof ModelChoiceSchema>
+
+// One model in a provider's list. Null stands for what the provider does not say. Prices are dollars
+// per million tokens, and `releasedAt` is Unix time in seconds.
+export interface ModelInfo {
+  id: string
+  name: string
+  maker: string | null
+  inputPrice: number | null
+  outputPrice: number | null
+  effort: Effort | null
+  releasedAt: number | null
+}
+
+// `no-key` covers a saved key that does not decrypt. `unusable` is an answer without a list.
+export type ListModelsFailure = 'no-key' | 'refused' | 'unreachable' | 'unusable'
+
+export type ListModelsResult =
+  { status: 'listed'; models: ModelInfo[] } | { status: 'failed'; reason: ListModelsFailure }
+
+// `choices` holds only the models that the reader chose. `modelInForce` adds the defaults.
+export const TranslationSettingsSchema = z
+  .object({
+    provider: ProviderIdSchema.default('gateway'),
+    choices: z.partialRecord(ProviderIdSchema, ModelChoiceSchema).default({}),
+  })
+  .strict()
+
+export type TranslationSettings = z.infer<typeof TranslationSettingsSchema>
 
 // Settings. One global record, owned by main and stored as a single JSON row.
 // Every field has a default, so a record written before a later field existed still parses.
@@ -563,6 +606,7 @@ export interface DogearAPI {
   listKeys(): Promise<SavedKeys>
   saveKey(input: SaveKey): Promise<SaveKeyResult>
   removeKey(provider: ProviderId): Promise<SavedKeys>
+  listModels(provider: ProviderId): Promise<ListModelsResult>
 
   listAnnotations(bookId: BookId): Promise<Annotation[]>
   createAnnotation(input: AnnotationDraft): Promise<Annotation>

@@ -1,0 +1,76 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "gpt-5.4-mini",
+      "object": "model",
+      "created": 1773100000,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "gpt-6-luna",
+      "object": "model",
+      "created": 1788800000,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    { "object": "model", "created": 1788800001, "owned_by": "system" },
+    {
+      "id": "text-embedding-3-large",
+      "object": "model",
+      "created": 1705953180,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "gpt-image-2.6-flare",
+      "object": "model",
+      "created": 1794000000,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "gpt-realtime-2.1",
+      "object": "model",
+      "created": 1790000000,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "gpt-live-1.1",
+      "object": "model",
+      "created": 1790000001,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "gpt-4o-mini-tts",
+      "object": "model",
+      "created": 1742403959,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "whisper-1",
+      "object": "model",
+      "created": 1677532384,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "omni-moderation-latest",
+      "object": "model",
+      "created": 1731689265,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "o3-deep-research",
+      "object": "model",
+      "created": 1749685485,
+      "owned_by": "system",
+      "shutdown_date": null
+    }
+  ]
+}

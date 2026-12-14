@@ -167,9 +167,9 @@ export function SettingsView({ settings, providerKeys, onChange, onAbout }: Prop
       </section>
 
       <TranslationSettings
-        provider={settings.translation.provider}
+        settings={settings.translation}
         providerKeys={providerKeys}
-        onProvider={(provider) => onChange({ ...settings, translation: { provider } })}
+        onChange={(translation) => onChange({ ...settings, translation })}
       />
 
       <UpdateSection />

@@ -1,7 +1,7 @@
 import { startTransition, useState } from 'react'
 import { toast } from 'sonner'
 import type { ProviderId, SavedKeys, SaveKey } from '@shared/contracts'
-import { providers } from '@shared/providers'
+import { providerName } from '@shared/providers'
 
 export type SaveAttempt =
   { kind: 'saving' } | { kind: 'failed'; message: string } | { kind: 'unchecked' }
@@ -58,7 +58,7 @@ export function useProviderKeys(): ProviderKeys {
 
       const message =
         result.status === 'refused'
-          ? `${nameOf(input)} refused this key. Check it and try again.`
+          ? `${providerName(input)} refused this key. Check it and try again.`
           : 'This Mac cannot encrypt the key, so Dogear did not save it.'
 
       setAttempt(input.provider, { kind: 'failed', message })
@@ -83,6 +83,3 @@ export function useProviderKeys(): ProviderKeys {
 
   return { listed, retry, changed, attempts, save, remove, dismiss: setAttempt }
 }
-
-const nameOf = (input: SaveKey): string =>
-  input.provider === 'custom' ? new URL(input.baseUrl).host : providers[input.provider].name
