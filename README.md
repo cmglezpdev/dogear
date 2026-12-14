@@ -26,7 +26,12 @@ Dogear is self-signed and not notarized by Apple, so macOS refuses to open a cop
 
 ## Privacy
 
-Your books, notes and reading history stay on your Mac, in `~/Library/Application Support/dogear`. Dogear has no account or sync. The app contacts only GitHub, to look for a new version and to download it when you ask. It sends nothing about you, your books or your reading. GitHub sees your IP address, as any website does.
+Your books, notes and reading history stay on your Mac, in `~/Library/Application Support/dogear`. Dogear has no account or sync. It contacts only these services, and each one sees your IP address, as any website does:
+
+- **GitHub**, to look for a new version and to download it when you ask. Dogear sends it nothing about you, your books or your reading.
+- **The AI provider you choose** in Settings, when you save its API key. Dogear sends it the key, to check that it works.
+
+Dogear encrypts your API keys with a key in the macOS Keychain and never shows them again, except for the last four characters. **Remove** in Settings deletes a key from your Mac.
 
 ## Develop
 
