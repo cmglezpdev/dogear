@@ -344,6 +344,58 @@ export type Settings = z.infer<typeof SettingsSchema>
 // Reproduces the look the app had before settings existed.
 export const defaultSettings: Settings = SettingsSchema.parse({})
 
+// App updates
+
+export const ReleaseSchema = z
+  .object({
+    version: z.string().min(1),
+    notes: z.array(z.object({ title: z.string(), items: z.array(z.string()) }).strict()),
+  })
+  .strict()
+
+export type Release = z.infer<typeof ReleaseSchema>
+
+export const UpdateStateSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('unsupported'),
+      reason: z.enum(['development', 'read-only-location']),
+    })
+    .strict(),
+  z.object({ kind: z.literal('idle'), checkedAt: z.iso.datetime().nullable() }).strict(),
+  z.object({ kind: z.literal('checking') }).strict(),
+  z.object({ kind: z.literal('available'), release: ReleaseSchema }).strict(),
+  z
+    .object({
+      kind: z.literal('downloading'),
+      release: ReleaseSchema,
+      received: z.number().nonnegative(),
+      total: z.number().nonnegative(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('ready'), release: ReleaseSchema }).strict(),
+  z.object({ kind: z.literal('installing'), release: ReleaseSchema }).strict(),
+  z.discriminatedUnion('retry', [
+    z.object({ kind: z.literal('error'), retry: z.literal('check'), message: z.string() }).strict(),
+    z
+      .object({
+        kind: z.literal('error'),
+        retry: z.literal('download'),
+        message: z.string(),
+        release: ReleaseSchema,
+      })
+      .strict(),
+  ]),
+])
+
+export type UpdateState = z.infer<typeof UpdateStateSchema>
+
+export const UpdateStatusSchema = z
+  .object({ version: z.string().min(1), state: UpdateStateSchema })
+  .strict()
+
+export type UpdateStatus = z.infer<typeof UpdateStatusSchema>
+
 // IPC API exposed through preload
 
 export interface DogearAPI {
@@ -367,6 +419,12 @@ export interface DogearAPI {
   importDrop(files: File[]): Promise<Book[]>
   openBook(id: BookId): Promise<Book>
   saveProgress(progress: ReadingProgress): Promise<void>
+
+  getUpdate(): Promise<UpdateStatus>
+  checkForUpdate(): Promise<void>
+  downloadUpdate(): Promise<void>
+  installUpdate(): Promise<void>
+  onUpdate(listener: (status: UpdateStatus) => void): () => void
 }
 
 export const bookUrl = (id: BookId): string => `dogear://book/${id}`

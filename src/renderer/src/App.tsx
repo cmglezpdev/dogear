@@ -32,6 +32,7 @@ import type { EndedSession } from './timer/useReadingTimer'
 import { Appearance } from './settings/Appearance'
 import { SettingsView } from './settings/SettingsView'
 import type { ReadingAdjust } from './readers/themes'
+import { UpdateButton } from './updates/UpdateButton'
 import { applyAppColor } from './settings/appColor'
 import { hingeOf, transition } from './viewTransition'
 
@@ -294,7 +295,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
         ) : view.kind === 'settings' ? (
           <span className="reader-title">Settings</span>
         ) : (
-          <span className="local-label">Your reading space</span>
+          <span className="local-label truncate">Your reading space</span>
         )}
 
         <div className="topbar-actions">
@@ -323,6 +324,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   <Plus size={17} />
                   {busy ? 'Importing…' : 'Import'}
                 </Button>
+                <UpdateButton />
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
