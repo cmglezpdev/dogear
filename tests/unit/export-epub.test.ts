@@ -294,6 +294,13 @@ test('entries that do not change keep their bytes, and mimetype stays first and 
   expect(Buffer.from(bytes.slice(30, 58)).toString()).toBe('mimetypeapplication/epub+zip')
 })
 
+test('a name already marked as UTF-8 is kept, even when it looks garbled', () => {
+  const source = book({ 'Ã©.xhtml': xhtml('<p>alpha</p>'), 'é.xhtml': xhtml('<p>beta</p>') })
+  const { entries } = write(source, [], { ...held, title: 'New' })
+
+  expect(Object.keys(entries).sort()).toEqual(Object.keys(unzipSync(source)).sort())
+})
+
 test('a book with a damaged chapter is still copied when nothing changes', () => {
   const source = Buffer.from(book({ 'one.xhtml': xhtml('<p>alpha beta</p>') }))
   const name = 'EPUB/one.xhtml'

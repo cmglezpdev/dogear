@@ -29,10 +29,23 @@ function entryName(name: string): string {
 }
 
 function readArchive(bytes: Uint8Array, wanted?: (name: string) => boolean): Archive {
+  const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const names = new Map<string, string>()
   const stored = new Set<string>()
+
+  // fflate hides the flag that marks a name as UTF-8. It filters in the order of the central
+  // directory, so this reads the same record. A ZIP64 file keeps the offset elsewhere.
+  let record = zip.readUInt32LE(zip.lastIndexOf('PK\x05\x06') + 16)
 
   const files = unzipSync(bytes, {
     filter: (file) => {
+      const known = record + 46 <= zip.length
+      const utf8 = known && (zip.readUInt16LE(record + 8) & 0x800) !== 0
+
+      if (known)
+        record += [28, 30, 32].reduce((size, at) => size + zip.readUInt16LE(record + at), 46)
+
+      names.set(file.name, utf8 ? file.name : entryName(file.name))
       if (!file.compression) stored.add(file.name)
 
       return wanted?.(file.name) ?? true
@@ -41,7 +54,7 @@ function readArchive(bytes: Uint8Array, wanted?: (name: string) => boolean): Arc
 
   return new Map(
     Object.entries(files).map(([name, data]) => [
-      entryName(name),
+      names.get(name) ?? name,
       {
         data,
         stored: stored.has(name) || /\.(jpe?g|png|gif|webp|mp[34]|m4[av]|woff2?)$/i.test(name),
