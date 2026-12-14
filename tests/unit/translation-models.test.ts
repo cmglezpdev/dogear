@@ -390,6 +390,7 @@ test('each provider starts with its default model, and a choice replaces only it
 
 test('settings from before the choice of a model still parse, and store no default', () => {
   expect(SettingsSchema.parse({ translation: { provider: 'openai' } }).translation).toEqual({
+    language: null,
     provider: 'openai',
     choices: {},
   })

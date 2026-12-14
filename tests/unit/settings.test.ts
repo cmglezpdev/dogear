@@ -43,6 +43,7 @@ const changed: Settings = {
     discard: 'F8',
   }),
   translation: {
+    language: 'Spanish',
     provider: 'openai',
     choices: {
       openai: { model: 'gpt-6.1-sol', effort: 'low' },
@@ -62,7 +63,7 @@ test('an empty record parses to the defaults that reproduce the original look', 
     readingBrightness: 1,
     epub: { font: 'serif', fontSize: 19, lineHeight: 1.85, margins: 'medium' },
     timerShortcuts: { start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C', discard: null },
-    translation: { provider: 'gateway', choices: {} },
+    translation: { language: null, provider: 'gateway', choices: {} },
   })
 })
 
@@ -119,6 +120,8 @@ test('settings reject unknown fields and out-of-range values', () => {
     { timerShortcuts: { stop: 'Alt+T' } },
     { translation: { provider: 'groq' } },
     { translation: { key: 'sk-secret-4f9c' } },
+    { translation: { language: '' } },
+    { translation: { language: 'a'.repeat(61) } },
     { translation: { choices: { groq: { model: 'llama-4', effort: null } } } },
     { translation: { choices: { openai: { model: 'gpt-6-luna' } } } },
     { translation: { choices: { openai: { model: 'gpt-6-luna', effort: 'instant' } } } },

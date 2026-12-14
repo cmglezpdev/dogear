@@ -405,15 +405,52 @@ export type ListModelsFailure = 'no-key' | 'refused' | 'unreachable' | 'unusable
 export type ListModelsResult =
   { status: 'listed'; models: ModelInfo[] } | { status: 'failed'; reason: ListModelsFailure }
 
+// Any text, because the model reads it. "Spanish" and "the Spanish of Cuba" both work.
+export const LanguageSchema = z
+  .string()
+  .trim()
+  .min(1, 'Type a language.')
+  .max(60, 'Use 60 characters or fewer.')
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, 'Type the language on one line.')
+
 // `choices` holds only the models that the reader chose. `modelInForce` adds the defaults.
 export const TranslationSettingsSchema = z
   .object({
+    // Null until the reader types one.
+    language: LanguageSchema.nullable().default(null),
     provider: ProviderIdSchema.default('gateway'),
     choices: z.partialRecord(ProviderIdSchema, ModelChoiceSchema).default({}),
   })
   .strict()
 
 export type TranslationSettings = z.infer<typeof TranslationSettingsSchema>
+
+// Longest text that one request translates, in characters.
+export const maxTranslation = 5000
+
+export const TranslateSchema = z
+  .object({ text: z.string().trim().min(1).max(maxTranslation), language: LanguageSchema })
+  .strict()
+
+export type Translate = z.infer<typeof TranslateSchema>
+
+// `limited` means no credits left or too many requests. `unusable` is an answer without a whole
+// translation. `rejected` is any other refusal, such as a model that does not exist.
+export type TranslateFailure =
+  | 'no-key'
+  | 'no-model'
+  | 'refused'
+  | 'limited'
+  | 'unreachable'
+  | 'timed-out'
+  | 'unusable'
+  | 'rejected'
+
+// `provider` is the name to show. `detail` is what the provider said, for `limited` and `rejected`.
+export type TranslateResult =
+  | { status: 'translated'; text: string }
+  | { status: 'canceled' }
+  | { status: 'failed'; reason: TranslateFailure; provider: string; detail: string | null }
 
 // Settings. One global record, owned by main and stored as a single JSON row.
 // Every field has a default, so a record written before a later field existed still parses.
@@ -607,6 +644,9 @@ export interface DogearAPI {
   saveKey(input: SaveKey): Promise<SaveKeyResult>
   removeKey(provider: ProviderId): Promise<SavedKeys>
   listModels(provider: ProviderId): Promise<ListModelsResult>
+  // Main runs one translation at a time, so a new one cancels the last.
+  translate(input: Translate): Promise<TranslateResult>
+  cancelTranslation(): Promise<void>
 
   listAnnotations(bookId: BookId): Promise<Annotation[]>
   createAnnotation(input: AnnotationDraft): Promise<Annotation>

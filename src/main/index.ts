@@ -31,6 +31,7 @@ import { cipher } from './translation/cipher'
 import { KeyStore } from './translation/keys'
 import { ModelLists } from './translation/models'
 import { saveKey } from './translation/saveKey'
+import { Translator } from './translation/translator'
 import { createUpdater } from './updater'
 
 // The main bundle is `<checkout>/out/main/index.js`.
@@ -234,11 +235,14 @@ void app.whenReady().then(() => {
   // Translation
   const keys = new KeyStore(data, cipher)
   const models = new ModelLists(keys)
+  const translator = new Translator(keys, () => db.settings().translation)
 
   register('keys:list', () => keys.list())
   register('keys:save', (input) => saveKey(input, { cipher, keys }))
   register('keys:remove', (input) => keys.remove(ProviderIdSchema.parse(input)))
   register('models:list', (input) => models.list(ProviderIdSchema.parse(input)))
+  register('translation:run', (input) => translator.translate(input))
+  register('translation:cancel', () => translator.cancel())
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))

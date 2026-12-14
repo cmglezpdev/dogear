@@ -667,7 +667,7 @@ test('the key is in no file and in no answer from main', () =>
       queryDb<{ value: string }>(data, 'SELECT value FROM settings').map(
         ({ value }) => JSON.parse(value).translation,
       ),
-    ).toEqual([{ provider: 'custom', choices: {} }])
+    ).toEqual([{ language: null, provider: 'custom', choices: {} }])
   }))
 
 test('every provider has a clear icon in the light and dark app themes', () =>
