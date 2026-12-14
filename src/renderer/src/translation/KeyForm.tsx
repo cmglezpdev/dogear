@@ -37,7 +37,9 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
 
   const newUrl = custom && saved && BaseUrlSchema.safeParse(url).data !== saved.baseUrl
   const saving = attempt?.kind === 'saving'
-  const mode = saving ? 'saving' : !saved || replacing || newUrl ? 'editing' : 'saved'
+  // A refusal also opens the form again after the reader left the page during the check.
+  const refused = attempt?.kind === 'failed'
+  const mode = saving ? 'saving' : !saved || replacing || newUrl || refused ? 'editing' : 'saved'
 
   // A control that goes away or turns off loses the focus. It moves to the one in its place.
   const control = useRef<HTMLElement | null>(null)
@@ -52,7 +54,10 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
   }, [mode])
 
   const dismissFailure = (): void => {
-    if (attempt?.kind === 'failed') onDismiss()
+    if (!refused) return
+
+    setReplacing(true)
+    onDismiss()
   }
 
   const reset = (): void => {
@@ -83,9 +88,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
 
   const urlError = errors.baseUrl?.[0]
 
-  const keyError =
-    errors.key?.[0] ??
-    (mode === 'editing' && attempt?.kind === 'failed' ? attempt.message : undefined)
+  const keyError = errors.key?.[0] ?? (attempt?.kind === 'failed' ? attempt.message : undefined)
 
   return (
     <form noValidate aria-label={`${name} key`} className="divide-y" onSubmit={submit}>
