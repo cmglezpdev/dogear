@@ -1,0 +1,27 @@
+---
+import { installCommand } from '@/site'
+
+interface Props {
+  class?: string
+}
+---
+
+<div
+  class:list={[
+    'mb-3.5 flex items-center gap-2 rounded-xl border border-line bg-paper p-1.75 pl-4',
+    Astro.props.class,
+  ]}
+  data-install
+  data-unmarkable
+>
+  <code
+    class="flex-1 overflow-hidden mask-r-from-86% font-mono text-[14px] leading-[1.4] whitespace-nowrap no-js:mask-none no-js:wrap-anywhere no-js:whitespace-normal"
+    data-command>{installCommand}</code
+  >
+  <button
+    class="min-h-11 rounded-lg bg-ink px-4.5 font-sans text-[14px] leading-[1.2] font-semibold text-page no-js:hidden"
+    type="button"
+    data-copy>Copy</button
+  >
+  <span class="sr-only" role="status" data-copy-status></span>
+</div>

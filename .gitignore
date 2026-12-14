@@ -12,3 +12,4 @@ src/renderer/public/pdfjs/
 .verify-dogear/
 .dogear-dev/
 .dogear-dev.partial/
+.astro/

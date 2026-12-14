@@ -11,11 +11,62 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Each push to main is compared only with the push before it, so none may cancel another.
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Decides which jobs a change can affect. A job skipped by its `if` still counts as passed for the
+  # required `check`, which a `paths` filter on the workflow would leave pending forever.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+      site: ${{ steps.scope.outputs.site }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # A pull request checks out its merge commit, whose first parent is the base branch.
+          fetch-depth: 2
+      - name: Find the jobs this change can affect
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          app=false
+          site=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            app=true
+            site=true
+          else
+            base=HEAD^
+            if [ "$GITHUB_EVENT_NAME" = push ]; then
+              git fetch --quiet --depth=1 origin "$BEFORE"
+              base=$BEFORE
+            fi
+            files=$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)
+            printf '%s\n' "$files"
+            # A path may skip a job only when that job never reads it. Anything unlisted runs both.
+            while IFS= read -r file; do
+              case "$file" in
+                '') ;;
+                site/*) site=true ;;
+                .github/workflows/ci.yml) app=true site=true ;;
+                src/* | tests/* | scripts/* | resources/* | design/* | docs/*) app=true ;;
+                .agents/* | .claude/* | .github/* | *.md | install.sh) app=true ;;
+                *) app=true site=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "app=$app site=$site"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: changes
+    # Runs when `changes` failed too, so a broken filter never skips the tests.
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,8 +92,30 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The landing page is its own pnpm project with its own lockfile. The root install is for lint.
+  site:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.site != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir site install --frozen-lockfile
+      - run: pnpm exec eslint site
+      - run: pnpm exec prettier --check site
+      - run: pnpm --dir site check
+      - run: pnpm --dir site build
+
   # The install proof needs macOS: Squirrel checks the signature there.
   updater:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -56,10 +129,10 @@ jobs:
       - run: pnpm verify:updater
 
   # GitHub does not count a dispatched run for a pull request's required checks, so the run
-  # reports both jobs as the `check` commit status, which the main ruleset accepts.
+  # reports its jobs as the `check` commit status, which the main ruleset accepts.
   report:
     if: ${{ always() && github.event_name == 'workflow_dispatch' }}
-    needs: [check, updater]
+    needs: [check, site, updater]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
@@ -69,9 +142,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CHECK: ${{ needs.check.result }}
+          SITE: ${{ needs.site.result }}
           UPDATER: ${{ needs.updater.result }}
         run: |
           state=failure
-          if [ "$CHECK" = success ] && [ "$UPDATER" = success ]; then state=success; fi
+          if [ "$CHECK" = success ] && [ "$SITE" = success ] && [ "$UPDATER" = success ]; then state=success; fi
           gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context=check \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

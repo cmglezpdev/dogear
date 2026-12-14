@@ -6,7 +6,7 @@ Accounts, sync, MCP, library search and full-text book search are out of scope. 
 
 ## Checks and proof
 
-Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A new check also goes in `.github/workflows/ci.yml`.
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A change only to the landing page in `site/` runs just the `site` job: lint, `pnpm --dir site check` and `pnpm --dir site build`. A new check also goes in `.github/workflows/ci.yml`.
 
 Prove what a reader does by driving the built app with the `verify-dogear` skill. A new or changed feature updates its recipe in `.agents/skills/verify-dogear/features/`.
 
@@ -75,4 +75,5 @@ Claude reviews every push to a ready PR. CodeRabbit reviews this repo about once
 ## Commits and Linear
 
 - Use conventional commits, because they decide the release: `feat:` raises the minor version, and `fix:`, `perf:` and `revert:` the patch. Other types release nothing.
+- A commit that changes only `site/` never releases the app, whatever its type. When landing page work also changes a file outside `site/`, use a type that releases nothing.
 - A PR that finishes an issue has `Closes CMG-XX` on its own line in its description, one line per issue. For partial work, write `Part of CMG-XX`.
