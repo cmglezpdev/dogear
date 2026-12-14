@@ -1,4 +1,9 @@
-import { ProviderIdSchema, type TranslationSettings as Translation } from '@shared/contracts'
+import { Suspense, use } from 'react'
+import {
+  ProviderIdSchema,
+  type ModelChoice,
+  type TranslationSettings as Translation,
+} from '@shared/contracts'
 import { modelInForce, providers } from '@shared/providers'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
@@ -15,8 +20,6 @@ interface Props {
 
 export function TranslationSettings({ settings, providerKeys, onChange }: Props) {
   const { provider } = settings
-  const { keys, attempts, save, remove, dismiss } = providerKeys
-  const saved = keys?.[provider]
 
   return (
     <section aria-label="Translation" className="mt-12 grid max-w-2xl gap-4 text-sm">
@@ -53,31 +56,50 @@ export function TranslationSettings({ settings, providerKeys, onChange }: Props)
           </ToggleGroup>
         </SettingRow>
 
-        {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
-        {keys && (
-          <KeyForm
+        <Suspense>
+          {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
+          <ProviderSettings
             key={provider}
-            provider={provider}
-            saved={saved}
-            attempt={attempts[provider]}
-            onSave={save}
-            onRemove={() => remove(provider)}
-            onDismiss={() => dismiss(provider)}
+            settings={settings}
+            providerKeys={providerKeys}
+            onChange={onChange}
           />
-        )}
+        </Suspense>
+      </div>
+    </section>
+  )
+}
+
+function ProviderSettings({ settings, providerKeys, onChange }: Props) {
+  const { provider, choices } = settings
+  const { listed, changed, attempts, save, remove, dismiss } = providerKeys
+  const keys = changed ?? use(listed)
+  const saved = keys?.[provider]
+
+  const choose = (choice: ModelChoice): void =>
+    onChange({ ...settings, choices: { ...choices, [provider]: choice } })
+
+  return (
+    keys && (
+      <>
+        <KeyForm
+          provider={provider}
+          saved={saved}
+          attempt={attempts[provider]}
+          onSave={save}
+          onRemove={() => remove(provider)}
+          onDismiss={() => dismiss(provider)}
+        />
 
         {saved && (
           <ModelPicker
-            key={`${provider} model`}
             provider={provider}
             saved={saved}
             choice={modelInForce(settings)}
-            onChoose={(choice) =>
-              onChange({ ...settings, choices: { ...settings.choices, [provider]: choice } })
-            }
+            onChoose={choose}
           />
         )}
-      </div>
-    </section>
+      </>
+    )
   )
 }
