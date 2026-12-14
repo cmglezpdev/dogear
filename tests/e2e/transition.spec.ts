@@ -118,6 +118,9 @@ async function importFixture(
 
   await copyFile(resolve('tests/fixtures', fixture), source)
   await importThroughDialog(app, source)
+
+  // The import still reads the source after the click.
+  await expect((await app.firstWindow()).getByText('1 book', { exact: true })).toBeVisible()
   await rm(source)
 }
 

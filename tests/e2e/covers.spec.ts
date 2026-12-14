@@ -77,11 +77,14 @@ test('PDF and EPUB covers persist without their sources and older books receive 
     let page = await app.firstWindow()
     const errors = collectErrors(page)
 
-    for (const fixture of ['walk.pdf', 'cover.epub', 'garden.epub']) {
+    for (const [index, fixture] of ['walk.pdf', 'cover.epub', 'garden.epub'].entries()) {
       const source = join(data, fixture)
 
       await copyFile(resolve('tests/fixtures', fixture), source)
       await importThroughDialog(app, source)
+
+      // The import still reads the source after the click.
+      await expect(page.locator('.book-tile')).toHaveCount(index + 1)
       await rm(source)
     }
 
