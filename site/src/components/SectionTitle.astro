@@ -1,0 +1,12 @@
+---
+interface Props {
+  id?: string
+}
+---
+
+<h2
+  class="mt-[clamp(80px,12vh,130px)] mb-3.5 scroll-mt-24 text-title leading-[1.08] tracking-[-0.022em] text-balance"
+  id={Astro.props.id}
+>
+  <slot />
+</h2>

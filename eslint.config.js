@@ -134,7 +134,8 @@ export default ts.config(
   {
     ignores: [
       'out/**',
-      'dist/**',
+      '**/dist/**',
+      '**/.astro/**',
       'node_modules/**',
       'test-results/**',
       '.verify-dogear/**',

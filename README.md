@@ -68,4 +68,6 @@ pnpm test:e2e
 | `pnpm icons` | Regenerates the app icon from `design/icons/icon.html` |
 | `pnpm dist` | Builds the signed app, dmg and zip ([signing and releases](docs/release.md)) |
 
+The landing page, [dogear.cmglezp.dev](https://dogear.cmglezp.dev), is in `site/`. It is a separate pnpm project with its own lockfile. Run `pnpm --dir site install`, then `pnpm --dir site dev`. Its checks are `pnpm --dir site check` and `pnpm --dir site build`. `pnpm --dir site images` redraws the favicons and the link preview, `site/public/og.png`. Vercel deploys the page only when `site/` changes (`site/scripts/vercel-ignore.sh`).
+
 The [feature map](.agents/skills/verify-dogear/features/README.md) lists what a reader can do in the app and how to drive each feature.
