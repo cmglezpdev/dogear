@@ -1,8 +1,8 @@
 # Dogear
 
-Local Electron reader for PDF and EPUB books. Setup and commands are in `README.md`; packaging, signing and releases are in `docs/release.md`. Write code, commits, docs and UI copy in English. Keep changes working in Codex and Claude Code. Leave `.claude/settings.json` alone.
+Local Electron reader for PDF and EPUB books. Setup and commands are in `README.md`; packaging, signing and releases are in `docs/release.md`. Write code, commits, docs and UI copy in English. Leave `.claude/settings.json` alone.
 
-Networking, accounts, sync, MCP, library search and in-app updates are out of scope.
+Networking, accounts, sync, MCP, library search, full-text book search and in-app updates are out of scope. Notes search is part of the app.
 
 ## Checks and proof
 
