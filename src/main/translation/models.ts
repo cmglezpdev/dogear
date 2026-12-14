@@ -75,6 +75,9 @@ interface Catalog {
 const notForText =
   /embedding|whisper|tts|transcribe|audio|realtime|\blive\b|image|dall-e|sora|moderation|davinci|babbage|instruct|deep-research|computer-use/
 
+// A fine-tuned model has the name of its owner's choice in its ID: `ft:gpt-4.1-mini:team:name:id`.
+const baseOf = (id: string): string => (id.startsWith('ft:') ? id.split(':')[1] : id)
+
 const catalogs: Record<ProviderId, Catalog> = {
   gateway: {
     path: '/models',
@@ -137,7 +140,7 @@ const catalogs: Record<ProviderId, Catalog> = {
     model: z
       .object({ id: ModelIdSchema, created: unixTime })
       .transform(({ id, created }) =>
-        notForText.test(id)
+        notForText.test(baseOf(id))
           ? null
           : { ...bareModel, id, name: id, effort: 'none', releasedAt: created },
       ),

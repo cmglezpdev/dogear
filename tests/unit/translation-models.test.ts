@@ -142,6 +142,15 @@ test('OpenAI lists only the models that can translate', async () => {
   ])
 })
 
+test('a fine-tuned model of OpenAI counts by its base model, not by its name', () => {
+  const data = [
+    { id: 'ft:gpt-4.1-mini-2025-04-14:team:image-translator:abc123' },
+    { id: 'ft:davinci-002:team:translator:abc123' },
+  ]
+
+  expect(parseModels('openai', { data })?.map(({ id }) => id)).toEqual([data[0].id])
+})
+
 test('Anthropic lists every model, and one with the epoch as its date goes last', async () => {
   expect(parseModels('anthropic', await recorded('anthropic'))).toEqual([
     model('claude-haiku-5-5', {

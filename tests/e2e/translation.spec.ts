@@ -147,6 +147,39 @@ async function answerProviders(app: ElectronApplication, ids: string[]): Promise
   }, ids)
 }
 
+// The function it returns waits until the page has the answer to the next request of main.
+async function followNextAnswer(
+  app: ElectronApplication,
+  page: Page,
+): Promise<() => Promise<void>> {
+  const read = await app.evaluateHandle(() => {
+    const real = globalThis.fetch
+
+    const answer = new Promise<void>((resolve) => {
+      globalThis.fetch = async (input, init) => {
+        globalThis.fetch = real
+
+        const response = await real(input, init)
+        const text = response.text.bind(response)
+
+        response.text = () => text().finally(resolve)
+
+        return response
+      }
+    })
+
+    // In an object, or the handle would wait for it
+    return { answer }
+  })
+
+  return async () => {
+    await read.evaluate(({ answer }) => answer)
+
+    // Main answers the page in order, so the list came before this
+    await page.evaluate(() => window.dogear.listKeys())
+  }
+}
+
 const keyFile = async (data: string) => JSON.parse(await readFile(join(data, 'keys.json'), 'utf8'))
 
 test('a saved key survives a restart, shows its last four characters and can be removed', () =>
@@ -497,6 +530,7 @@ test('a list that arrives late never shows for another provider or address', () 
       await openModels(page)
 
       const release = provider.hold()
+      const lateAnswer = await followNextAnswer(app(), page)
 
       provider.state.answer = { data: MODELS }
       await modelList(page).getByRole('button', { name: 'Try again' }).click()
@@ -515,10 +549,8 @@ test('a list that arrives late never shows for another provider or address', () 
       await expect(modelRows(page)).toHaveText([/other-model/])
 
       // The list that was on its way ends now
-      const late = page.waitForTimeout(500)
-
       release()
-      await late
+      await lateAnswer()
       await expect(modelRows(page)).toHaveText([/other-model/])
     } finally {
       await other.stop()
