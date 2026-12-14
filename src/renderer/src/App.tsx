@@ -42,6 +42,7 @@ import { Appearance } from './settings/Appearance'
 import { SettingsView } from './settings/SettingsView'
 import { AboutPage } from './about/AboutPage'
 import type { ReadingAdjust } from './readers/themes'
+import { useProviderKeys } from './translation/useProviderKeys'
 import { UpdateButton } from './updates/UpdateButton'
 import { applyAppColor } from './settings/appColor'
 import { hingeOf, transition } from './viewTransition'
@@ -128,6 +129,8 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       },
     )
   }, [])
+
+  const providerKeys = useProviderKeys()
 
   // Contrast and brightness. A slider drags a preview, which only the EPUB follows, and a release
   // saves it. A PDF draws each mounted page again for every change, so it waits for the release.
@@ -507,6 +510,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       ) : view.kind === 'settings' ? (
         <SettingsView
           settings={settings}
+          providerKeys={providerKeys}
           onChange={saveSettings}
           onAbout={() => setView({ kind: 'about' })}
         />

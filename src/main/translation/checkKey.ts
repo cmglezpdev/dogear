@@ -31,7 +31,8 @@ export async function checkKey(
       signal: AbortSignal.timeout(10_000),
     })
 
-    await response.body?.cancel()
+    // The status decides, even when the connection breaks before the body ends.
+    await response.body?.cancel().catch(() => undefined)
 
     if (response.status === 401 || response.status === 403) return 'refused'
 

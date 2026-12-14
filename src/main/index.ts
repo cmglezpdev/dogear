@@ -14,7 +14,6 @@ import {
   ProviderIdSchema,
   ReadingSessionSchema,
   SaveDetailsSchema,
-  SaveKeySchema,
   SessionIdSchema,
   SettingsSchema,
   type ExportResult,
@@ -235,7 +234,7 @@ void app.whenReady().then(() => {
   const keys = new KeyStore(data, cipher)
 
   register('keys:list', () => keys.list())
-  register('keys:save', (input) => saveKey(SaveKeySchema.parse(input), { cipher, keys }))
+  register('keys:save', (input) => saveKey(input, { cipher, keys }))
   register('keys:remove', (input) => keys.remove(ProviderIdSchema.parse(input)))
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))

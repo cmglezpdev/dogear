@@ -1,65 +1,19 @@
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { ProviderIdSchema, type ProviderId, type SavedKeys, type SaveKey } from '@shared/contracts'
+import { ProviderIdSchema, type ProviderId } from '@shared/contracts'
 import { providers } from '@shared/providers'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { KeyForm, type SaveAttempt } from './KeyForm'
+import { KeyForm } from './KeyForm'
 import { ProviderLogo } from './ProviderLogo'
 import { SettingRow } from './SettingRow'
+import type { ProviderKeys } from './useProviderKeys'
 
 interface Props {
   provider: ProviderId
+  providerKeys: ProviderKeys
   onProvider: (provider: ProviderId) => void
 }
 
-export function TranslationSettings({ provider, onProvider }: Props) {
-  const [keys, setKeys] = useState<SavedKeys | null>(null)
-
-  // Per provider, so a save that ends after the reader chose another provider stays with its own.
-  const [attempts, setAttempts] = useState<Partial<Record<ProviderId, SaveAttempt>>>({})
-
-  useEffect(() => {
-    window.dogear.listKeys().then(setKeys, (error) => toast.error(String(error)))
-  }, [])
-
-  const setAttempt = (id: ProviderId, attempt?: SaveAttempt): void =>
-    setAttempts((current) => ({ ...current, [id]: attempt }))
-
-  const save = async (input: SaveKey): Promise<boolean> => {
-    setAttempt(input.provider, { kind: 'saving' })
-
-    try {
-      const result = await window.dogear.saveKey(input)
-
-      if (result.status === 'saved') {
-        setKeys(result.keys)
-        setAttempt(input.provider, result.checked ? undefined : { kind: 'unchecked' })
-
-        return true
-      }
-
-      const message =
-        result.status === 'refused'
-          ? `${nameOf(input)} refused this key. Check it and try again.`
-          : 'This Mac cannot encrypt the key, so Dogear did not save it.'
-
-      setAttempt(input.provider, { kind: 'failed', message })
-    } catch (error) {
-      setAttempt(input.provider)
-      toast.error(`Could not save the key. ${String(error)}`)
-    }
-
-    return false
-  }
-
-  const remove = async (): Promise<void> => {
-    try {
-      setKeys(await window.dogear.removeKey(provider))
-      setAttempt(provider)
-    } catch (error) {
-      toast.error(`Could not remove the key. ${String(error)}`)
-    }
-  }
+export function TranslationSettings({ provider, providerKeys, onProvider }: Props) {
+  const { keys, attempts, save, remove, dismiss } = providerKeys
 
   return (
     <section aria-label="Translation" className="mt-12 grid max-w-2xl gap-4 text-sm">
@@ -104,14 +58,11 @@ export function TranslationSettings({ provider, onProvider }: Props) {
             saved={keys[provider]}
             attempt={attempts[provider]}
             onSave={save}
-            onRemove={remove}
-            onDismiss={() => setAttempt(provider)}
+            onRemove={() => remove(provider)}
+            onDismiss={() => dismiss(provider)}
           />
         )}
       </div>
     </section>
   )
 }
-
-const nameOf = (input: SaveKey): string =>
-  input.provider === 'custom' ? new URL(input.baseUrl).host : providers[input.provider].name

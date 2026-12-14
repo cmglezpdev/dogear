@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { TranslationSettings } from '@/translation/TranslationSettings'
+import type { ProviderKeys } from '@/translation/useProviderKeys'
 import { UpdateSection } from '@/updates/UpdateSection'
 import { shortcutOf, shortcutText } from './shortcuts'
 
@@ -26,11 +27,12 @@ const modifiers = ['Control', 'Alt', 'Shift', 'Meta', 'CapsLock', 'Fn']
 
 interface Props {
   settings: Settings
+  providerKeys: ProviderKeys
   onChange: (settings: Settings) => void
   onAbout: () => void
 }
 
-export function SettingsView({ settings, onChange, onAbout }: Props) {
+export function SettingsView({ settings, providerKeys, onChange, onAbout }: Props) {
   const shortcuts = settings.timerShortcuts
   const defaults = defaultSettings.timerShortcuts
 
@@ -166,6 +168,7 @@ export function SettingsView({ settings, onChange, onAbout }: Props) {
 
       <TranslationSettings
         provider={settings.translation.provider}
+        providerKeys={providerKeys}
         onProvider={(provider) => onChange({ ...settings, translation: { provider } })}
       />
 
