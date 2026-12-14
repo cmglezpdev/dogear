@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { colorValues } from '@/readers/annotations'
+import { colorValues } from '@shared/annotationLook'
 import {
   blendHighlight,
   hexToRgb,
@@ -12,6 +12,7 @@ import {
   type Rgb,
 } from '@/readers/themes'
 import {
+  bookCard,
   launch,
   collectErrors,
   importThroughDialog,
@@ -133,7 +134,7 @@ test('PDF marks stay visible and legible on every reading theme', async () => {
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
 
     const phrase = page
       .locator('[data-page="1"] .textLayer')
@@ -229,7 +230,7 @@ test('EPUB highlights stay legible on every reading theme', async () => {
     const errors = collectErrors(page)
 
     await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
-    await page.getByRole('button', { name: /El jardín de las palabras/ }).click()
+    await bookCard(page, 'El jardín de las palabras').click()
     await expectEpubHeading(page, 'El umbral')
 
     await selectEpubHeading(page)

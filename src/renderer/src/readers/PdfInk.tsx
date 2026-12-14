@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type PointerEvent } from 'react'
 import type { Annotation, AnnotationColor, Point, Stroke } from '@shared/contracts'
-import { colorValues } from './annotations'
+import { colorValues } from '@shared/annotationLook'
 import { hitsStroke } from './inkGeometry'
 
 export type InkTool = 'read' | 'note' | 'pen' | 'eraser'

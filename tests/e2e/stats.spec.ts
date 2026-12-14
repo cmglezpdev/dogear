@@ -2,7 +2,7 @@ import { test, expect, type ElectronApplication, type Page } from '@playwright/t
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, importThroughDialog, collectErrors, queryDb } from './helpers'
+import { bookCard, launch, importThroughDialog, collectErrors, queryDb } from './helpers'
 import { formatDuration } from '@shared/format'
 
 const at = (date: number): string => `2026-03-${String(date).padStart(2, '0')}T09:00:00`
@@ -22,7 +22,7 @@ async function openStats(page: Page): Promise<void> {
 async function readPageOne(app: ElectronApplication, data: string, day: string): Promise<Page> {
   const page = await app.firstWindow()
 
-  await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+  await bookCard(page, 'Un paseo entre páginas').click()
   await expect(page.locator('[data-current-page="1"]')).toBeVisible()
   await expect.poll(() => visitedOn(data, day)).toBe(1)
 
@@ -38,7 +38,7 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
     let page = await app.firstWindow()
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-    await expect(page.getByRole('button', { name: /Un paseo entre páginas/ })).toBeVisible()
+    await expect(bookCard(page, 'Un paseo entre páginas')).toBeVisible()
     page = await readPageOne(app, data, '2026-03-10')
     // On the first day, also time the reading with the stopwatch.
     await page.getByRole('button', { name: 'Timer' }).click()
@@ -63,9 +63,7 @@ test('three consecutive days make a streak of 3 and three filled heatmap cells, 
 
     const time = formatDuration(seconds)
 
-    await expect(page.getByRole('button', { name: /Un paseo entre páginas/ })).toContainText(
-      `${time} reading`,
-    )
+    await expect(bookCard(page, 'Un paseo entre páginas')).toContainText(`${time} reading`)
 
     await app.close()
 

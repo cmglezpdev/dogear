@@ -1,10 +1,11 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { StickyNote } from 'lucide-react'
 import type { Annotation, Point } from '@shared/contracts'
+import { colorValues, defaultNotePoint } from '@shared/annotationLook'
 import { plainText } from '@shared/markdown'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { colorValues, type AnnotationStore, type PopoverSelection } from './annotations'
+import type { AnnotationStore, PopoverSelection } from './annotations'
 
 const dragThreshold = 4
 
@@ -51,7 +52,7 @@ export function PdfNoteMarker({
   const stored =
     annotation.mark.type === 'note' && 'point' in annotation.mark && annotation.mark.point
       ? annotation.mark.point
-      : { x: 0.94, y: 0.04 }
+      : defaultNotePoint
 
   const position = point ?? stored
 

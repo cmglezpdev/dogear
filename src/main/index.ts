@@ -8,15 +8,18 @@ import {
   AnnotationKeySchema,
   CoverSchema,
   BookIdSchema,
+  ExportRequestSchema,
   PageVisitSchema,
   ProgressSchema,
   ReadingSessionSchema,
   SessionIdSchema,
   SettingsSchema,
+  type ExportResult,
 } from '@shared/contracts'
 import { clockFromEnv } from './clock'
 import { dataFolder } from './dataFolder'
 import { LibraryDatabase } from './database'
+import { exportFileName } from './export/fileName'
 import { Library } from './library'
 import { isExternalLink } from './links'
 import { serveBook } from './protocol'
@@ -164,6 +167,20 @@ void app.whenReady().then(() => {
   })
 
   register('books:progress', (input) => progress.schedule(ProgressSchema.parse(input)))
+
+  register('books:export', async (input): Promise<ExportResult> => {
+    const { id, options } = ExportRequestSchema.parse(input)
+    const book = db.require(id)
+
+    const result = await dialog.showSaveDialog({
+      defaultPath: exportFileName(book),
+      filters: [{ name: book.format.toUpperCase(), extensions: [book.format] }],
+    })
+
+    if (result.canceled) return { status: 'canceled' }
+
+    return library.exportBook(id, options, result.filePath)
+  })
 
   register('annotations:list', (input) => db.listAnnotations(BookIdSchema.parse(input)))
   register('annotations:create', (input) => db.createAnnotation(AnnotationDraftSchema.parse(input)))

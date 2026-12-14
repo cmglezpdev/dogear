@@ -22,9 +22,9 @@ A reader opens a PDF from the library, scrolls or jumps through its pages with s
 
 Preconditions:
 
-- `tests/fixtures/walk.pdf` is imported: `dg import tests/fixtures/walk.pdf`, then `dg wait --role button --name "Un paseo entre páginas"`.
+- `tests/fixtures/walk.pdf` is imported: `dg import tests/fixtures/walk.pdf`, then `dg wait --css '.book-card:has-text("Un paseo entre páginas")'`.
 
-- **Open.** Choose the card. Run `dg click --role button --name "Un paseo entre páginas"`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`. The first page's text is visible and `dg get --css .pdf-scroll --attr data-current-page` reads `1`.
+- **Open.** Choose the card. Run `dg click --css '.book-card:has-text("Un paseo entre páginas")'`, then `dg wait --in '[data-page="1"] .textLayer' --text "Pagina 1: El jardin de las palabras" --exact`. The first page's text is visible and `dg get --css .pdf-scroll --attr data-current-page` reads `1`.
 - **Transition.** Opening the card zooms it into the reader over about 500 ms while its cover swings open on a hinge (left edge on an odd page, right edge on an even one), and `Library` runs it back with the cover swinging shut; with `prefers-reduced-motion: reduce` the switch is instant. The harness always emulates reduced motion, so here the switch is instant and the animation cannot be seen. `tests/e2e/transition.spec.ts` covers it, so this map has no further recipe.
 - **Rendered.** Run `dg wait --css 'canvas[data-rendered=true]' --nth 0` and `dg screenshot --path read-pdf/00-page-1.png`. The page is drawn, not blank.
 - **Jump.** Go to page 5. Run `dg fill --role spinbutton --name "Go to page" --value 5`, `dg press --role spinbutton --name "Go to page" --key Enter`, then `dg wait --css '[data-current-page="5"]'`. `dg get --in '[data-page="5"] .textLayer' --text "Pagina 5: El jardin de las palabras" --exact` has `count` 1.
@@ -34,9 +34,9 @@ Preconditions:
 - **Zoom shortcuts.** With a toolbar control focused, run `dg press --role button --name "Zoom in" --key ControlOrMeta+-`, then `dg press --role spinbutton --name "Go to page" --key ControlOrMeta+=`. The page percentage changes while the toolbar keeps its size. Run `dg press --key ControlOrMeta+0` to restore fit width. With `.pdf-scroll` focused, plain `+` and `-` also zoom.
 - **Pinch and text.** `tests/e2e/pdf-zoom.spec.ts` drives native Ctrl-wheel events with the pointer at a fixed point of the page and checks that point in both axes, a sharp final canvas, and ordinary scrolling. `tests/e2e/pdf-zoom-content.spec.ts` checks text alignment during zoom and selects text after the redraw with a mouse drag. Run `pnpm build && pnpm exec playwright test tests/e2e/pdf-zoom.spec.ts tests/e2e/pdf-zoom-content.spec.ts` for this path, since the control harness has no pinch command.
 - **Proof of the action.** Run `dg screenshot --path read-pdf/01-page-5.png`.
-- **Progress on the card.** Return to the library. Run `dg click --role button --name Library`, then `dg get --role button --name "Un paseo entre páginas"`. The card reads `57% read`.
+- **Progress on the card.** Return to the library. Run `dg click --role button --name Library`, then `dg get --css '.book-card:has-text("Un paseo entre páginas")'`. The card reads `57% read`.
 - **Stored value.** Run `dg db "SELECT locator, progress FROM books WHERE format = 'pdf'"`. The locator is `{"kind":"pdf","page":5}` and progress is about `0.571`.
-- **Relaunch.** Run `dg relaunch`, `dg get --role button --name "Un paseo entre páginas"` (still `57% read`), `dg click --role button --name "Un paseo entre páginas"`, then `dg wait --css '[data-current-page="5"]'`. Run `dg screenshot --path read-pdf/02-restored.png` and `dg errors`.
+- **Relaunch.** Run `dg relaunch`, `dg get --css '.book-card:has-text("Un paseo entre páginas")'` (still `57% read`), `dg click --css '.book-card:has-text("Un paseo entre páginas")'`, then `dg wait --css '[data-current-page="5"]'`. Run `dg screenshot --path read-pdf/02-restored.png` and `dg errors`.
 
 ## Gotchas
 

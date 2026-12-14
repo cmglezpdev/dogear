@@ -12,6 +12,37 @@ declare module 'foliate-js/overlayer.js' {
 declare module 'foliate-js/epubcfi.js' {
   export function compare(a: string, b: string): number
   export function collapse(cfi: string): string
+
+  export interface Part {
+    index: number
+    id?: string | null
+    offset?: number
+  }
+
+  // One list of steps per document: the package, then the chapter.
+  export type Path = Part[][]
+  export type ParsedCFI = Path | { parent: Path; start: Path; end: Path }
+  export function parse(cfi: string): ParsedCFI
+
+  export function toElement<Node>(
+    doc: { documentElement: Node },
+    parts: Part[],
+  ): Node | null | undefined
+
+  // `createRange` returns only what the function calls on it, so any DOM can resolve a CFI.
+  export interface RangeSink<Node> {
+    setStart(node: Node, offset?: number): void
+    setEnd(node: Node, offset?: number): void
+    setStartBefore(node: Node): void
+    setStartAfter(node: Node): void
+    setEndBefore(node: Node): void
+    setEndAfter(node: Node): void
+  }
+
+  export function toRange<Node>(
+    doc: { documentElement: Node; createRange(): RangeSink<Node> },
+    parts: ParsedCFI,
+  ): unknown
 }
 declare module 'foliate-js/view.js' {
   export function makeBook(url: string): Promise<{

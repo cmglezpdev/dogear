@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  bookCard,
   launch,
   importThroughDialog,
   collectErrors,
@@ -57,7 +58,7 @@ async function openPdf(
   const errors = collectErrors(page)
 
   await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
-  await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+  await bookCard(page, 'Un paseo entre páginas').click()
   await expect(page.locator('[data-current-page="1"]')).toBeVisible()
 
   return { app, page, errors }
@@ -207,7 +208,7 @@ test('Discard deletes the saved time, and Undo brings the same session back', as
     await expect.poll(() => sessions(data)).toHaveLength(2)
 
     // A finished countdown.
-    await page.getByRole('button', { name: /Un paseo entre páginas/ }).click()
+    await bookCard(page, 'Un paseo entre páginas').click()
     await page.getByRole('button', { name: 'Timer' }).click()
     await page.getByRole('radio', { name: 'Countdown' }).click()
     await page.getByRole('radio', { name: 'Custom' }).click()

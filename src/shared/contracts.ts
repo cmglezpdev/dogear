@@ -344,6 +344,30 @@ export type Settings = z.infer<typeof SettingsSchema>
 // Reproduces the look the app had before settings existed.
 export const defaultSettings: Settings = SettingsSchema.parse({})
 
+// Export. The reader picks which of their changes go into the new file.
+
+export const ExportOptionsSchema = z
+  .object({
+    details: z.boolean(),
+    highlights: z.boolean(),
+    notes: z.boolean(),
+    drawings: z.boolean(),
+    colors: z.array(AnnotationColorSchema),
+  })
+  .strict()
+
+export type ExportOptions = z.infer<typeof ExportOptionsSchema>
+
+export const ExportRequestSchema = z
+  .object({ id: BookIdSchema, options: ExportOptionsSchema })
+  .strict()
+
+export type ExportRequest = z.infer<typeof ExportRequestSchema>
+
+// `unplaced` counts the marks whose passage was not found. An EPUB lists them in its Notes chapter.
+export type ExportResult =
+  { status: 'canceled' } | { status: 'saved'; file_name: string; unplaced: number }
+
 // App updates
 
 export const ReleaseSchema = z
@@ -419,6 +443,7 @@ export interface DogearAPI {
   importDrop(files: File[]): Promise<Book[]>
   openBook(id: BookId): Promise<Book>
   saveProgress(progress: ReadingProgress): Promise<void>
+  exportBook(input: ExportRequest): Promise<ExportResult>
 
   getUpdate(): Promise<UpdateStatus>
   checkForUpdate(): Promise<void>

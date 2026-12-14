@@ -25,6 +25,7 @@ const api: DogearAPI = {
     ),
   openBook: (id) => ipcRenderer.invoke('books:open', id),
   saveProgress: (progress) => ipcRenderer.invoke('books:progress', progress),
+  exportBook: (input) => ipcRenderer.invoke('books:export', input),
 
   getUpdate: () => ipcRenderer.invoke('updates:get'),
   checkForUpdate: () => ipcRenderer.invoke('updates:check'),
