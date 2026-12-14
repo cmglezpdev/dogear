@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { mkdir, readFile, realpath, writeFile, rename, rm, stat } from 'node:fs/promises'
-import { basename, dirname, extname, join, relative } from 'node:path'
+import { basename, dirname, extname, join, relative, sep } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { PDFDocument } from 'pdf-lib'
@@ -187,14 +187,15 @@ export class Library {
   async exportBook(id: BookId, options: ExportOptions, destination: string): Promise<ExportResult> {
     const book = this.db.require(id)
 
-    // An existing file can be a link into the library.
-    const target = await realpath(destination)
-      .catch(() => realpath(dirname(destination)))
-      .catch(() => {
-        throw new Error('That folder no longer exists.')
-      })
+    const library = await realpath(this.folder).catch(() => {
+      throw new Error('The library folder is missing.')
+    })
 
-    if (!relative(await realpath(this.folder), target).startsWith('..'))
+    const folder = await realpath(dirname(destination)).catch(() => {
+      throw new Error('That folder no longer exists.')
+    })
+
+    if (relative(library, folder).split(sep)[0] !== '..')
       throw new Error('Choose a folder outside the Dogear library.')
 
     const bytes = await readFile(this.path(id)).catch(() => {
@@ -210,10 +211,19 @@ export class Library {
 
     const output = book.format === 'pdf' ? await exportPdf(input) : exportEpub(input)
 
-    // Node's own message names the path, which the renderer never receives.
-    await writeFile(destination, output.bytes ?? bytes).catch(() => {
+    // The rename replaces a file only once the new one is complete. It also replaces a link instead
+    // of writing through it, so a link to the stored book never changes the book.
+    const temporary = join(folder, `.dogear-export-${randomUUID()}`)
+
+    try {
+      await writeFile(temporary, output.bytes ?? bytes, { flag: 'wx' })
+      await rename(temporary, destination)
+    } catch {
+      await rm(temporary, { force: true }).catch(() => undefined)
+
+      // Node's own message names the path, which the renderer never receives.
       throw new Error('Dogear cannot write to that folder, or the disk is full.')
-    })
+    }
 
     return { status: 'saved', file_name: basename(destination), unplaced: output.unplaced }
   }

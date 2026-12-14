@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PDFDocument } from 'pdf-lib'
@@ -88,24 +88,69 @@ test('an export with marks leaves the stored book as it was', async () => {
   expect(written.getPage(1).node.Annots()?.size()).toBe(1)
 })
 
-test('an export never writes into the library, not even through a link', async () => {
+test('an export never writes into the library folder', async () => {
   const book = await library.importFile(resolve('tests/fixtures/garden.epub'))
-  const stored = library.path(book.id)
-  const link = join(directory, 'link.epub')
+  const linked = join(directory, 'linked')
+  const dotted = join(library.folder, '..exports')
 
-  db.createAnnotation({ book_id: book.id, color: 'yellow', body: 'Note', ...heading })
-  await symlink(stored, link)
+  await symlink(library.folder, linked)
+  await mkdir(dotted)
 
-  for (const destination of [stored, link, join(library.folder, 'new.epub')])
+  for (const destination of [
+    library.path(book.id),
+    join(library.folder, 'new.epub'),
+    join(linked, 'new.epub'),
+    join(dotted, 'new.epub'),
+  ])
     await expect(library.exportBook(book.id, all, destination)).rejects.toThrow(
       'Choose a folder outside the Dogear library.',
     )
 
-  expect(
-    createHash('sha256')
-      .update(await readFile(stored))
-      .digest('hex'),
-  ).toBe(book.id)
+  expect((await readdir(library.folder)).sort()).toEqual(['..exports', book.id])
+  expect(await readdir(dotted)).toEqual([])
+})
+
+test('an export replaces a link and never writes through it', async () => {
+  const book = await library.importFile(resolve('tests/fixtures/garden.epub'))
+  const stored = library.path(book.id)
+
+  db.createAnnotation({ book_id: book.id, color: 'yellow', body: 'Note', ...heading })
+
+  await symlink(stored, join(directory, 'symbolic.epub'))
+  await symlink(join(library.folder, 'missing.epub'), join(directory, 'dangling.epub'))
+  await link(stored, join(directory, 'hard.epub'))
+
+  for (const name of ['symbolic.epub', 'dangling.epub', 'hard.epub']) {
+    await library.exportBook(book.id, all, join(directory, name))
+
+    const bytes = await readFile(stored)
+
+    expect(createHash('sha256').update(bytes).digest('hex'), name).toBe(book.id)
+    expect(await readFile(join(directory, name)), name).not.toEqual(bytes)
+  }
+
+  expect(await readdir(library.folder)).toEqual([book.id])
+})
+
+test('an export that cannot be written leaves nothing behind, and names no path', async () => {
+  const book = await library.importFile(resolve('tests/fixtures/garden.epub'))
+  const destination = join(directory, 'taken.epub')
+
+  // A folder with that name makes the last step fail
+  await mkdir(destination)
+  const before = await readdir(directory)
+
+  await expect(library.exportBook(book.id, all, destination)).rejects.toThrow(
+    /^Dogear cannot write to that folder, or the disk is full\.$/,
+  )
+
+  expect(await readdir(directory)).toEqual(before)
+
+  await rm(library.folder, { recursive: true })
+
+  await expect(library.exportBook(book.id, all, join(directory, 'out.epub'))).rejects.toThrow(
+    /^The library folder is missing\.$/,
+  )
 })
 
 test('a failed export leaves the file it would replace, and names no path', async () => {
