@@ -1,0 +1,338 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/wght-italic.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource/reenie-beanie';
+
+@custom-variant no-js (html:not(.js) &);
+
+/* Page colours, one block per reading theme. Page and ink match src/data/themes.ts. */
+
+:root {
+  color-scheme: light;
+  --page: #f4ecd8;
+  --ink: #433422;
+  --bar: #fbf6ea;
+  --line: #4334221f;
+  --soft: #433422b8;
+  --paper: #fffaf0;
+  --pen: #d8473b;
+  --hand: #2d55a8;
+  --marker-yellow: #f3cf4f99;
+  --marker-red: #ee8f8499;
+  --marker-green: #93cb9b99;
+  --marker-blue: #8fb6ea99;
+  --fold-paper: #e2d3ae;
+  --fold-shade: #0002;
+}
+
+:root[data-theme='light'] {
+  --page: #f8f7f3;
+  --ink: #292b26;
+  --bar: #fff;
+  --line: #292b261f;
+  --soft: #292b26b0;
+  --paper: #fff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #20221e;
+  --ink: #e3e5db;
+  --bar: #282b25;
+  --line: #e3e5db24;
+  --soft: #e3e5dbb0;
+  --paper: #2b2e27;
+  --pen: #ff8175;
+  --hand: #9dbcf5;
+  --marker-yellow: #8b7420;
+  --marker-red: #8d4039;
+  --marker-green: #3f7548;
+  --marker-blue: #37609a;
+  --fold-paper: #5d6154;
+  --fold-shade: #0005;
+}
+
+:root[data-theme='contrast'] {
+  color-scheme: dark;
+  --page: #000;
+  --ink: #fff;
+  --bar: #0c0c0c;
+  --line: #ffffff40;
+  --soft: #ffffffcc;
+  --paper: #111;
+  --pen: #ff8175;
+  --hand: #ffe34d;
+  --marker-yellow: #7a6500;
+  --marker-red: #8a2f26;
+  --marker-green: #226b30;
+  --marker-blue: #1f5299;
+  --fold-paper: #5d6154;
+  --fold-shade: #0005;
+}
+
+[data-color='yellow'] {
+  --marker: var(--marker-yellow);
+  --swatch: #e8c447;
+}
+
+[data-color='red'] {
+  --marker: var(--marker-red);
+  --swatch: #e5675c;
+}
+
+[data-color='green'] {
+  --marker: var(--marker-green);
+  --swatch: #69b474;
+}
+
+[data-color='blue'] {
+  --marker: var(--marker-blue);
+  --swatch: #6a9de0;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-bar: var(--bar);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-paper: var(--paper);
+  --color-pen: var(--pen);
+  --color-hand: var(--hand);
+  --color-swatch: var(--swatch);
+  --color-sticky: #f6dd7c;
+  --color-sticky-ink: #493e20;
+
+  --font-serif: 'Newsreader Variable', Georgia, serif;
+  --font-sans: 'Inter Variable', sans-serif;
+  --font-hand: 'Reenie Beanie', cursive;
+
+  --text-display: clamp(54px, 9.6vw, 150px);
+  --text-title: clamp(38px, 4.4vw, 66px);
+  --text-body: clamp(22px, 1.95vw, 29px);
+  --text-note: clamp(27px, 2.2vw, 36px);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 621px;
+  --breakpoint-md: 900px;
+  --breakpoint-xl: 1241px;
+
+  --shadow-figure: 0 0 0 1px var(--line), 0 40px 80px -50px #000a;
+  --shadow-popover: 0 18px 40px -14px #0006;
+  --shadow-timer: 0 8px 20px -12px #0006;
+  --shadow-sticky: 0 18px 30px -16px #0007;
+
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.1);
+
+  --animate-drop: drop 0.5s;
+  --animate-blink: blink 2s infinite;
+
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
+@layer base {
+  * {
+    min-width: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--page);
+  }
+
+  body {
+    overflow-x: clip;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 var(--text-body) / 1.45 var(--font-serif);
+    font-optical-sizing: auto;
+    transition:
+      background 0.5s,
+      color 0.5s;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pen);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* The book */
+
+  .book {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr);
+    padding-inline: clamp(18px, 3vw, 44px);
+  }
+
+  .book > * {
+    grid-column: 2;
+  }
+
+  @media (width >= 900px) {
+    .book {
+      grid-template-columns: 0 minmax(0, 1fr) 260px;
+      column-gap: 22px;
+    }
+  }
+
+  @media (width >= 1241px) {
+    .book {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 660px) minmax(0, 1fr);
+      column-gap: clamp(24px, 3.4vw, 56px);
+    }
+  }
+
+  .drop-cap::first-letter {
+    float: left;
+    padding: 0.08em 0.07em 0 0;
+    color: var(--pen);
+    font-size: 2.95em;
+    line-height: 0.74;
+  }
+
+  /* The folded corner */
+
+  .fold {
+    width: 54px;
+    height: 54px;
+    transition:
+      width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+      height 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+
+  .fold[aria-pressed='true'] {
+    width: 62px;
+    height: 62px;
+  }
+
+  .fold:hover {
+    width: 74px;
+    height: 74px;
+  }
+
+  .fold::before,
+  .fold::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .fold::before {
+    background: #a8976f;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  .fold::after {
+    background:
+      linear-gradient(225deg, #0000 50%, var(--fold-shade) 50%, #0000 64%), var(--fold-paper);
+    border-radius: 0 0 0 9px;
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+  }
+
+  /* Marker */
+
+  mark {
+    border-radius: 2px;
+    background: linear-gradient(var(--marker), var(--marker)) 0 55% / 100% 86% no-repeat;
+    color: inherit;
+    transition: background-size 1.1s cubic-bezier(0.5, 0, 0.2, 1) 0.25s;
+  }
+
+  .js mark:not(.is-seen) {
+    background-size: 0 86%;
+  }
+
+  mark.is-found {
+    animation: found 1s;
+  }
+
+  @keyframes found {
+    30% {
+      filter: brightness(0.8) saturate(1.8);
+    }
+  }
+
+  /* Handwriting */
+
+  .handwriting > span {
+    display: block;
+    clip-path: inset(-20% -10% -20% -5%);
+    transition: clip-path 1.3s cubic-bezier(0.4, 0, 0.5, 1) 0.7s;
+  }
+
+  .js .handwriting:not(.is-seen) > span {
+    clip-path: inset(-20% 100% -20% -5%);
+  }
+
+  /* Ink strokes. ink.ts measures the circle and sets --length. */
+
+  .ink {
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  .ink-circle svg {
+    position: absolute;
+    inset: -0.28em -0.42em -0.22em;
+    width: calc(100% + 0.84em);
+    height: calc(100% + 0.5em);
+    pointer-events: none;
+  }
+
+  .js .ink-circle path {
+    stroke-dasharray: var(--length);
+    transition: stroke-dashoffset 1.1s ease 0.5s;
+  }
+
+  .js .ink-circle:not(.is-seen) path {
+    visibility: hidden;
+    stroke-dashoffset: var(--length);
+  }
+
+  .js .ink-arrow path {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 0.8s ease 1.7s;
+  }
+
+  .js :not(.is-seen) > .ink-arrow path {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

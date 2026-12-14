@@ -1,0 +1,13 @@
+---
+import type { HighlightColor } from '@/data/highlights'
+
+interface Props {
+  color: HighlightColor
+  quote: string
+  id?: string
+}
+
+const { color, quote, id } = Astro.props
+---
+
+<mark data-color={color} data-note-id={id} data-reveal>{quote}</mark>
