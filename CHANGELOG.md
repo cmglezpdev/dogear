@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/cmglezpdev/dogear/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* **about:** show the version, update status and links on an About page ([#54](https://github.com/cmglezpdev/dogear/issues/54)) ([a22d049](https://github.com/cmglezpdev/dogear/commit/a22d04930d6397ea86b86065931059c6883e1c50))
+* **library:** edit a book's title, author and other details ([#50](https://github.com/cmglezpdev/dogear/issues/50)) ([4e27bfc](https://github.com/cmglezpdev/dogear/commit/4e27bfcf43aba055f241ac00c0c442917127a1db))
+* **library:** export a book with its highlights, notes and details ([#49](https://github.com/cmglezpdev/dogear/issues/49)) ([fde2241](https://github.com/cmglezpdev/dogear/commit/fde224187f3d1bb892554ce6afc3ce4483c59d0b))
+* **library:** show each book's format and line up the cards ([#46](https://github.com/cmglezpdev/dogear/issues/46)) ([d42a0a6](https://github.com/cmglezpdev/dogear/commit/d42a0a67ca24c2e4df052a56ae7ce5eb6284b2b7))
+* **timer:** add keyboard shortcuts, clear feedback and discard ([#47](https://github.com/cmglezpdev/dogear/issues/47)) ([55617ce](https://github.com/cmglezpdev/dogear/commit/55617ce24b99ae2cb587295a9d2c96df45ade980))
+* **updates:** find, download and install new versions from the app ([#52](https://github.com/cmglezpdev/dogear/issues/52)) ([30a0ef8](https://github.com/cmglezpdev/dogear/commit/30a0ef8685d40d1f08a1c882e052bf82a2769417))
+
 ## 0.1.0 (2026-12-11)
 
 
