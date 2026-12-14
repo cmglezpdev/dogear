@@ -28,14 +28,14 @@ function entryName(name: string): string {
   }
 }
 
-function readArchive(bytes: Uint8Array): Archive {
+function readArchive(bytes: Uint8Array, wanted?: (name: string) => boolean): Archive {
   const stored = new Set<string>()
 
   const files = unzipSync(bytes, {
     filter: (file) => {
       if (!file.compression) stored.add(file.name)
 
-      return true
+      return wanted?.(file.name) ?? true
     },
   })
 
@@ -112,8 +112,10 @@ function readPackage(archive: Archive): Package {
 }
 
 // What an import reads, so a book nobody edited compares equal.
-function heldDetails(archive: Archive): { title: string | null; author: string | null } {
+function heldDetails(bytes: Uint8Array): { title: string | null; author: string | null } {
   try {
+    const archive = readArchive(bytes, (name) => name === CONTAINER || name.endsWith('.opf'))
+
     const path = ContainerSchema.parse(xml.parse(readText(archive, CONTAINER))).container.rootfiles
       .rootfile['@_full-path']
 
@@ -342,25 +344,19 @@ function writeMarks(archive: Archive, pack: Package, marks: ExportMark[]): numbe
 }
 
 export function exportEpub(input: ExportInput): ExportOutput {
-  let archive: Archive = new Map()
-
-  try {
-    archive = readArchive(input.bytes)
-  } catch {
-    // Not a ZIP file. It can still be copied.
-  }
-
   const changed: Partial<Details> = changedDetails(
     input.details,
-    heldDetails(archive),
+    heldDetails(input.bytes),
     input.fallbackTitle,
   )
 
   if (!input.marks.length && !Object.keys(changed).length) return { bytes: null, unplaced: 0 }
 
+  let archive: Archive
   let pack: Package
 
   try {
+    archive = readArchive(input.bytes)
     pack = readPackage(archive)
   } catch (cause) {
     throw new Error('This EPUB is damaged, so Dogear cannot write your changes into it.', { cause })

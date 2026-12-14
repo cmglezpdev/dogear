@@ -294,6 +294,19 @@ test('entries that do not change keep their bytes, and mimetype stays first and 
   expect(Buffer.from(bytes.slice(30, 58)).toString()).toBe('mimetypeapplication/epub+zip')
 })
 
+test('a book with a damaged chapter is still copied when nothing changes', () => {
+  const source = Buffer.from(book({ 'one.xhtml': xhtml('<p>alpha beta</p>') }))
+  const name = 'EPUB/one.xhtml'
+
+  // Overwrite the start of the compressed chapter, which follows its name
+  source.fill(0xff, source.indexOf(name) + name.length, source.indexOf(name) + name.length + 8)
+
+  const input = { bytes: source, marks: [], fallbackTitle: 'garden' }
+
+  expect(exportEpub({ ...input, details: held }).bytes).toBeNull()
+  expect(() => exportEpub({ ...input, details: { ...held, title: 'New' } })).toThrow('damaged')
+})
+
 test('an exported book exports again, beside its earlier Notes chapter', () => {
   const source = book({ 'one.xhtml': xhtml('<p>alpha beta</p>') })
 
