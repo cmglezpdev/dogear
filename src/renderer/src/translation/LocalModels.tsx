@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, use, useState, useTransition, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { LocalApp, ModelChoice } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
@@ -12,12 +12,20 @@ interface Props {
   onChoose: (choice: ModelChoice) => void
 }
 
+const findApps = (): Promise<LocalApp[]> =>
+  window.dogear.findLocalApps().catch((error) => {
+    toast.error(`Could not look for local models. ${String(error)}`)
+
+    return []
+  })
+
 // The apps on this Mac that run models. It asks each time it appears, because the reader starts and
 // quits them outside Dogear.
 export function LocalModels({ choice, onChoose }: Props) {
-  const { apps, checking, check } = useLocalApps()
-  const models = apps?.flatMap((app) => app.models ?? []) ?? []
-  const gone = choice && models.length > 0 && !listedModel(models, choice.model)
+  const [apps, setApps] = useState(findApps)
+  // The last answer stays on the page during a new check.
+  const [checking, startCheck] = useTransition()
+  const check = (): void => startCheck(() => setApps(findApps()))
 
   return (
     <>
@@ -25,7 +33,9 @@ export function LocalModels({ choice, onChoose }: Props) {
         label="On this Mac"
         description={
           <div role="status" className="grid gap-1">
-            {apps ? <Status apps={apps} /> : 'Looking for Ollama and LM Studio…'}
+            <Suspense fallback="Looking for Ollama and LM Studio…">
+              <Status found={apps} />
+            </Suspense>
           </div>
         }
       >
@@ -35,49 +45,40 @@ export function LocalModels({ choice, onChoose }: Props) {
         </Button>
       </SettingRow>
 
-      {models.length > 0 && (
-        <ModelPicker
-          name="This Mac"
-          result={{ status: 'listed', models }}
-          choice={choice}
-          error={
-            gone ? `No app on this Mac has ${choice.model} now. Choose another model.` : undefined
-          }
-          onRetry={check}
-          onChoose={onChoose}
-        />
-      )}
+      <Suspense>
+        <Models found={apps} choice={choice} onRetry={check} onChoose={onChoose} />
+      </Suspense>
     </>
   )
 }
 
-function useLocalApps() {
-  // Null until the first answer. A new check keeps the last answer on the page.
-  const [apps, setApps] = useState<LocalApp[] | null>(null)
-  const [checking, setChecking] = useState(true)
-
-  const ask = useCallback(
-    () =>
-      window.dogear
-        .findLocalApps()
-        .then(setApps, (error) => toast.error(`Could not look for local models. ${String(error)}`))
-        .finally(() => setChecking(false)),
-    [],
-  )
-
-  useEffect(() => void ask(), [ask])
-
-  return {
-    apps,
-    checking,
-    check: () => {
-      setChecking(true)
-      void ask()
-    },
-  }
+interface ModelsProps extends Props {
+  found: Promise<LocalApp[]>
+  onRetry: () => void
 }
 
-function Status({ apps }: { apps: LocalApp[] }) {
+function Models({ found, choice, onRetry, onChoose }: ModelsProps) {
+  const models = use(found).flatMap((app) => app.models ?? [])
+
+  if (models.length === 0) return null
+
+  const gone = choice && !listedModel(models, choice.model)
+
+  return (
+    <ModelPicker
+      name="This Mac"
+      result={{ status: 'listed', models }}
+      choice={choice}
+      error={gone ? `No app on this Mac has ${choice.model} now. Choose another model.` : undefined}
+      onRetry={onRetry}
+      onChoose={onChoose}
+    />
+  )
+}
+
+function Status({ found }: { found: Promise<LocalApp[]> }) {
+  const apps = use(found)
+
   if (apps.length === 0)
     return (
       <span>

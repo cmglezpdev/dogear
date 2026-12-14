@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { z } from 'zod'
 import {
   BaseUrlSchema,
@@ -41,17 +41,17 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
   const refused = attempt?.kind === 'failed'
   const mode = saving ? 'saving' : !saved || replacing || newUrl || refused ? 'editing' : 'saved'
 
-  // A control that goes away or turns off loses the focus. It moves to the one in its place.
+  const form = useRef<HTMLFormElement>(null)
+  // The key field or Replace, whichever shows.
   const control = useRef<HTMLElement | null>(null)
-  const lastMode = useRef(mode)
 
-  useEffect(() => {
-    if (lastMode.current === mode) return
+  // A control that goes away loses the focus, and the one that takes its place gets it. The ref of
+  // the form is still empty when the form itself appears, so that moves no focus.
+  const place = useCallback((element: HTMLElement | null) => {
+    control.current = element
 
-    lastMode.current = mode
-
-    if (document.activeElement === document.body) control.current?.focus()
-  }, [mode])
+    if (form.current && document.activeElement === document.body) element?.focus()
+  }, [])
 
   const dismissFailure = (): void => {
     if (!refused) return
@@ -79,7 +79,14 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
 
     setErrors(input.success ? {} : z.flattenError(input.error).fieldErrors)
 
-    if (!input.success || !(await onSave(input.data))) return
+    if (!input.success) return
+
+    if (!(await onSave(input.data))) {
+      // Unless the reader went somewhere else during the check
+      if (form.current?.contains(document.activeElement)) control.current?.focus()
+
+      return
+    }
 
     setKey('')
     setEditedUrl(null)
@@ -91,7 +98,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
   const keyError = errors.key?.[0] ?? (attempt?.kind === 'failed' ? attempt.message : undefined)
 
   return (
-    <form noValidate aria-label={`${name} key`} className="divide-y" onSubmit={submit}>
+    <form ref={form} noValidate aria-label={`${name} key`} className="divide-y" onSubmit={submit}>
       {custom && (
         <SettingRow
           label="Base URL"
@@ -109,7 +116,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
               urlError ? 'provider-url-hint provider-url-error' : 'provider-url-hint'
             }
             aria-invalid={urlError ? true : undefined}
-            disabled={saving}
+            readOnly={saving}
             value={url}
             onChange={(event) => {
               setEditedUrl(event.target.value)
@@ -139,7 +146,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
             <span className="sr-only">Key that ends in {saved.lastFour}</span>
           </span>
           <Button
-            ref={(button) => void (control.current = button)}
+            ref={place}
             type="button"
             variant="outline"
             size="sm"
@@ -188,7 +195,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
           error={keyError}
         >
           <Input
-            ref={(input) => void (control.current = input)}
+            ref={place}
             id="provider-key"
             type="password"
             autoComplete="off"
@@ -197,7 +204,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
               keyError ? 'provider-key-hint provider-key-error' : 'provider-key-hint'
             }
             aria-invalid={keyError ? true : undefined}
-            disabled={saving}
+            readOnly={saving}
             value={key}
             onChange={(event) => {
               setKey(event.target.value)
@@ -205,7 +212,8 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
               dismissFailure()
             }}
           />
-          <Button type="submit" disabled={saving}>
+          {/* A disabled button would lose the focus. `submit` ignores a click during the check. */}
+          <Button type="submit" aria-disabled={saving} className="aria-disabled:opacity-50">
             {saving ? (
               <>
                 <Spinner aria-hidden="true" /> Checking…

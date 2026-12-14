@@ -1,6 +1,7 @@
-import { Fragment } from 'react'
+import { Suspense, use } from 'react'
 import {
   ProviderIdSchema,
+  type KeyedProviderId,
   type ModelChoice,
   type TranslationSettings as Translation,
 } from '@shared/contracts'
@@ -21,13 +22,12 @@ interface Props {
 }
 
 export function TranslationSettings({ settings, providerKeys, onChange }: Props) {
-  const { provider } = settings
-  const { keys, attempts, save, remove, dismiss } = providerKeys
+  const { provider, choices } = settings
 
   const model = {
     choice: modelInForce(settings),
     onChoose: (choice: ModelChoice) =>
-      onChange({ ...settings, choices: { ...settings.choices, [provider]: choice } }),
+      onChange({ ...settings, choices: { ...choices, [provider]: choice } }),
   }
 
   return (
@@ -73,25 +73,49 @@ export function TranslationSettings({ settings, providerKeys, onChange }: Props)
         {provider === 'local' ? (
           <LocalModels {...model} />
         ) : (
-          keys && (
-            // The key makes a new form for each provider, so a typed key never stays for the next one.
-            <Fragment key={provider}>
-              <KeyForm
-                provider={provider}
-                saved={keys[provider]}
-                attempt={attempts[provider]}
-                onSave={save}
-                onRemove={() => remove(provider)}
-                onDismiss={() => dismiss(provider)}
-              />
-
-              {keys[provider] && (
-                <ProviderModels provider={provider} saved={keys[provider]} {...model} />
-              )}
-            </Fragment>
-          )
+          <Suspense>
+            {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
+            <KeyedProvider
+              key={provider}
+              provider={provider}
+              providerKeys={providerKeys}
+              {...model}
+            />
+          </Suspense>
         )}
       </div>
     </section>
+  )
+}
+
+interface KeyedProps {
+  provider: KeyedProviderId
+  providerKeys: ProviderKeys
+  choice: ModelChoice | null
+  onChoose: (choice: ModelChoice) => void
+}
+
+function KeyedProvider({ provider, providerKeys, choice, onChoose }: KeyedProps) {
+  const { listed, changed, attempts, save, remove, dismiss } = providerKeys
+  const keys = changed ?? use(listed)
+  const saved = keys?.[provider]
+
+  return (
+    keys && (
+      <>
+        <KeyForm
+          provider={provider}
+          saved={saved}
+          attempt={attempts[provider]}
+          onSave={save}
+          onRemove={() => remove(provider)}
+          onDismiss={() => dismiss(provider)}
+        />
+
+        {saved && (
+          <ProviderModels provider={provider} saved={saved} choice={choice} onChoose={onChoose} />
+        )}
+      </>
+    )
   )
 }

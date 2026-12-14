@@ -1,5 +1,5 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -147,7 +147,7 @@ async function answerProviders(app: ElectronApplication, ids: string[]): Promise
   }, ids)
 }
 
-// The function it returns waits until the page has the answer to the next request of main.
+// The function it returns waits until the page has drawn the answer to the next request of main.
 async function followNextAnswer(
   app: ElectronApplication,
   page: Page,
@@ -175,8 +175,13 @@ async function followNextAnswer(
   return async () => {
     await read.evaluate(({ answer }) => answer)
 
-    // Main answers the page in order, so the list came before this
-    await page.evaluate(() => window.dogear.listKeys())
+    await page.evaluate(async () => {
+      // Main answers the page in order, so the list came before this
+      await window.dogear.listKeys()
+
+      // React draws what it got before the second frame
+      for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+    })
   }
 }
 
@@ -250,6 +255,50 @@ test('a refused key is not saved, and an earlier key stays', () =>
     await section(page).getByLabel('API key').fill(OTHER_KEY)
     await section(page).getByRole('button', { name: 'Save' }).click()
     await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
+  }))
+
+test('the focus goes to what takes the place of a control, and stays during a check', () =>
+  withProvider(async ({ provider, page }) => {
+    const key = section(page).getByLabel('API key')
+    const button = (name: string) => section(page).getByRole('button', { name })
+
+    // A form that appears takes no focus
+    await choose(page, 'Custom')
+    await expect(section(page).getByRole('radio', { name: 'Custom' })).toBeFocused()
+
+    const release = provider.hold()
+
+    await section(page).getByLabel('Base URL').fill(provider.url)
+    await key.fill(KEY)
+    await key.press('Enter')
+    await expect(button('Checking…')).toBeVisible()
+    await expect(key).toBeFocused()
+    // Nor does it send the key twice
+    await page.keyboard.press('Enter')
+    release()
+    await expect(button('Replace')).toBeFocused()
+    // The check of the key, then the list of models
+    await expect.poll(() => provider.requests.length).toBe(2)
+
+    await page.keyboard.press('Enter')
+    await expect(key).toBeFocused()
+    await button('Cancel').click()
+    await expect(button('Replace')).toBeFocused()
+    await button('Remove').click()
+    await expect(key).toBeFocused()
+  }))
+
+test('keys that cannot be read leave the rest of the app working', () =>
+  withProvider(async ({ data, relaunch }) => {
+    await mkdir(join(data, 'keys.json'))
+
+    const page = await relaunch()
+
+    await expect(page.getByText('Dogear cannot read its saved keys.')).toBeVisible()
+    await openSettings(page)
+    await choose(page, 'OpenAI')
+    await expect(section(page).getByRole('radio', { name: 'OpenAI' })).toBeChecked()
+    await expect(section(page).getByLabel('API key')).toBeHidden()
   }))
 
 test('a key that cannot be checked is saved and says so', () =>
@@ -338,11 +387,11 @@ test('a save that ends after another provider is chosen stays with its own', () 
     await choose(page, 'Custom')
     await saveCustom(page, provider.url, 'sk-wrong-0000')
     await expect(section(page).getByRole('button', { name: 'Checking…' })).toBeDisabled()
-    await expect(section(page).getByLabel('API key')).toBeDisabled()
-    await expect(section(page).getByLabel('Base URL')).toBeDisabled()
+    await expect(section(page).getByLabel('API key')).not.toBeEditable()
+    await expect(section(page).getByLabel('Base URL')).not.toBeEditable()
 
     await choose(page, 'OpenAI')
-    await expect(section(page).getByLabel('API key')).toBeEnabled()
+    await expect(section(page).getByLabel('API key')).toBeEditable()
     await expect(section(page).getByLabel('API key')).toHaveValue('')
 
     await choose(page, 'Custom')

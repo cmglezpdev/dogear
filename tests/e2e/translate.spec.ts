@@ -273,6 +273,7 @@ test('a phrase of an EPUB is translated, and highlighting and commenting still w
     provider.reply = null
     await to(page).press('Enter')
     await expect(result(page)).toHaveText('Translating…')
+    await expect.poll(() => provider.asked.length).toBe(3)
 
     const book = await page.locator('.epub-content').boundingBox()
 
