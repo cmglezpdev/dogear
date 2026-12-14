@@ -2,8 +2,6 @@
 
 Local Electron reader for PDF and EPUB books. Setup and commands are in `README.md`; packaging, signing and releases are in `docs/release.md`. Write code, commits, docs and UI copy in English. Leave `.claude/settings.json` alone.
 
-Accounts, sync, MCP, library search and full-text book search are out of scope. Notes search is part of the app. The app makes one kind of network request: main checks GitHub for a new version of Dogear and downloads it. Add no other.
-
 ## Checks and proof
 
 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A change only to the landing page in `site/` runs just the `site` job: lint, `pnpm --dir site check` and `pnpm --dir site build`. A new check also goes in `.github/workflows/ci.yml`.
@@ -28,6 +26,7 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 - Main validates every IPC payload with zod and rejects calls from subframes.
 - Main pushes to the renderer only through `onUpdate`, which hands over the status and never the IPC event.
 - Only `src/main/updater.ts` talks to the update server. The feed comes from `publish` in `electron-builder.yml`, with no override.
+- The renderer never contacts an AI provider. It sends an API key once, to save it, and no IPC answer or error holds one.
 - Book bytes travel over `dogear://`, never over IPC.
 - Use the built-in `node:sqlite`, never a native SQLite package.
 - `out/` must hold everything the packaged app reads at run time. The asar has only `out/` and `package.json`.
@@ -40,6 +39,8 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 - Main writes edited details into the stored copy, so its bytes no longer match the id. Change a PDF only by appending to it, because the open reader and digital signatures depend on the bytes before.
 - An export writes a new file and never the stored one.
 - Anchor every feature that points into a book on `Locator`. Store PDF geometry as 0..1 fractions of the page.
+- API keys live only in `keys.json`, encrypted together with the provider and the address they are for. Take the address from the decrypted value. Never put a key in `dogear.db`, which `scripts/seed-dev.mjs` copies.
+- A development run uses a mock Keychain. A packaged app must never use it, except in E2E.
 - Store reading facts only (`page_visits`, `reading_sessions`). Totals, streaks and heatmaps are queries.
 - Main computes every date from its clock. The renderer never sends one.
 - Annotation bodies are Markdown. Never store or render them as HTML.

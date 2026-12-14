@@ -11,6 +11,7 @@ import {
   ExportRequestSchema,
   PageVisitSchema,
   ProgressSchema,
+  ProviderIdSchema,
   ReadingSessionSchema,
   SaveDetailsSchema,
   SessionIdSchema,
@@ -26,12 +27,22 @@ import { isExternalLink } from './links'
 import { serveBook } from './protocol'
 import { background, icon, showDockIcon, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
+import { cipher } from './translation/cipher'
+import { KeyStore } from './translation/keys'
+import { saveKey } from './translation/saveKey'
 import { createUpdater } from './updater'
 
 // The main bundle is `<checkout>/out/main/index.js`.
 const userData = dataFolder(process.env, app.isPackaged, resolve(import.meta.dirname, '../..'))
 
 if (userData) app.setPath('userData', userData)
+
+// A development run encrypts with a fixed key, so it never touches the Keychain item of the
+// installed app. A packaged app always uses the real one.
+if (!app.isPackaged) {
+  app.commandLine.appendSwitch('use-mock-keychain')
+  if (process.platform === 'linux') app.commandLine.appendSwitch('password-store', 'basic')
+}
 
 // Privileged book protocol
 
@@ -218,6 +229,13 @@ void app.whenReady().then(() => {
 
     return settings
   })
+
+  // Translation
+  const keys = new KeyStore(data, cipher)
+
+  register('keys:list', () => keys.list())
+  register('keys:save', (input) => saveKey(input, { cipher, keys }))
+  register('keys:remove', (input) => keys.remove(ProviderIdSchema.parse(input)))
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
