@@ -17,13 +17,15 @@ On a Mac with Apple Silicon, run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/cmglezpdev/dogear/main/install.sh | sh
 ```
 
-The script downloads the latest release, checks its signature, installs it in `/Applications` and opens it. Run the same command to upgrade. It quits every running copy first, and your library stays where it is.
+The script downloads the latest release, checks its signature, installs it in `/Applications` and opens it. Your library stays where it is.
+
+From then on you update from the app. It looks for a new version when you use it, at most once an hour. When it finds one, **Update available** appears in the library. Choose it to read what changed, then **Download update** and **Restart to update**. You can also ignore it, or check from **Settings**. Version 0.1.0 has no updater, so run the command above once to upgrade it. The command upgrades any other version too, and it quits every running copy first.
 
 Dogear is self-signed and not notarized by Apple, so macOS refuses to open a copy that a browser downloads. A copy that the script installs opens normally. See [releases and installation](docs/release.md#install-a-release) to pick a version or another folder.
 
 ## Privacy
 
-Your books, notes and reading history stay on your Mac, in `~/Library/Application Support/dogear`. Dogear has no account or sync, and the app makes no network requests.
+Your books, notes and reading history stay on your Mac, in `~/Library/Application Support/dogear`. Dogear has no account or sync. The app contacts only GitHub, to look for a new version and to download it when you ask. It sends nothing about you, your books or your reading. GitHub sees your IP address, as any website does.
 
 ## Develop
 
@@ -55,6 +57,7 @@ pnpm test:e2e
 | --- | --- |
 | `pnpm verify:dev` | Starts the development app and checks for renderer errors |
 | `pnpm verify:reading-time` | Checks the timer over every sequence of actions up to a bound |
+| `pnpm verify:updater` | Builds signed test versions and checks which updates the app installs and refuses (macOS) |
 | `pnpm fixtures` | Regenerates the PDF and EPUB test books |
 | `pnpm icons` | Regenerates the app icon from `design/icons/icon.html` |
 | `pnpm dist` | Builds the signed app, dmg and zip ([signing and releases](docs/release.md)) |

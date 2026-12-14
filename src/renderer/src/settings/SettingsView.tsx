@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { UpdateSection } from '@/updates/UpdateSection'
 import { shortcutOf, shortcutText } from './shortcuts'
 
 const rows = [
@@ -159,6 +160,8 @@ export function SettingsView({ settings, onChange }: Props) {
           Reset to defaults
         </Button>
       </section>
+
+      <UpdateSection />
     </main>
   )
 }

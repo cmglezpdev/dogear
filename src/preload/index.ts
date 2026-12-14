@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { DogearAPI } from '@shared/contracts'
+import type { DogearAPI, UpdateStatus } from '@shared/contracts'
 
 const api: DogearAPI = {
   recordPageVisit: (input) => ipcRenderer.invoke('reading:visit', input),
@@ -26,6 +26,18 @@ const api: DogearAPI = {
   openBook: (id) => ipcRenderer.invoke('books:open', id),
   saveProgress: (progress) => ipcRenderer.invoke('books:progress', progress),
   exportBook: (input) => ipcRenderer.invoke('books:export', input),
+
+  getUpdate: () => ipcRenderer.invoke('updates:get'),
+  checkForUpdate: () => ipcRenderer.invoke('updates:check'),
+  downloadUpdate: () => ipcRenderer.invoke('updates:download'),
+  installUpdate: () => ipcRenderer.invoke('updates:install'),
+  onUpdate: (listener) => {
+    const receive = (_event: unknown, status: UpdateStatus): void => listener(status)
+
+    ipcRenderer.on('updates:status', receive)
+
+    return () => ipcRenderer.off('updates:status', receive)
+  },
 }
 
 contextBridge.exposeInMainWorld('dogear', api)

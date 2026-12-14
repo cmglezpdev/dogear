@@ -21,6 +21,12 @@ mac:
   identity: null
   hardenedRuntime: false
   notarize: false
+  extendInfo:
+    # Squirrel refuses an older build, even when the feed gives it a newer version number.
+    ElectronSquirrelPreventDowngrades: true
 afterPack: scripts/sign-mac.mjs
-# Dogear has no updater, so electron-builder writes no update feed.
-publish: null
+# The feed of the in-app updater. electron-builder writes it to app-update.yml inside the app, and writes
+# latest-mac.yml, which the app reads from the newest published release.
+publish:
+  provider: generic
+  url: https://github.com/cmglezpdev/dogear/releases/latest/download

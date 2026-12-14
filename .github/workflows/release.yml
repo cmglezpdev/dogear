@@ -10,6 +10,7 @@ on:
       - electron.vite.config.ts
       - scripts/sign-mac.mjs
       - scripts/create-signing-cert.sh
+      - scripts/release-notes.mjs
       - install.sh
       - resources/**
       - package.json
@@ -60,8 +61,21 @@ jobs:
       - name: Create a throwaway certificate for a test build
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: scripts/create-signing-cert.sh "$RUNNER_TEMP/dogear-signing"
+      # latest-mac.yml carries these notes, and the app shows them before it downloads the update.
+      - name: Write the release notes
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release-notes.md"
+          else
+            printf '### Features\n\n* Test build\n' > "$RUNNER_TEMP/release-notes.md"
+          fi
       - name: Build the signed app
-        run: DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing" pnpm dist
+        run: |
+          DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing" pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          if ! grep '^releaseNotes:' dist/latest-mac.yml; then
+            echo '::error::dist/latest-mac.yml has no release notes.'
+            exit 1
+          fi
       - name: Verify the app signature
         run: |
           codesign --verify --deep --strict dist/mac-arm64/Dogear.app
@@ -96,6 +110,7 @@ jobs:
           path: |
             dist/Dogear-*-arm64.dmg
             dist/Dogear-*-arm64.zip
+            dist/latest-mac.yml
           if-no-files-found: error
       - name: Remove the signing certificate
         if: always()
@@ -113,7 +128,7 @@ jobs:
         with:
           name: macos-arm64
           path: dist
-      - name: Upload the dmg and the zip and publish the release
+      - name: Upload the dmg, the zip and the update feed and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -122,5 +137,5 @@ jobs:
             echo "$GITHUB_REF_NAME is already published."
             exit 0
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/Dogear-*-arm64.dmg dist/Dogear-*-arm64.zip --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/Dogear-*-arm64.dmg dist/Dogear-*-arm64.zip dist/latest-mac.yml --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

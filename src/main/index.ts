@@ -25,6 +25,7 @@ import { isExternalLink } from './links'
 import { serveBook } from './protocol'
 import { background, icon, showDockIcon, showWindow, startInBackground } from './background'
 import { ProgressWriter } from './progress'
+import { createUpdater } from './updater'
 
 // The main bundle is `<checkout>/out/main/index.js`.
 const userData = dataFolder(process.env, app.isPackaged, resolve(import.meta.dirname, '../..'))
@@ -102,7 +103,9 @@ void app.whenReady().then(() => {
   showDockIcon()
   mkdirSync(data, { recursive: true })
   // DOGEAR_NOW starts the app's clock at a chosen instant. Automated tests use it to read on different days.
-  db = new LibraryDatabase(join(data, 'dogear.db'), clockFromEnv(process.env.DOGEAR_NOW))
+  const clock = clockFromEnv(process.env.DOGEAR_NOW)
+
+  db = new LibraryDatabase(join(data, 'dogear.db'), clock)
   const library = new Library(db, data)
 
   progress = new ProgressWriter(db)
@@ -204,6 +207,21 @@ void app.whenReady().then(() => {
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
   register('reading:discard', (input) => db.reading.discardSession(SessionIdSchema.parse(input)))
   register('reading:stats', () => db.reading.stats())
+
+  // Updates
+  const updater = createUpdater({
+    clock,
+    publish: (status) => {
+      for (const win of BrowserWindow.getAllWindows())
+        win.webContents.send('updates:status', status)
+    },
+  })
+
+  register('updates:get', () => updater.status())
+  register('updates:check', () => updater.check())
+  register('updates:download', () => updater.download())
+  register('updates:install', () => updater.install())
+  app.on('browser-window-focus', () => updater.checkIfDue())
 
   createWindow()
 })
