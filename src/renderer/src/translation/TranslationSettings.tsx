@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ProviderIdSchema, type ProviderId, type SavedKeys, type SaveKey } from '@shared/contracts'
-import { providers } from '@shared/providers'
+import {
+  ProviderIdSchema,
+  type ProviderId,
+  type SavedKeys,
+  type SaveKey,
+  type TranslationSettings as Translation,
+} from '@shared/contracts'
+import { modelInForce, providerName, providers } from '@shared/providers'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm, type SaveAttempt } from './KeyForm'
-import { ProviderLogo } from './ProviderLogo'
+import { Logo } from './Logo'
+import { ModelPicker } from './ModelPicker'
 import { SettingRow } from './SettingRow'
 
 interface Props {
-  provider: ProviderId
-  onProvider: (provider: ProviderId) => void
+  settings: Translation
+  onChange: (settings: Translation) => void
 }
 
-export function TranslationSettings({ provider, onProvider }: Props) {
+export function TranslationSettings({ settings, onChange }: Props) {
+  const { provider } = settings
   const [keys, setKeys] = useState<SavedKeys | null>(null)
+  const saved = keys?.[provider]
 
   // Per provider, so a save that ends after the reader chose another provider stays with its own.
   const [attempts, setAttempts] = useState<Partial<Record<ProviderId, SaveAttempt>>>({})
@@ -40,7 +49,7 @@ export function TranslationSettings({ provider, onProvider }: Props) {
 
       const message =
         result.status === 'refused'
-          ? `${nameOf(input)} refused this key. Check it and try again.`
+          ? `${providerName(input)} refused this key. Check it and try again.`
           : 'This Mac cannot encrypt the key, so Dogear did not save it.'
 
       setAttempt(input.provider, { kind: 'failed', message })
@@ -84,12 +93,12 @@ export function TranslationSettings({ provider, onProvider }: Props) {
             onValueChange={(value) => {
               const next = ProviderIdSchema.safeParse(value)
 
-              if (next.success) onProvider(next.data)
+              if (next.success) onChange({ ...settings, provider: next.data })
             }}
           >
             {ProviderIdSchema.options.map((id) => (
               <ToggleGroupItem key={id} value={id}>
-                <ProviderLogo provider={id} />
+                <Logo id={id} />
                 {providers[id].name}
               </ToggleGroupItem>
             ))}
@@ -101,17 +110,26 @@ export function TranslationSettings({ provider, onProvider }: Props) {
           <KeyForm
             key={provider}
             provider={provider}
-            saved={keys[provider]}
+            saved={saved}
             attempt={attempts[provider]}
             onSave={save}
             onRemove={remove}
             onDismiss={() => setAttempt(provider)}
           />
         )}
+
+        {saved && (
+          <ModelPicker
+            key={`${provider} model`}
+            provider={provider}
+            saved={saved}
+            choice={modelInForce(settings)}
+            onChoose={(choice) =>
+              onChange({ ...settings, choices: { ...settings.choices, [provider]: choice } })
+            }
+          />
+        )}
       </div>
     </section>
   )
 }
-
-const nameOf = (input: SaveKey): string =>
-  input.provider === 'custom' ? new URL(input.baseUrl).host : providers[input.provider].name
