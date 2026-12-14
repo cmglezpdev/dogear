@@ -103,10 +103,13 @@ const silence = ({ signal }: RequestInit): Promise<Response> =>
 
 function translatorFor(
   provider: ProviderId,
-  { effort = null, timeLimit }: { effort?: Effort | null; timeLimit?: number } = {},
+  {
+    model = providers[provider].defaultModel?.model ?? 'llama-4',
+    effort = null,
+    timeLimit,
+  }: { model?: string; effort?: Effort | null; timeLimit?: number } = {},
 ): Translator {
   const baseUrl = providers[provider].baseUrl ?? CUSTOM_URL
-  const model = providers[provider].defaultModel?.model ?? 'llama-4'
 
   return new Translator(
     { read: async (id) => (id === provider ? { provider, baseUrl, key: KEY } : null) },
@@ -241,6 +244,18 @@ test.each(ProviderIdSchema.options)('%s gets no effort when none is stored', asy
     expect(sent[0].body).not.toHaveProperty(field)
 })
 
+test.each([
+  ['gpt-6-luna', { effort: 'none' }],
+  ['gpt-6.1-sol', { effort: 'low' }],
+  ['gpt-4.1', undefined],
+])('OpenAI runs %s with the least reasoning it allows, and no summary', async (model, expected) => {
+  const sent = answerWith(() => json(answers.openai('hola')))
+
+  await translate(translatorFor('openai', { model, effort: 'none' }))
+
+  expect(sent[0].body.reasoning).toEqual(expected)
+})
+
 test('a word that the page splits is whole in the request', async () => {
   const sent = answerWith(() => json(chat('la biblioteca')))
 
@@ -278,7 +293,13 @@ test('without a key, or without a model, nothing is sent', async () => {
 
 test.each<[string, number, unknown, string, string | null]>([
   ['a refused key', 401, { error: { message: `Bad key ${KEY}` } }, 'refused', null],
-  ['a forbidden key', 403, {}, 'refused', null],
+  [
+    'a 403 about the account',
+    403,
+    { error: { message: 'Add a card.' } },
+    'rejected',
+    'Add a card.',
+  ],
   ['no credits', 402, { error: { message: 'Add credits.' } }, 'limited', 'Add credits.'],
   ['many requests', 429, { error: 'Slow down.' }, 'limited', 'Slow down.'],
   ['an unknown model', 404, { message: 'No such model.' }, 'rejected', 'No such model.'],

@@ -8,7 +8,6 @@ import {
 import { modelInForce, providerName } from '@shared/providers'
 import { joinHyphens } from './joinHyphens'
 import type { KeyStore } from './keys'
-import { refusesKey } from './request'
 
 interface Failure {
   reason: TranslateFailure
@@ -42,8 +41,9 @@ function detailOf(body: string, key: string): string | null {
 
 function failureOf(response: Response, body: string, key: string): Failure {
   if (response.ok) return { reason: 'unusable', detail: null }
-  if (refusesKey(response)) return { reason: 'refused', detail: null }
+  if (response.status === 401) return { reason: 'refused', detail: null }
 
+  // A 403 can be about the account or the model and not the key, so the provider's reason shows.
   return {
     reason: [402, 429].includes(response.status) ? 'limited' : 'rejected',
     detail: detailOf(body, key),
