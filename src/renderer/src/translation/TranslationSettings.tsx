@@ -5,6 +5,7 @@ import {
   type TranslationSettings as Translation,
 } from '@shared/contracts'
 import { modelInForce, providers } from '@shared/providers'
+import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
 import { Logo } from './Logo'
@@ -72,34 +73,41 @@ export function TranslationSettings({ settings, providerKeys, onChange }: Props)
 
 function ProviderSettings({ settings, providerKeys, onChange }: Props) {
   const { provider, choices } = settings
-  const { listed, changed, attempts, save, remove, dismiss } = providerKeys
+  const { listed, retry, changed, attempts, save, remove, dismiss } = providerKeys
   const keys = changed ?? use(listed)
   const saved = keys?.[provider]
 
   const choose = (choice: ModelChoice): void =>
     onChange({ ...settings, choices: { ...choices, [provider]: choice } })
 
+  if (!keys)
+    return (
+      <SettingRow label="API key" description="Dogear could not read the saved keys.">
+        <Button variant="outline" size="sm" onClick={retry}>
+          Try again
+        </Button>
+      </SettingRow>
+    )
+
   return (
-    keys && (
-      <>
-        <KeyForm
+    <>
+      <KeyForm
+        provider={provider}
+        saved={saved}
+        attempt={attempts[provider]}
+        onSave={save}
+        onRemove={() => remove(provider)}
+        onDismiss={() => dismiss(provider)}
+      />
+
+      {saved && (
+        <ModelPicker
           provider={provider}
           saved={saved}
-          attempt={attempts[provider]}
-          onSave={save}
-          onRemove={() => remove(provider)}
-          onDismiss={() => dismiss(provider)}
+          choice={modelInForce(settings)}
+          onChoose={choose}
         />
-
-        {saved && (
-          <ModelPicker
-            provider={provider}
-            saved={saved}
-            choice={modelInForce(settings)}
-            onChoose={choose}
-          />
-        )}
-      </>
-    )
+      )}
+    </>
   )
 }
