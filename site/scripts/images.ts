@@ -134,7 +134,7 @@ function cardHTML(reader: string): string {
       .fold { position: absolute; top: 0; right: 0; width: 132px; height: 132px; z-index: 2 }
       .brand { position: absolute; left: 64px; top: 50px; display: flex; align-items: center; gap: 14px; font: 600 34px var(--font-sans, 'Inter Variable'); letter-spacing: -0.02em }
       .brand svg { width: 44px; height: 44px }
-      .title { position: absolute; left: 60px; top: 132px; width: 720px; font-size: 118px; line-height: 0.98; letter-spacing: -0.035em }
+      .title { position: absolute; left: 60px; top: 140px; width: 600px; font-size: 118px; line-height: 0.98; letter-spacing: -0.035em }
       .what { position: absolute; left: 64px; bottom: 50px; font-size: 38px; line-height: 1.2 }
       .sheet { position: absolute; left: 492px; top: 392px; width: 780px; height: 320px; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -20px #0008; transform: rotate(-2.5deg) }
       .sheet img { position: absolute; left: -164px; top: -572px; width: 1400px; max-width: none; clip-path: inset(592px 470px 0 140px) }

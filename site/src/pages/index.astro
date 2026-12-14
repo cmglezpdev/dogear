@@ -31,12 +31,11 @@ import { links, version } from '@/site'
     <Hero />
     <NotesPanel />
 
-    <SectionTitle>Write in the margins</SectionTitle>
+    <SectionTitle>Argue with the author</SectionTitle>
     <p>
-      <Highlight color="yellow" quote="Four" />{' '}
-      <Highlight color="red" quote="highlight" />{' '}
-      <Highlight color="green" quote="colours," />{' '}
-      <Highlight {...notes.pen} />
+      <Highlight color="yellow" quote="Highlight the good lines," />{' '}
+      <Highlight color="red" quote="comment on the wrong ones" />{' '}
+      and <Highlight {...notes.draw} /> Find any note later by word or colour.
     </p>
     <Figure
       src={readerImage}
@@ -46,25 +45,29 @@ import { links, version } from '@/site'
       <StickyNote />
     </Figure>
 
-    <SectionTitle>See your year</SectionTitle>
-    <p>Pages, minutes and streaks. <Highlight {...notes.squares} /></p>
+    <SectionTitle>Did you read today?</SectionTitle>
+    <p>
+      Dogear counts the pages you read, not the ones you skip. <Highlight {...notes.gap} />
+    </p>
     <Figure
       src={statisticsImage}
       alt="Dogear statistics with a 25 day streak and a calendar of reading days"
       loading="lazy"
     />
 
-    <SectionTitle>Keep it to yourself</SectionTitle>
-    <p>No account, no cloud. <Highlight {...notes.exported} /></p>
+    <SectionTitle>Yours, even without Dogear</SectionTitle>
+    <p>
+      Your books and notes stay on your Mac, with no account. <Highlight {...notes.exported} />
+    </p>
 
-    <SectionTitle id="install">Turn the page</SectionTitle>
+    <SectionTitle id="install">Start with the book you never finished</SectionTitle>
     <div class="relative">
       <InstallCommand class="mt-6.5" />
       <p class="text-[0.82em] text-soft">
-        Free, for Macs with Apple silicon.{' '}
+        Paste it in Terminal. Free, for Macs with Apple silicon.{' '}
         <a class="underline underline-offset-3" href={links.source}>Source on GitHub</a>
       </p>
-      <MarginNote tilt={-5}>that took you <span data-time>00:00</span></MarginNote>
+      <MarginNote tilt={-5}>you read all this in <span data-time>00:00</span></MarginNote>
     </div>
   </main>
 

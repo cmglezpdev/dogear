@@ -19,7 +19,7 @@ export function startCopy(): void {
       button.textContent = isCopied ? 'Copied' : 'Press ⌘C'
 
       status.textContent = isCopied
-        ? 'Install command copied'
+        ? 'Install command copied. Paste it in Terminal'
         : 'Install command selected. Press Command C to copy it'
 
       clearTimeout(resetting)

@@ -1,7 +1,7 @@
 {
   "name": "Dogear",
   "short_name": "Dogear",
-  "description": "A free PDF and EPUB reader for Mac that opens on the page where you stopped.",
+  "description": "A free PDF and EPUB reader for Mac, for people who write in their books.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#f4ecd8",

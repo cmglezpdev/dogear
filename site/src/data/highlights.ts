@@ -15,28 +15,28 @@ export interface Note {
 }
 
 export const notes = {
-  stopped: {
-    id: 'stopped',
+  list: {
+    id: 'list',
     color: 'yellow',
-    quote: 'It opens on the page where you stopped.',
-    comment: 'The whole idea.',
+    quote: 'Every line you mark lands in a list beside the page.',
+    comment: 'This list. Click a note.',
   },
-  pen: {
-    id: 'pen',
+  draw: {
+    id: 'draw',
     color: 'blue',
-    quote: 'a pen and sticky notes.',
+    quote: 'draw on the PDF.',
     comment: 'Angry circles, finally.',
   },
-  squares: {
-    id: 'squares',
+  gap: {
+    id: 'gap',
     color: 'green',
-    quote: 'Every day you read fills a square.',
-    comment: '25 days in a row!',
+    quote: 'Miss a day and it leaves a gap.',
+    comment: '25 days and counting.',
   },
   exported: {
     id: 'exported',
     color: 'red',
-    quote: 'Export a book whenever you want.',
-    comment: 'Notes go with it.',
+    quote: 'Export a book and your notes go inside the file, so other apps can open them.',
+    comment: 'No hostages.',
   },
 } satisfies Record<string, Note>

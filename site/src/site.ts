@@ -15,9 +15,9 @@ export const meta = {
   name: 'Dogear',
   title: 'Dogear · PDF and EPUB reader for Mac',
   description:
-    'A free PDF and EPUB reader for Mac. It opens on the page where you stopped, keeps your highlights and notes, and times your reading. No account, no cloud.',
+    'A free PDF and EPUB reader for Mac, for people who write in their books. Highlight, comment, draw on PDFs, and export your notes inside the file. No account.',
   imageAlt:
-    'Dogear, a PDF and EPUB reader for Mac. The title says “Fold the page. Find it again.” above a page of Walden with a highlight and a pen stroke.',
+    'Dogear, a PDF and EPUB reader for Mac. The title says “Write in your books.” above a page of Walden with a highlight and a pen stroke.',
   keywords: [
     'Dogear',
     'PDF reader for Mac',
