@@ -4,7 +4,7 @@ import { createServer, type IncomingHttpHeaders } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiKeySchema, BaseUrlSchema, SaveKeySchema, type ProviderId } from '@shared/contracts'
 import { checkKey, type KeyCheck } from '@main/translation/checkKey'
 import { KeyStore, type Cipher } from '@main/translation/keys'
@@ -327,6 +327,18 @@ test('only 401 and 403 refuse a key, and a redirect is not followed', async () =
     })
 })
 
+test('a key stays refused when the connection breaks after the status', async () => {
+  const body = new ReadableStream({ cancel: () => Promise.reject(new Error('reset')) })
+
+  vi.stubGlobal('fetch', async () => new Response(body, { status: 401 }))
+
+  try {
+    expect(await checkKey('custom', groq.baseUrl, KEY)).toBe('refused')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test('a provider that cannot be reached leaves the key unchecked', async () => {
   let closed = ''
 
@@ -381,6 +393,17 @@ test('an unchecked key is saved and says so, and a refused one leaves the earlie
   ).toEqual({ status: 'refused' })
 
   expect(await keys.read('custom')).toEqual(groq)
+})
+
+test('a payload that is not valid is refused without quoting it', async () => {
+  const error = await saveKey(
+    { provider: 'openai', key: KEY, [KEY]: true },
+    { cipher: testCipher(), keys: open(), check: async () => 'accepted' },
+  ).catch((reason: unknown) => reason)
+
+  expect(error).toBeInstanceOf(Error)
+  expect(String(error)).not.toContain(KEY)
+  expect(await readdir(folder)).toEqual([])
 })
 
 test('without encryption nothing is sent or saved', async () => {

@@ -203,7 +203,7 @@ async function fetchModels({ provider, baseUrl, key }: Credential): Promise<List
     const response = await get(provider, baseUrl + path, sendsKey ? key : null)
 
     if (!response.ok) {
-      await response.body?.cancel()
+      await response.body?.cancel().catch(() => undefined)
 
       return failed(sendsKey && refusesKey(response) ? 'refused' : 'unusable')
     }

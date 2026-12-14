@@ -12,9 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { SettingRow } from './SettingRow'
-
-export type SaveAttempt =
-  { kind: 'saving' } | { kind: 'failed'; message: string } | { kind: 'unchecked' }
+import type { SaveAttempt } from './useProviderKeys'
 
 interface Props {
   provider: ProviderId
@@ -31,7 +29,9 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
   const custom = provider === 'custom'
 
   const [key, setKey] = useState('')
-  const [url, setUrl] = useState(custom ? (saved?.baseUrl ?? '') : '')
+  // Null while the reader has not edited the saved address.
+  const [editedUrl, setEditedUrl] = useState<string | null>(null)
+  const url = editedUrl ?? saved?.baseUrl ?? ''
   const [replacing, setReplacing] = useState(false)
   const [errors, setErrors] = useState<{ baseUrl?: string[]; key?: string[] }>({})
 
@@ -57,7 +57,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
 
   const reset = (): void => {
     setKey('')
-    setUrl(saved?.baseUrl ?? '')
+    setEditedUrl(null)
     setReplacing(false)
     setErrors({})
     onDismiss()
@@ -77,9 +77,8 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
     if (!input.success || !(await onSave(input.data))) return
 
     setKey('')
+    setEditedUrl(null)
     setReplacing(false)
-
-    if (input.data.provider === 'custom') setUrl(input.data.baseUrl)
   }
 
   const urlError = errors.baseUrl?.[0]
@@ -110,7 +109,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
             disabled={saving}
             value={url}
             onChange={(event) => {
-              setUrl(event.target.value)
+              setEditedUrl(event.target.value)
               setErrors({ ...errors, baseUrl: undefined })
               dismissFailure()
             }}

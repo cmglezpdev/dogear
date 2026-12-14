@@ -20,7 +20,8 @@ export async function checkKey(
   try {
     const response = await get(provider, baseUrl + paths[provider], key)
 
-    await response.body?.cancel()
+    // The status decides, even when the connection breaks before the body ends.
+    await response.body?.cancel().catch(() => undefined)
 
     if (refusesKey(response)) return 'refused'
 

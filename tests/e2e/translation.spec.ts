@@ -525,6 +525,59 @@ test('a list that arrives late never shows for another provider or address', () 
     }
   }))
 
+test('a list goes on loading after the reader leaves Settings, and is asked for once', () =>
+  withProvider(async ({ provider, page }) => {
+    provider.state.answer = null
+
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, KEY)
+    await openModels(page)
+    await expect(modelList(page).getByRole('alert')).toBeVisible()
+
+    const before = provider.requests.length
+    const release = provider.hold()
+
+    provider.state.answer = { data: MODELS }
+    await modelList(page).getByRole('button', { name: 'Try again' }).click()
+    await expect.poll(() => provider.requests.length).toBe(before + 1)
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Library', exact: true }).click()
+    await openSettings(page)
+    await openModels(page)
+    await expect(modelList(page).getByRole('status')).toBeVisible()
+
+    release()
+    await expect(modelRows(page)).toHaveCount(4)
+    expect(provider.requests).toHaveLength(before + 1)
+  }))
+
+test('a save goes on after the reader leaves Settings or chooses another provider', () =>
+  withProvider(async ({ provider, page }) => {
+    const releaseFirst = provider.hold()
+
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, KEY)
+    await choose(page, 'OpenAI')
+    await choose(page, 'Custom')
+    await expect(section(page).getByRole('button', { name: 'Checking…' })).toBeDisabled()
+    releaseFirst()
+    await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+    await expect(section(page).getByLabel('Base URL')).toHaveValue(provider.url)
+
+    const releaseSecond = provider.hold()
+
+    await section(page).getByRole('button', { name: 'Replace' }).click()
+    await section(page).getByLabel('API key').fill(OTHER_KEY)
+    await section(page).getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Library', exact: true }).click()
+    await openSettings(page)
+    await expect(section(page).getByRole('button', { name: 'Checking…' })).toBeDisabled()
+    await expect(section(page).getByRole('button', { name: 'Remove' })).toBeHidden()
+    releaseSecond()
+    await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
+  }))
+
 test('the key is in no file and in no answer from main', () =>
   withProvider(async ({ app, data, provider, page }) => {
     // Every answer passes through Electron's table of handlers, and so do the rejected ones.
@@ -581,7 +634,8 @@ test('the key is in no file and in no answer from main', () =>
       expect(error).not.toContain(KEY)
     }
 
-    await page.getByRole('button', { name: 'Library' }).click()
+    // The window lists the keys when it loads
+    await page.reload()
     await openSettings(page)
     await expect(savedKey(page)).toBeVisible()
 
