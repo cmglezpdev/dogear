@@ -8,6 +8,7 @@ import { RichTextEditor, bodyTooLong } from './RichText'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { TranslationView } from '@/translation/TranslationView'
 
 export const colors: AnnotationColor[] = ['yellow', 'red', 'green', 'blue']
 
@@ -156,13 +157,21 @@ export function ColorChoices(props: ColorChoicesProps) {
   )
 }
 
+export interface Translation {
+  // The language of the settings
+  language: string | null
+  openSettings: () => void
+}
+
 export function AnnotationPopover({
   selection,
   store,
+  translation,
   onClose,
 }: {
   selection: PopoverSelection
   store: AnnotationStore
+  translation: Translation
   onClose: () => void
 }) {
   const [color, setColor] = useState(selection.value.color)
@@ -174,6 +183,24 @@ export function AnnotationPopover({
 
   const [busy, setBusy] = useState(false)
   const focusEditor = selection.value.mark.type !== 'ink'
+
+  // A colour and a comment that are not saved wait here while the translation is open.
+  const { mark } = selection.value
+  const quote = mark.type === 'highlight' ? mark.quote : null
+  const [translating, setTranslating] = useState(false)
+  const [returned, setReturned] = useState(false)
+
+  const translate = quote !== null && (
+    <Button
+      variant="ghost"
+      // Back goes away under the focus. The comment editor takes it when it is open.
+      autoFocus={returned && !editing}
+      disabled={busy}
+      onClick={() => setTranslating(true)}
+    >
+      Translate
+    </Button>
+  )
 
   const save = async (chosen: AnnotationColor): Promise<void> => {
     setBusy(true)
@@ -196,8 +223,8 @@ export function AnnotationPopover({
       </PopoverAnchor>
 
       <PopoverContent
-        aria-label="Edit note"
-        className="w-80 rounded-[10px] p-3 text-xs"
+        aria-label={translating ? 'Translation' : 'Edit note'}
+        className="w-90 rounded-[10px] p-3 text-xs"
         sideOffset={0}
         collisionPadding={12}
         // Radix would focus a colour, whose tooltip then consumes Escape.
@@ -205,65 +232,82 @@ export function AnnotationPopover({
         onCloseAutoFocus={(event) => event.preventDefault()}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <ColorChoices
-          label="Colors"
-          value={color}
-          onChange={(chosen) => {
-            setColor(chosen)
-            if (!editing && !busy) void save(chosen)
-          }}
-        />
-
-        {editing ? (
-          <>
-            <Label
-              className="mt-3 text-xs text-muted-foreground"
-              onClick={() => document.getElementById('annotation-comment')?.focus()}
-            >
-              Comment
-            </Label>
-            <RichTextEditor
-              id="annotation-comment"
-              className="my-1.5"
-              autoFocus={focusEditor}
-              label="Comment"
-              value={body}
-              onChange={setBody}
-            />
-            <div className="mt-2 flex gap-1">
-              <Button disabled={busy || bodyTooLong(body)} onClick={() => void save(color)}>
-                Save
-              </Button>
-              {'id' in selection.value && (
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => {
-                    const item = selection.value
-
-                    if ('id' in item)
-                      void store.remove(item).then((removed) => {
-                        if (removed) onClose()
-                      })
-                  }}
-                >
-                  Delete
-                </Button>
-              )}
-              <Button variant="ghost" disabled={busy} onClick={onClose}>
-                Close
-              </Button>
-            </div>
-          </>
+        {translating && quote !== null ? (
+          <TranslationView
+            text={quote}
+            language={translation.language}
+            onBack={() => {
+              setTranslating(false)
+              setReturned(true)
+            }}
+            onClose={onClose}
+            onOpenSettings={translation.openSettings}
+          />
         ) : (
-          <div className="mt-2 flex gap-1">
-            <Button variant="ghost" onClick={() => setEditing(true)}>
-              Add comment
-            </Button>
-            <Button variant="ghost" onClick={onClose}>
-              Close
-            </Button>
-          </div>
+          <>
+            <ColorChoices
+              label="Colors"
+              value={color}
+              onChange={(chosen) => {
+                setColor(chosen)
+                if (!editing && !busy) void save(chosen)
+              }}
+            />
+
+            {editing ? (
+              <>
+                <Label
+                  className="mt-3 text-xs text-muted-foreground"
+                  onClick={() => document.getElementById('annotation-comment')?.focus()}
+                >
+                  Comment
+                </Label>
+                <RichTextEditor
+                  id="annotation-comment"
+                  className="my-1.5"
+                  autoFocus={focusEditor}
+                  label="Comment"
+                  value={body}
+                  onChange={setBody}
+                />
+                <div className="mt-2 flex gap-1">
+                  <Button disabled={busy || bodyTooLong(body)} onClick={() => void save(color)}>
+                    Save
+                  </Button>
+                  {translate}
+                  {'id' in selection.value && (
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        const item = selection.value
+
+                        if ('id' in item)
+                          void store.remove(item).then((removed) => {
+                            if (removed) onClose()
+                          })
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  )}
+                  <Button variant="ghost" disabled={busy} onClick={onClose}>
+                    Close
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="mt-2 flex gap-1">
+                {translate}
+                <Button variant="ghost" onClick={() => setEditing(true)}>
+                  Add comment
+                </Button>
+                <Button variant="ghost" onClick={onClose}>
+                  Close
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </PopoverContent>
     </Popover>

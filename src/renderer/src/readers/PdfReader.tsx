@@ -33,6 +33,7 @@ import {
   AnnotationPopover,
   ColorChoices,
   type PopoverSelection,
+  type Translation,
 } from './annotations'
 import { PdfInk, type InkTool } from './PdfInk'
 import { PdfNoteMarker } from './PdfNoteMarker'
@@ -57,11 +58,12 @@ interface Props {
   // Manual contrast and brightness. A PDF takes them when a slider is released, not while it
   // drags, because every change draws each mounted page again.
   adjust: ReadingAdjust
+  translation: Translation
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: Props) {
+export function PdfReader({ book, panel, theme, adjust, translation, onProgress, onVisit }: Props) {
   const marks = useAnnotations(book.id)
   const resolvedTheme = useReadingTheme(theme)
   const pageColors = pdfPageColors(resolvedTheme, adjust)
@@ -648,6 +650,7 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
               key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)}
               selection={selection}
               store={marks}
+              translation={translation}
               onClose={closeSelection}
             />
           )}
