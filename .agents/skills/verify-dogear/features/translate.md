@@ -112,7 +112,7 @@ createServer(async (request, response) => {
 - **Change the URL.** Run `dg fill --css '#provider-url' --value https://example.com/v1`. The saved key gives way to an empty `API key` field and `Paste the key for the new URL. The saved key works only with the old one.` `dg click --role button --name Cancel` brings back the old URL and the key. The server received nothing.
 - **Remove.** Run `dg click --role button --name Remove --exact`. The `Model` row goes away. The `API key` field is empty again and `<data>/keys.json` is `{}`.
 - **Local.** Follow "Local" below.
-- **Light and dark.** Follow the `dg run` step in the Gotchas of [Appearance](./appearance.md) and take a screenshot of the section and of the open list in each app theme. Every icon is clear. Do the same for the translation, the waiting bars and a failure, in a PDF and in an EPUB.
+- **Light and dark.** Save `http://127.0.0.1:48114/v1/` and `sk-good-key-4f9c` again, so the `Model` row is back. Follow the `dg run` step in the Gotchas of [Appearance](./appearance.md) and take a screenshot of the section and of the open list in each app theme. Every icon is clear. Do the same for the translation, the waiting bars and a failure, in a PDF and in an EPUB.
 - **No errors.** Run `dg errors`, then stop the server.
 
 ## Local
