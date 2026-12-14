@@ -204,7 +204,7 @@ test('the focus goes to what takes the place of a control, and stays during a ch
     await expect(key).toBeFocused()
   }))
 
-test('keys that cannot be read leave the rest of the app working', () =>
+test('keys that cannot be read leave the rest of the app working, and can be read again', () =>
   withProvider(async ({ data, relaunch }) => {
     await mkdir(join(data, 'keys.json'))
 
@@ -215,6 +215,65 @@ test('keys that cannot be read leave the rest of the app working', () =>
     await choose(page, 'OpenAI')
     await expect(section(page).getByRole('radio', { name: 'OpenAI' })).toBeChecked()
     await expect(section(page).getByLabel('API key')).toBeHidden()
+
+    const tryAgain = section(page).getByRole('button', { name: 'Try again' })
+
+    await tryAgain.click()
+    await expect(tryAgain).toBeVisible()
+
+    await rm(join(data, 'keys.json'), { recursive: true })
+    await tryAgain.click()
+    await expect(section(page).getByLabel('API key')).toBeEditable()
+    await expect(tryAgain).toBeHidden()
+  }))
+
+test('a slow removal does not end the check of the key that replaces it', () =>
+  withProvider(async ({ app, provider, page }) => {
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, KEY)
+    await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+
+    // Main removes the key when `finishRemoval` is called.
+    await app().evaluate(({ ipcMain }) => {
+      type Handler = (...args: unknown[]) => unknown
+
+      const { _invokeHandlers: handlers } = ipcMain as unknown as {
+        _invokeHandlers: Map<string, Handler>
+      }
+
+      const remove = handlers.get('keys:remove')!
+
+      const gate = new Promise<void>((resolve) =>
+        Object.assign(globalThis, { finishRemoval: resolve }),
+      )
+
+      handlers.set('keys:remove', async (...args) => {
+        await gate
+
+        return remove(...args)
+      })
+    })
+
+    const button = (name: string) => section(page).getByRole('button', { name })
+    const release = provider.hold()
+
+    await button('Remove').click()
+    await button('Replace').click()
+    await section(page).getByLabel('API key').fill(OTHER_KEY)
+    await button('Save').click()
+    await expect(button('Checking…')).toBeVisible()
+
+    await app().evaluate(() =>
+      (globalThis as unknown as { finishRemoval: () => void }).finishRemoval(),
+    )
+
+    // The answer to this comes after the answer to the removal
+    await expect.poll(() => page.evaluate(() => window.dogear.listKeys())).toEqual({})
+    await expect(button('Checking…')).toBeVisible()
+    await expect(section(page).getByLabel('API key')).not.toBeEditable()
+
+    release()
+    await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
   }))
 
 test('a key that cannot be checked is saved and says so', () =>

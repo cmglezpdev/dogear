@@ -1,6 +1,7 @@
 import { Suspense, use } from 'react'
 import { ProviderIdSchema, type ProviderId } from '@shared/contracts'
 import { providers } from '@shared/providers'
+import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
 import { ProviderLogo } from './ProviderLogo'
@@ -59,19 +60,26 @@ export function TranslationSettings({ provider, providerKeys, onProvider }: Prop
 }
 
 function ProviderKey({ provider, providerKeys }: Pick<Props, 'provider' | 'providerKeys'>) {
-  const { listed, changed, attempts, save, remove, dismiss } = providerKeys
+  const { listed, retry, changed, attempts, save, remove, dismiss } = providerKeys
   const keys = changed ?? use(listed)
 
-  return (
-    keys && (
-      <KeyForm
-        provider={provider}
-        saved={keys[provider]}
-        attempt={attempts[provider]}
-        onSave={save}
-        onRemove={() => remove(provider)}
-        onDismiss={() => dismiss(provider)}
-      />
+  if (!keys)
+    return (
+      <SettingRow label="API key" description="Dogear could not read the saved keys.">
+        <Button variant="outline" size="sm" onClick={retry}>
+          Try again
+        </Button>
+      </SettingRow>
     )
+
+  return (
+    <KeyForm
+      provider={provider}
+      saved={keys[provider]}
+      attempt={attempts[provider]}
+      onSave={save}
+      onRemove={() => remove(provider)}
+      onDismiss={() => dismiss(provider)}
+    />
   )
 }
