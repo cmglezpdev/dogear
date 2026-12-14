@@ -10,12 +10,15 @@ import { join, resolve } from 'node:path'
 
 // `now` starts the app's clock at that instant (DOGEAR_NOW), so a test can read on a chosen day.
 export async function launch(data: string, now?: string): Promise<ElectronApplication> {
-  const env: Record<string, string> = { DOGEAR_USER_DATA: data }
-
-  if (now) env.DOGEAR_NOW = now
+  const env: Record<string, string> = {}
 
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
+
+  // Set after the copy, so a value exported in the shell cannot point a test at a real library.
+  env.DOGEAR_USER_DATA = data
+
+  if (now) env.DOGEAR_NOW = now
 
   // Tests run invisible and never take focus. DOGEAR_E2E_VISIBLE=1 shows the windows again.
   if (process.env.DOGEAR_E2E_VISIBLE === '1') delete env.DOGEAR_BACKGROUND

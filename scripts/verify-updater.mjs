@@ -131,11 +131,11 @@ const version = () =>
   ).trim()
 
 const running = () =>
-  execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' })
+  execFileSync('ps', ['-axo', 'pid=,comm='], { encoding: 'utf8' })
     .split('\n')
-    .map((line) => line.trim().split(/\s+/))
-    .filter(([, command]) => command === executable)
-    .map(([pid]) => Number(pid))
+    .map((line) => /^\s*(\d+) (.*)$/.exec(line))
+    .filter((match) => match?.[2] === executable)
+    .map((match) => Number(match[1]))
 
 // ShipIt outlives the app while it replaces the bundle.
 const installing = () =>

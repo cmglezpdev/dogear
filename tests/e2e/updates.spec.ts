@@ -154,6 +154,15 @@ test('Settings shows each step of an update with its one action', () =>
     )
 
     await expect(action).toBeEnabled()
+
+    await expectStep(
+      { kind: 'error', retry: 'check', message: "Couldn't reach the update server." },
+      "Couldn't reach the update server.",
+      'Try again',
+    )
+
+    await expect(action).toBeEnabled()
+    await expect(notes).toHaveCount(0)
   }))
 
 test('the library shows the notes before the reader updates, and never insists', () =>

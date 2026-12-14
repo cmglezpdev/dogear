@@ -34,5 +34,5 @@ Preconditions:
 
 - A check, a download, the signature check and the restart need a packaged and signed app. `pnpm verify:updater` proves them with isolated builds. Report them as not verified when you only drove the development build.
 - Never test an install with the copy in `/Applications`, and never start a packaged app without `DOGEAR_USER_DATA`.
-- The harness window never takes the focus, so the automatic check never runs in it.
+- The automatic check never runs in the harness. A window that takes the focus, as with `dg launch --visible`, asks for it, but updates are off in a development build.
 - A failed check shows only in Settings, so a reader who is offline sees nothing in the library. A failed download shows in both.
