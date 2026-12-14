@@ -1,0 +1,19 @@
+---
+import NoteButton from '@/components/NoteButton.astro'
+import { notes } from '@/data/highlights'
+
+const rows = Object.values(notes)
+---
+
+<aside
+  class="sticky top-21.5 row-[2/span_20] mt-2.5 max-h-[calc(100vh-120px)] self-start overflow-auto rounded-xl border border-line bg-paper font-sans text-[14px] leading-[1.45] transition-[background] duration-500 select-none max-md:hidden md:col-start-3 no-js:hidden xl:mt-5 xl:w-[min(300px,100%)]"
+  aria-label="Notes"
+  data-unmarkable
+>
+  <h2 class="flex justify-between border-b border-line px-4 py-3.5 leading-[normal] font-semibold">
+    Notes <span class="rounded-[9px] bg-line px-2.25 py-px" data-note-count>{rows.length}</span>
+  </h2>
+  <div data-notes>{rows.map((note) => <NoteButton {...note} />)}</div>
+  <p class="px-4 py-3.5 text-soft">Select any sentence to add yours.</p>
+  <template data-note-template><NoteButton /></template>
+</aside>

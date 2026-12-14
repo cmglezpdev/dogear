@@ -1,0 +1,28 @@
+---
+import Handwriting from '@/components/Handwriting.astro'
+---
+
+<button
+  class="fold fixed top-0 right-0 z-30 no-js:hidden"
+  type="button"
+  title="Fold the corner"
+  aria-label="Fold the corner to keep your place"
+  aria-pressed="false"
+  data-fold></button>
+
+<Handwriting
+  tilt={-5}
+  class="absolute top-18.5 right-14.5 z-3 flex items-end gap-2.5 max-sm:text-[26px] no-js:hidden sm:right-19 sm:pt-4 sm:pb-1 xl:p-0 xl:text-right"
+>
+  this is a dog-ear.<br />fold it
+  <svg
+    slot="arrow"
+    class="ink ink-arrow w-16 stroke-hand stroke-[2.6]"
+    viewBox="0 0 90 60"
+    aria-hidden="true"
+  >
+    <path
+      pathLength="1"
+      d="M4 52C34 54 64 40 80 10M80 10C74 14 68 17 61 18M80 10C82 17 83 23 82 30"></path>
+  </svg>
+</Handwriting>

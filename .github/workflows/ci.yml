@@ -30,6 +30,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm verify:reading-time
+      - run: pnpm --dir site install --frozen-lockfile
+      - run: pnpm --dir site check
+      - run: pnpm --dir site build
       - run: xvfb-run -a -s "-screen 0 1440x1000x24" pnpm test:e2e
       - uses: actions/upload-artifact@v7.0.2
         if: failure()

@@ -1,0 +1,14 @@
+---
+import Handwriting from '@/components/Handwriting.astro'
+
+interface Props {
+  tilt: number
+}
+---
+
+<Handwriting
+  tilt={Astro.props.tilt}
+  class="block pt-4 pb-1 no-js:hidden xl:absolute xl:top-[0.2em] xl:right-[calc(100%+clamp(20px,3vw,48px))] xl:w-[8em] xl:p-0 xl:text-right"
+>
+  <slot />
+</Handwriting>

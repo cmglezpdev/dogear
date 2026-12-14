@@ -1,0 +1,61 @@
+---
+import { defaultTheme, themes } from '@/data/themes'
+import { links, version } from '@/site'
+---
+
+<header
+  class="sticky top-0 z-20 grid h-15.5 grid-cols-[1fr_auto] items-center gap-4 border-b border-line bg-bar px-4 font-sans text-[15px] leading-[normal] font-medium transition-[background] duration-500 md:grid-cols-[1fr_auto_1fr] sm:px-6.5"
+>
+  <span class="flex items-center gap-2.25 text-[19px] font-semibold tracking-[-0.02em]">
+    <svg width="24" height="24" viewBox="232 232 560 560" aria-hidden="true">
+      <path
+        d="M292,232H552L792,472V732a60,60 0 0 1-60,60H292a60,60 0 0 1-60-60V292a60,60 0 0 1 60-60Z"
+        fill="currentColor"></path>
+      <path d="M552,232L792,472H612a60,60 0 0 1-60-60Z" fill="#a39a80"></path>
+      <g class="fill-bar">
+        <circle cx="400" cy="548" r="34"></circle>
+        <circle cx="624" cy="548" r="34"></circle>
+        <path
+          d="M462,630H562a18,18 0 0 1 14,30L526,706a18,18 0 0 1-28,0L448,660a18,18 0 0 1 14-30Z"
+        ></path>
+      </g>
+    </svg>
+    dogear
+    <a
+      class="text-[13px] font-normal tracking-normal text-soft tabular-nums hover:underline max-sm:hidden"
+      href={links.releases}
+      >v<span data-release-version>{version}</span></a
+    >
+  </span>
+
+  <span class="font-normal text-soft max-md:hidden">You are reading the landing page</span>
+
+  <div
+    class="flex items-center gap-2 justify-self-end pr-13 no-js:hidden"
+    role="group"
+    aria-label="Reading theme"
+    data-themes
+  >
+    {
+      themes.map(({ id, label, background, foreground }) => (
+        <button
+          class="size-8.5 rounded-full border border-line font-serif aria-pressed:shadow-[0_0_0_2px_var(--bar),0_0_0_4px_var(--pen)]"
+          style={{ background, color: foreground }}
+          type="button"
+          title={label}
+          aria-label={label}
+          aria-pressed={id === defaultTheme ? 'true' : 'false'}
+          data-theme-id={id}
+        >
+          A
+        </button>
+      ))
+    }
+  </div>
+
+  <div
+    class="absolute -bottom-px left-0 h-0.5 w-full origin-left scale-x-0 bg-pen"
+    data-progress
+  >
+  </div>
+</header>

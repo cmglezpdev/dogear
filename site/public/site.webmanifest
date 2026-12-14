@@ -1,0 +1,13 @@
+{
+  "name": "Dogear",
+  "short_name": "Dogear",
+  "description": "A free PDF and EPUB reader for Mac that opens on the page where you stopped.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#f4ecd8",
+  "theme_color": "#fbf6ea",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

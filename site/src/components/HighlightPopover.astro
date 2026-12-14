@@ -1,0 +1,28 @@
+---
+import { highlights } from '@/data/highlights'
+---
+
+<div
+  class="absolute z-25 hidden w-max max-w-[calc(100vw-30px)] flex-wrap items-center gap-2 rounded-[14px] border border-line bg-paper p-2.5 shadow-popover data-open:flex"
+  role="dialog"
+  aria-label="Edit note"
+  data-popover
+>
+  {
+    highlights.map(({ color, label }) => (
+      <button
+        class="size-8 rounded-full bg-swatch transition-transform duration-150 hover:scale-115"
+        type="button"
+        title={label}
+        aria-label={label}
+        data-color={color}
+      />
+    ))
+  }
+  <input
+    class="h-9 w-42 rounded-lg border border-line px-2.5 font-sans text-[16px] leading-[1.2] font-medium placeholder:text-soft"
+    placeholder="Add a comment"
+    aria-label="Comment"
+    data-comment-field
+  />
+</div>

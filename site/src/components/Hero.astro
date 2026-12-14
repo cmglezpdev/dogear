@@ -1,0 +1,21 @@
+---
+import Highlight from '@/components/Highlight.astro'
+import InkCircle from '@/components/InkCircle.astro'
+import InstallCommand from '@/components/InstallCommand.astro'
+import MarginNote from '@/components/MarginNote.astro'
+import { notes } from '@/data/highlights'
+---
+
+<h1
+  class="col-span-full mx-auto mt-29.5 mb-[clamp(36px,6vh,70px)] max-w-[8em] text-display leading-[0.98] tracking-[-0.035em] text-balance sm:mt-28 sm:text-center xl:mt-[clamp(50px,9vh,110px)]"
+>
+  Fold the page. <InkCircle>Find it</InkCircle> again.
+</h1>
+
+<div class="relative">
+  <p class="drop-cap">
+    Dogear is a reader for the PDF and EPUB books on your Mac. <Highlight {...notes.stopped} />
+    <MarginNote tilt={-4}>select some text.<br />it works here too</MarginNote>
+  </p>
+  <InstallCommand class="mt-7.5" />
+</div>
