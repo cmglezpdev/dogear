@@ -313,8 +313,15 @@ test('a card shows the details of an older book as soon as they are read', async
     const page = await app.firstWindow()
 
     await expect(page.getByRole('heading', { name: 'garden', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Rename' }).focus()
+    await page.keyboard.press('Enter')
+
+    const title = page.getByRole('textbox', { name: 'Title' })
+
+    await expect(title).toHaveValue('garden')
     await writeFile(path, bytes)
     await expect(page.getByRole('heading', { name: 'El jardín de las palabras' })).toBeVisible()
+    await expect(title).toHaveValue('El jardín de las palabras')
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

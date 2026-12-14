@@ -8,7 +8,7 @@ A reader corrects what Dogear knows about a book. A pencil on the library card c
 - `details-form` edits every detail in the reader's `Details` tab and names a wrong value next to its field.
 - `details-draft` keeps unsaved text when the reader shows another tab, closes the panel or returns to the library.
 - `details-file` writes the saved details into the stored copy. A PDF grows at its end and keeps every earlier byte.
-- `details-locked` saves the details of a locked PDF in Dogear only, and says so.
+- `details-locked` saves the details of a locked or certified PDF in Dogear only, and says so.
 - `details-persist` shows the saved details after a relaunch, and when the original file is imported again.
 
 ## How to get to it (user POV)

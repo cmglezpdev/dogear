@@ -105,7 +105,8 @@ export const detailsOf = (book: Book): BookDetails => BookDetailsOnly.parse(book
 export const SaveDetailsSchema = z.object({ id: BookIdSchema, details: BookDetailsSchema }).strict()
 
 // The database always has the details. `file` says what happened to Dogear's copy of the book:
-// `locked` is a PDF that is encrypted, and `failed` is any other file that was left as it was.
+// `locked` is a PDF that is encrypted or certified, and `failed` is any other file that was left as
+// it was.
 export interface SavedDetails {
   book: Book
   file: 'written' | 'locked' | 'failed'

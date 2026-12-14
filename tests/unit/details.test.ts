@@ -424,8 +424,25 @@ test('saving keeps the rest of an XMP packet, and saving the same again writes n
   expect(await readFile(library.path(book.id))).toEqual(bytes)
 })
 
+async function certifiedPdf(): Promise<Uint8Array> {
+  const document = await PDFDocument.load(await pdf({ info: { Title: 'Certified' } }))
+  const { context } = document
+
+  const signature = context.register(
+    context.obj({
+      Type: 'Sig',
+      Reference: [{ TransformMethod: 'DocMDP', TransformParams: { P: 2, V: '1.2' } }],
+    }),
+  )
+
+  document.catalog.set(PDFName.of('Perms'), context.obj({ DocMDP: signature }))
+
+  return document.save()
+}
+
 test('a locked PDF and a broken one keep their bytes, and the details are still saved', async () => {
   const locked = await add(await lockedPdf('Locked report'), 'locked.pdf')
+  const certified = await add(await certifiedPdf(), 'certified.pdf')
   const broken = await add(strToU8('%PDF-1.7\nnot a document'), 'broken.pdf')
 
   const moved = await add(
@@ -440,6 +457,7 @@ test('a locked PDF and a broken one keep their bytes, and the details are still 
 
   for (const [book, file] of [
     [locked, 'locked'],
+    [certified, 'locked'],
     [broken, 'failed'],
     [moved, 'failed'],
   ] as const) {
@@ -506,10 +524,7 @@ test.each(['2.0', '3.0'])('saving writes every detail into an EPUB %s', async (v
 
   expect((await library.saveDetails(book.id, cleared)).file).toBe('written')
 
-  expect(detailsOf(await importedElsewhere(book))).toEqual({
-    ...cleared,
-    isbn: '9780000000002',
-  })
+  expect(detailsOf(await importedElsewhere(book))).toEqual(cleared)
 })
 
 test('saving keeps the file names that an EPUB wrote as UTF-8 without saying so', async () => {
@@ -570,6 +585,35 @@ test.each([
     }
   },
 )
+
+test('clearing an ISBN that is also the unique identifier of an EPUB lasts', async () => {
+  const unique = '<dc:identifier id="uid">urn:isbn:9780000000002</dc:identifier>'
+  const title = '<dc:title>Book</dc:title>'
+  const own = '<dc:identifier>urn:isbn:9780306406157</dc:identifier>'
+
+  for (const bytes of [
+    epub(unique + title),
+    epub(unique + title, '2.0'),
+    epub(unique + title + own),
+  ]) {
+    const book = await add(bytes, 'book.epub')
+    const { isbn } = book
+
+    expect(isbn).not.toBeNull()
+
+    await library.saveDetails(book.id, { ...detailsOf(book), isbn: null })
+    expect(await opfOf(book)).toContain(unique)
+    expect(await opfOf(book)).not.toContain(own)
+    expect((await importedElsewhere(book)).isbn).toBeNull()
+
+    await library.saveDetails(book.id, { ...detailsOf(book), title: 'Renamed', isbn: null })
+    expect((await importedElsewhere(book)).isbn).toBeNull()
+
+    await library.saveDetails(book.id, { ...detailsOf(book), isbn })
+    expect((await importedElsewhere(book)).isbn).toBe(isbn)
+    expect(await opfOf(book)).not.toContain('dogear:')
+  }
+})
 
 const repeated =
   '<dc:title>Twice</dc:title><dc:description>A</dc:description><dc:description>B</dc:description><dc:publisher>A</dc:publisher><dc:publisher>B</dc:publisher><dc:date>2001</dc:date><dc:date>2002</dc:date><dc:language>en</dc:language><dc:language id="l">fr</dc:language><meta refines="#l" property="role">second</meta><dc:source>https://a.example</dc:source><dc:source>urn:kept</dc:source><dc:source>https://b.example</dc:source><meta property="belongs-to-collection" id="s1">A</meta><meta refines="#s1" property="group-position">1</meta><meta property="belongs-to-collection" id="s2">B</meta><meta refines="#s2" property="group-position">2</meta><meta property="belongs-to-collection" id="s3">Box</meta><meta refines="#s3" property="collection-type">set</meta>'

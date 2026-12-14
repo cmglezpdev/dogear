@@ -99,6 +99,10 @@ export async function writePdf(
   if (!(root instanceof PDFRef)) throw new Error('The PDF has no catalog reference.')
 
   const catalog = context.lookup(root, PDFDict)
+
+  // A certified PDF allows at most form entries, signatures and comments after its signature.
+  if (catalog.lookupMaybe(name('Perms'), PDFDict)?.has(name('DocMDP'))) return null
+
   const infoRef = section.trailer.get(name('Info'))
   const info = context.lookupMaybe(infoRef, PDFDict) ?? PDFDict.withContext(context)
   const metadataRef = catalog.get(name('Metadata'))

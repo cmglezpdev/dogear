@@ -40,6 +40,7 @@ interface Package {
   version: string
   found: FoundDetails
   holders: Record<DetailName, Holders>
+  keepsIsbn: boolean
   ids: Set<string>
 }
 
@@ -106,6 +107,10 @@ function readPackage(source: string): Package {
 
   const unique = root.attributes['unique-identifier']
   const ownIsbns = isbns.filter((element) => element.attributes.id !== unique)
+  const keepsIsbn = ownIsbns.length < isbns.length
+
+  // Clearing that ISBN leaves this note in the file instead.
+  const noIsbn = named('dogear:no-isbn')
 
   const collections = metas.filter(
     (meta) =>
@@ -128,7 +133,10 @@ function readPackage(source: string): Package {
     published: dates[0]?.text,
     language: languages[0]?.text,
     source_url: links[0]?.text,
-    isbn: (ownIsbns[0] ?? isbns[0])?.text.replace(/^\s*(urn:)?isbn:/i, ''),
+    isbn: (ownIsbns[0] ?? (noIsbn.length ? undefined : isbns[0]))?.text.replace(
+      /^\s*(urn:)?isbn:/i,
+      '',
+    ),
     series: collection?.text ?? calibreSeries?.attributes.content,
     series_number: collection
       ? refined(collection, 'group-position')
@@ -151,10 +159,11 @@ function readPackage(source: string): Package {
       published: holders(dates),
       language: holders(languages),
       source_url: holders(links),
-      isbn: always(holding(ownIsbns)),
+      isbn: always([...holding(ownIsbns), ...noIsbn]),
       series,
       series_number: series,
     },
+    keepsIsbn,
     ids: idsIn(document),
   }
 }
@@ -180,7 +189,7 @@ export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
   const archive = readArchive(bytes)
   const path = packagePath(archive)
   const source = textOf(archive, path)
-  const { metadata, version, found, holders, ids } = readPackage(source)
+  const { metadata, version, found, holders, keepsIsbn, ids } = readPackage(source)
 
   if (sameDetails(found, details)) return bytes
 
@@ -201,6 +210,9 @@ export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
     element('language', 'language', details.language),
     element('source_url', 'source', details.source_url),
     element('isbn', 'identifier', details.isbn && `urn:isbn:${details.isbn}`),
+    changed('isbn') && !details.isbn && keepsIsbn
+      ? `<${metadata.prefix}meta name="dogear:no-isbn" content="true"/>`
+      : '',
     changed('series') || changed('series_number')
       ? seriesMarkup(details, metadata.prefix, version.startsWith('3'), ids)
       : '',

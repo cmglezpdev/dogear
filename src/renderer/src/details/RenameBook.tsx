@@ -64,7 +64,9 @@ function RenameForm({
   onSave: (title: string) => Promise<void>
   onAllDetails: (title: string) => void
 }) {
-  const [title, setTitle] = useState(stored)
+  // Null until the reader types, so the field follows a title that changes while it is open.
+  const [draft, setDraft] = useState<string | null>(null)
+  const title = draft ?? stored
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -95,7 +97,7 @@ function RenameForm({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'rename-error' : undefined}
           onChange={(event) => {
-            setTitle(event.target.value)
+            setDraft(event.target.value)
             setError('')
           }}
         />
