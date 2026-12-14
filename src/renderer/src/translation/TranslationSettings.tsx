@@ -6,6 +6,7 @@ import {
   type TranslationSettings as Translation,
 } from '@shared/contracts'
 import { modelInForce, providers } from '@shared/providers'
+import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
 import { LanguageSetting } from './LanguageSetting'
@@ -96,26 +97,33 @@ interface KeyedProps {
 }
 
 function KeyedProvider({ provider, providerKeys, choice, onChoose }: KeyedProps) {
-  const { listed, changed, attempts, save, remove, dismiss } = providerKeys
+  const { listed, retry, changed, attempts, save, remove, dismiss } = providerKeys
   const keys = changed ?? use(listed)
   const saved = keys?.[provider]
 
-  return (
-    keys && (
-      <>
-        <KeyForm
-          provider={provider}
-          saved={saved}
-          attempt={attempts[provider]}
-          onSave={save}
-          onRemove={() => remove(provider)}
-          onDismiss={() => dismiss(provider)}
-        />
-
-        {saved && (
-          <ProviderModels provider={provider} saved={saved} choice={choice} onChoose={onChoose} />
-        )}
-      </>
+  if (!keys)
+    return (
+      <SettingRow label="API key" description="Dogear could not read the saved keys.">
+        <Button variant="outline" size="sm" onClick={retry}>
+          Try again
+        </Button>
+      </SettingRow>
     )
+
+  return (
+    <>
+      <KeyForm
+        provider={provider}
+        saved={saved}
+        attempt={attempts[provider]}
+        onSave={save}
+        onRemove={() => remove(provider)}
+        onDismiss={() => dismiss(provider)}
+      />
+
+      {saved && (
+        <ProviderModels provider={provider} saved={saved} choice={choice} onChoose={onChoose} />
+      )}
+    </>
   )
 }
