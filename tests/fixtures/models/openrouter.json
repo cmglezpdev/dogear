@@ -1,0 +1,84 @@
+{
+  "data": [
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "name": "Anthropic: Claude Haiku 5.5",
+      "created": 1791397883,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0.0000001", "completion": "0.0000005" },
+      "reasoning": {
+        "mandatory": false,
+        "supported_efforts": ["max", "xhigh", "high", "medium", "low", "none"],
+        "default_effort": "medium"
+      }
+    },
+    {
+      "id": "inclusionai/lingsante-3.1-air-vl",
+      "name": "inclusionAI: LingSante 3.1 Air VL",
+      "created": 1795705284,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0.00000012", "completion": "0.00000036" },
+      "reasoning": { "mandatory": false, "default_enabled": true }
+    },
+    { "id": "broken/model", "name": "Broken", "created": 1791397883, "architecture": null },
+    {
+      "id": "meta/muse-ember-1.1:free",
+      "name": "Meta: Muse Ember 1.1 (free)",
+      "created": 1796741635,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0", "completion": "0" },
+      "reasoning": {
+        "mandatory": true,
+        "supported_efforts": ["max", "xhigh", "high", "medium", "low", "minimal"],
+        "default_effort": "max"
+      }
+    },
+    {
+      "id": "openai/gpt-6.3-astra:batch",
+      "name": "OpenAI: GPT-6.3 Astra (batch)",
+      "created": 1796996550,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0.000004", "completion": "0.00002" },
+      "reasoning": {
+        "mandatory": true,
+        "default_enabled": true,
+        "supported_efforts": ["max", "xhigh", "high", "medium", "low"],
+        "default_effort": "medium"
+      }
+    },
+    {
+      "id": "openrouter/auto",
+      "name": "Auto Router",
+      "created": 1793885889,
+      "architecture": { "output_modalities": ["text", "image"] },
+      "pricing": { "prompt": "-1", "completion": "-1" }
+    },
+    {
+      "id": "scaledown/toolcall:free",
+      "name": "ScaleDown: Toolcall (free)",
+      "created": 1796133865,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0", "completion": "0" }
+    },
+    {
+      "id": "~anthropic/claude-haiku-latest",
+      "name": "Anthropic: Claude Haiku Latest",
+      "created": 1777318492,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0.0000001", "completion": "0.0000005" },
+      "reasoning": {
+        "mandatory": false,
+        "supported_efforts": ["max", "xhigh", "high", "medium", "low", "none"],
+        "default_effort": "medium"
+      }
+    },
+    {
+      "id": "~recursive/flint-latest:free",
+      "name": "Recursive: Flint Latest (free)",
+      "created": 1796252847,
+      "architecture": { "output_modalities": ["text"] },
+      "pricing": { "prompt": "0", "completion": "0" },
+      "reasoning": { "mandatory": true }
+    }
+  ]
+}

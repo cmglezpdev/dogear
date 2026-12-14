@@ -1,0 +1,29 @@
+{
+  "data": [
+    {
+      "type": "model",
+      "id": "claude-opus-5-5",
+      "display_name": "Claude Opus 5.5",
+      "created_at": "2026-09-21T00:00:00Z",
+      "lifecycle": "active"
+    },
+    {
+      "type": "model",
+      "id": "claude-unknown-date",
+      "display_name": "Claude Unknown",
+      "created_at": "1970-01-01T00:00:00Z",
+      "lifecycle": "active"
+    },
+    { "type": "model", "id": null, "display_name": "Broken", "created_at": "2026-10-01T00:00:00Z" },
+    {
+      "type": "model",
+      "id": "claude-haiku-5-5",
+      "display_name": "Claude Haiku 5.5",
+      "created_at": "2026-10-07T00:00:00Z",
+      "lifecycle": "active"
+    }
+  ],
+  "first_id": "claude-opus-5-5",
+  "has_more": false,
+  "last_id": "claude-haiku-5-5"
+}

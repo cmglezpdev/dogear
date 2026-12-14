@@ -13,6 +13,7 @@ const api: DogearAPI = {
   listKeys: () => ipcRenderer.invoke('keys:list'),
   saveKey: (input) => ipcRenderer.invoke('keys:save', input),
   removeKey: (provider) => ipcRenderer.invoke('keys:remove', provider),
+  listModels: (provider) => ipcRenderer.invoke('models:list', provider),
 
   listAnnotations: (id) => ipcRenderer.invoke('annotations:list', id),
   createAnnotation: (input) => ipcRenderer.invoke('annotations:create', input),

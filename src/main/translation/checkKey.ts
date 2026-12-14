@@ -1,19 +1,15 @@
 import type { ProviderId } from '@shared/contracts'
+import { get, refusesKey } from './request'
 
 export type KeyCheck = 'accepted' | 'refused' | 'unchecked'
 
-const bearer = (key: string) => ({ authorization: `Bearer ${key}` })
-
 // Requests that need a valid key and cost nothing.
-const checks: Record<ProviderId, { path: string; headers: (key: string) => HeadersInit }> = {
-  gateway: { path: '/credits', headers: bearer },
-  openrouter: { path: '/key', headers: bearer },
-  openai: { path: '/models', headers: bearer },
-  anthropic: {
-    path: '/models',
-    headers: (key) => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01' }),
-  },
-  custom: { path: '/models', headers: bearer },
+const paths: Record<ProviderId, string> = {
+  gateway: '/credits',
+  openrouter: '/key',
+  openai: '/models',
+  anthropic: '/models',
+  custom: '/models',
 }
 
 export async function checkKey(
@@ -21,19 +17,12 @@ export async function checkKey(
   baseUrl: string,
   key: string,
 ): Promise<KeyCheck> {
-  const { path, headers } = checks[provider]
-
   try {
-    const response = await fetch(baseUrl + path, {
-      headers: headers(key),
-      // A redirect could take the key to another address.
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
-    })
+    const response = await get(provider, baseUrl + paths[provider], key)
 
     await response.body?.cancel()
 
-    if (response.status === 401 || response.status === 403) return 'refused'
+    if (refusesKey(response)) return 'refused'
 
     return response.ok ? 'accepted' : 'unchecked'
   } catch {

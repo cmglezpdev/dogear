@@ -30,6 +30,7 @@ import { background, icon, showDockIcon, showWindow, startInBackground } from '.
 import { ProgressWriter } from './progress'
 import { cipher } from './translation/cipher'
 import { KeyStore } from './translation/keys'
+import { ModelLists } from './translation/models'
 import { saveKey } from './translation/saveKey'
 import { createUpdater } from './updater'
 
@@ -233,10 +234,12 @@ void app.whenReady().then(() => {
 
   // Translation
   const keys = new KeyStore(data, cipher)
+  const models = new ModelLists(keys)
 
   register('keys:list', () => keys.list())
   register('keys:save', (input) => saveKey(SaveKeySchema.parse(input), { cipher, keys }))
   register('keys:remove', (input) => keys.remove(ProviderIdSchema.parse(input)))
+  register('models:list', (input) => models.list(ProviderIdSchema.parse(input)))
 
   register('reading:visit', (input) => db.reading.recordPageVisit(PageVisitSchema.parse(input)))
   register('reading:session', (input) => db.reading.saveSession(ReadingSessionSchema.parse(input)))
