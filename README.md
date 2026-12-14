@@ -51,6 +51,8 @@ The first run copies the installed app's database and books into that folder. Th
 
 Set `DOGEAR_USER_DATA` to an absolute path to use another folder. Nothing is copied there.
 
+`pnpm dev:library` opens the installed app's own library instead of a copy, so everything you do there is kept. Quit the installed app first. If the checkout has a newer database migration than the installed app, that app cannot open the library again until you install a release with the same migration.
+
 Run the checks:
 
 ```sh
