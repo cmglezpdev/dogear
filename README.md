@@ -35,7 +35,11 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` keeps its library in `.dogear-dev/` in the checkout, so it never touches the installed app's. Set `DOGEAR_USER_DATA` to an absolute path to use another folder.
+`pnpm dev` keeps its library in `.dogear-dev/` in the checkout, so your changes there never reach the installed app.
+
+The first run copies the installed app's database and books into that folder. The database holds your notes, reading history and settings. On APFS the book files are clones, so they take no extra disk space. Delete `.dogear-dev/` to copy again. Without an installed library, `pnpm dev` starts with an empty one.
+
+Set `DOGEAR_USER_DATA` to an absolute path to use another folder. Nothing is copied there.
 
 Run the checks:
 

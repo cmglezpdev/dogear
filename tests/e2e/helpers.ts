@@ -174,6 +174,10 @@ export async function clickText(
 }
 
 // Reads the app's database directly. Safe while the app runs: SQLite WAL allows another reader.
+// The clock as the app writes it, for a time under an hour: 75 is `01:15`.
+export const minutesAndSeconds = (seconds: number): string =>
+  [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, '0')).join(':')
+
 export function queryDb<T extends Record<string, unknown>>(
   data: string,
   sql: string,

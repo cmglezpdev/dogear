@@ -28,7 +28,7 @@ import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ReadingTimer } from './timer/ReadingTimer'
 import { clockText } from './timer/reducer'
-import type { DiscardedSession } from './timer/useReadingTimer'
+import type { EndedSession } from './timer/useReadingTimer'
 import { Appearance } from './settings/Appearance'
 import { SettingsView } from './settings/SettingsView'
 import type { ReadingAdjust } from './readers/themes'
@@ -47,10 +47,11 @@ type View =
 const showCard = (element: HTMLElement | null): void =>
   element?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 
-// The fixed id keeps two failed saves of one session in a single toast.
-const sessionSaveFailed = (error: unknown): void => {
-  toast.error(`Could not save your reading time. ${String(error)}`, { id: 'reading-time-failed' })
-}
+// One toast per session, so its failed saves share it and a completed save can close it.
+const saveFailedToast = (id: ReadingSession['id']): string => `reading-time-failed-${id}`
+
+const saveFailedText = (error: unknown): string =>
+  `Could not save your reading time. ${String(error)}`
 
 export function App({ initialSettings }: { initialSettings: Settings }) {
   // Library and navigation state
@@ -83,7 +84,9 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
   }, [])
 
   const saveSession = useCallback((session: ReadingSession) => {
-    void window.dogear.saveReadingSession(session).catch(sessionSaveFailed)
+    void window.dogear
+      .saveReadingSession(session)
+      .catch((error) => toast.error(saveFailedText(error), { id: saveFailedToast(session.id) }))
   }, [])
 
   // Settings. Main owns the record and applies the app theme; the renderer shows it at once.
@@ -155,21 +158,49 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
 
   useCovers(books, setBooks)
 
-  // Completed and discarded reading time
-  const completeSession = (session: ReadingSession | null): void => {
-    if (!session) {
+  // Completed and discarded reading time. Their toasts outlive the reader, so a change can land
+  // while the library or the statistics are on screen.
+  const [statsRevision, setStatsRevision] = useState(0)
+
+  const reloadReadingTime = (): void => {
+    setStatsRevision((revision) => revision + 1)
+    void refresh()
+  }
+
+  const completeSession = (completed: EndedSession | null): void => {
+    if (!completed) {
       toast('Nothing saved. The timer ran for less than a second.')
 
       return
     }
 
-    void window.dogear.saveReadingSession(session).then(() => {
-      toast.success(`Saved ${clockText(session.seconds)} of reading time`)
-      void refresh()
-    }, sessionSaveFailed)
+    const session = completed.session()
+
+    void window.dogear.saveReadingSession(session).then(
+      () => {
+        toast.dismiss(saveFailedToast(session.id))
+        toast.success(`Saved ${clockText(session.seconds)} of reading time`)
+        reloadReadingTime()
+      },
+      // The timer is idle by now, so this toast can hold the only copy of the time.
+      (error) =>
+        toast.error(saveFailedText(error), {
+          id: saveFailedToast(session.id),
+          duration: Infinity,
+          closeButton: true,
+          action: {
+            label: 'Retry',
+            onClick: (event) => {
+              // Keeps the toast open until a save succeeds.
+              event.preventDefault()
+              completeSession(completed)
+            },
+          },
+        }),
+    )
   }
 
-  const discardSession = (discarded: DiscardedSession | null): void => {
+  const discardSession = (discarded: EndedSession | null): void => {
     if (!discarded) {
       toast('Reading time discarded')
 
@@ -177,12 +208,19 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
     }
 
     void window.dogear.discardReadingSession(discarded.id).then(
-      () =>
+      () => {
         toast('Reading time discarded', {
           duration: 10_000,
-          action: { label: 'Undo', onClick: () => completeSession(discarded.restore()) },
+          action: { label: 'Undo', onClick: () => completeSession(discarded) },
+        })
+
+        reloadReadingTime()
+      },
+      (error) =>
+        toast.error(`Could not discard your reading time. ${String(error)}`, {
+          duration: 10_000,
+          action: { label: 'Retry', onClick: () => discardSession(discarded) },
         }),
-      (error) => toast.error(`Could not discard your reading time. ${String(error)}`),
     )
   }
 
@@ -352,7 +390,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           />
         </div>
       ) : view.kind === 'stats' ? (
-        <StatsView />
+        <StatsView revision={statsRevision} />
       ) : view.kind === 'settings' ? (
         <SettingsView settings={settings} onChange={saveSettings} />
       ) : (
