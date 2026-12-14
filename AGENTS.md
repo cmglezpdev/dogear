@@ -26,6 +26,8 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 - Main validates every IPC payload with zod and rejects calls from subframes.
 - Main pushes to the renderer only through `onUpdate`, which hands over the status and never the IPC event.
 - Only `src/main/updater.ts` talks to the update server. The feed comes from `publish` in `electron-builder.yml`, with no override.
+- A translation request holds only the selected text, the language and the instructions. Never add text around the selection, the book's title or another detail.
+- Never log the selected text or put it in an error. The AI SDK's errors hold the whole request, so none leaves `Translator`.
 - The renderer never contacts an AI provider. It sends an API key once, to save it, and no IPC answer or error holds one.
 - Book bytes travel over `dogear://`, never over IPC.
 - Use the built-in `node:sqlite`, never a native SQLite package.

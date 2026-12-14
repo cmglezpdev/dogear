@@ -260,6 +260,15 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
       .catch((error) => toast.error(String(error)))
   }
 
+  // The reader closes as it does for the library, so it saves the position and the running timer.
+  const translation = {
+    language: settings.translation.language,
+    openSettings: () => {
+      setView({ kind: 'settings' })
+      void refresh()
+    },
+  }
+
   // Details
   const [drafts, setDrafts] = useState<Partial<Record<BookId, DetailsDraft>>>({})
 
@@ -479,6 +488,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
               panel={readerPanel(view.book)}
               theme={settings.readingTheme}
               adjust={saved}
+              translation={translation}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />
@@ -490,6 +500,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
               theme={settings.readingTheme}
               adjust={preview ?? saved}
               typography={settings.epub}
+              translation={translation}
               onProgress={saveProgress}
               onVisit={recordVisit}
             />

@@ -17,7 +17,7 @@ A reader highlights selected text in one of four colours, comments on it, pins s
 
 ## How to get to it (user POV)
 
-- Select text with the mouse in an open book. The `Edit note` popover appears.
+- Select text with the mouse in an open book. The `Edit note` popover appears. Its `Translate` button is in [Translation](./translate.md).
 - Click an existing highlight or, with no tool active, an ink stroke to reopen that popover.
 - Drag a PDF sticky marker to move it on its page. Click it to open its comment.
 - With ink selected, press Delete or Backspace in the reader to remove it, or Escape to deselect. The comment editor keeps normal text-editing keys.
@@ -59,6 +59,7 @@ Preconditions:
 
 ## Gotchas
 
+- `Escape` closes the popover from the page and from its own controls, in a PDF and in an EPUB. A comment that is not saved is lost.
 - The mouse cannot reach a point outside the window. At fit-width a PDF page is taller than the window, so keep `--at`, `--from` and `--to` in the top half of `[data-page="1"]`. The harness refuses a point outside the window instead of drawing nothing.
 - The pen overlay takes pointer events only while `Pen` or `Eraser` is on. Switch the tool off before selecting text, or the selection draws a stroke.
 - `Comment` also matches `Note comment` in the panel. Use `--exact` for the popover field, and `--in .note-item` for the panel field.

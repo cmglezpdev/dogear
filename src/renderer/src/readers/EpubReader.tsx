@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, type TocItem } from 'foliate-js/view.js'
 import { collapse } from 'foliate-js/epubcfi.js'
 import { Overlayer, type Draw } from 'foliate-js/overlayer.js'
-import { useAnnotations, AnnotationPopover, type PopoverSelection } from './annotations'
+import {
+  useAnnotations,
+  AnnotationPopover,
+  type PopoverSelection,
+  type Translation,
+} from './annotations'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react'
 import {
@@ -85,11 +90,21 @@ interface Props {
   // Manual contrast and brightness, live while a slider drags.
   adjust: ReadingAdjust
   typography: EpubTypography
+  translation: Translation
   onProgress?: (progress: ReadingProgress) => void
   onVisit?: (visit: PageVisit) => void
 }
 
-export function EpubReader({ book, panel, theme, adjust, typography, onProgress, onVisit }: Props) {
+export function EpubReader({
+  book,
+  panel,
+  theme,
+  adjust,
+  typography,
+  translation,
+  onProgress,
+  onVisit,
+}: Props) {
   // Annotations and selection
   const marks = useAnnotations(book.id)
   const [flash, setFlash] = useState('')
@@ -244,6 +259,14 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
 
       doc.addEventListener('keydown', onKey)
       doc.addEventListener('keydown', relayKey)
+
+      // The popover hears Escape only outside this frame.
+      doc.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return
+
+        setSelection(null)
+        doc.getSelection()?.removeAllRanges()
+      })
 
       doc.addEventListener('mouseup', (event) => {
         const selected = doc.getSelection()
@@ -535,6 +558,7 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
           key={'id' in selection.value ? selection.value.id : JSON.stringify(selection.value)}
           selection={selection}
           store={marks}
+          translation={translation}
           onClose={closeSelection}
         />
       )}

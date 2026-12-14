@@ -8,6 +8,7 @@ import { modelInForce, providers } from '@shared/providers'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
+import { LanguageSetting } from './LanguageSetting'
 import { Logo } from './Logo'
 import { ModelPicker } from './ModelPicker'
 import { SettingRow } from './SettingRow'
@@ -33,6 +34,11 @@ export function TranslationSettings({ settings, providerKeys, onChange }: Props)
       </div>
 
       <div className="divide-y border-y">
+        <LanguageSetting
+          language={settings.language}
+          onChange={(language) => onChange({ ...settings, language })}
+        />
+
         <SettingRow label="Provider" description="Dogear keeps one key for each provider.">
           <ToggleGroup
             type="single"

@@ -25,6 +25,9 @@
     "verify:reading-time": "vitest run --config tests/formal/reading-time/vitest.config.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
+    "@ai-sdk/openai": "^4.0.134",
+    "@ai-sdk/openai-compatible": "^3.0.105",
     "@tiptap/core": "3.35.1",
     "@tiptap/extension-paragraph": "3.35.1",
     "@tiptap/markdown": "3.35.1",
@@ -32,6 +35,7 @@
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
     "@xmldom/xmldom": "0.9.12",
+    "ai": "^7.1.5",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
