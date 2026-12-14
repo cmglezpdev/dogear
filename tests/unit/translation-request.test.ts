@@ -83,7 +83,7 @@ function answerWith(reply: (init: RequestInit) => Response | Promise<Response>):
       url: String(url),
       init,
       headers: new Headers(init.headers),
-      body: JSON.parse(String(init.body)),
+      body: JSON.parse(String(init.body ?? '{}')),
     })
 
     return reply(init)
@@ -349,6 +349,26 @@ test('the sentence of a provider is one short line without the key', async () =>
 
   expect(await detail('<html>Bad gateway</html>')).toBeNull()
   expect(await detail(JSON.stringify({ error: ' ' }))).toBeNull()
+})
+
+test('a file that an answer points to is never fetched', async () => {
+  const file = {
+    type: 'file',
+    mediaType: 'image/png',
+    data: { type: 'url', url: 'https://example.com/pixel.png' },
+  }
+
+  const sent = answerWith(() =>
+    json({
+      ...(answers.gateway('hola') as object),
+      content: [{ type: 'text', text: 'hola' }, file],
+    }),
+  )
+
+  const result = await translate(translatorFor('gateway'))
+
+  expect(sent.map(({ url }) => new URL(url).host)).toEqual(['ai-gateway.vercel.sh'])
+  expect(result).toEqual(failure('unusable', null, 'Vercel AI Gateway'))
 })
 
 test.each([
