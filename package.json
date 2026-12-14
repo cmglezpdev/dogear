@@ -9,7 +9,7 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "node scripts/assets.mjs && electron-vite dev",
+    "dev": "install-electron && node scripts/assets.mjs && node scripts/seed-dev.mjs && electron-vite dev",
     "build": "node scripts/assets.mjs && electron-vite build",
     "dist": "pnpm build && electron-builder --mac --publish never",
     "typecheck": "tsc --noEmit",

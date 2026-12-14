@@ -132,4 +132,4 @@ The harness imports `launch`, `selectWithMouse`, `clickText` and `answerSaveDial
 
 ## Feature map
 
-`features/README.md` indexes one recipe per feature: import, export, PDF reading, EPUB reading, notes and marks, the timer, appearance, and statistics. When the app gains or changes a feature, update the map in the same change.
+`features/README.md` indexes one recipe per feature: import, export, PDF reading, EPUB reading, notes and marks, the timer, appearance, settings, and statistics. When the app gains or changes a feature, update the map in the same change.

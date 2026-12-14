@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Plus, ArrowLeft, PanelRight, ChartNoAxesColumn } from 'lucide-react'
+import {
+  BookOpen,
+  Plus,
+  ArrowLeft,
+  PanelRight,
+  ChartNoAxesColumn,
+  SettingsIcon,
+} from 'lucide-react'
 import {
   type Book,
   type Locator,
@@ -21,18 +28,30 @@ import { BookCover } from './library/BookCover'
 import { useCovers } from './library/covers'
 import { ExportBook } from './library/ExportBook'
 import { ReadingTimer } from './timer/ReadingTimer'
+import { clockText } from './timer/reducer'
+import type { EndedSession } from './timer/useReadingTimer'
 import { Appearance } from './settings/Appearance'
+import { SettingsView } from './settings/SettingsView'
 import type { ReadingAdjust } from './readers/themes'
 import { applyAppColor } from './settings/appColor'
 import { hingeOf, transition } from './viewTransition'
 
 // `focus` is the card that owns the shared `book-surface` transition name.
 type View =
-  { kind: 'library'; focus: string | null } | { kind: 'reader'; book: Book } | { kind: 'stats' }
+  | { kind: 'library'; focus: string | null }
+  | { kind: 'reader'; book: Book }
+  | { kind: 'stats' }
+  | { kind: 'settings' }
 
 // Brings the card into view inside the transition update, so the new snapshot contains it.
 const showCard = (element: HTMLElement | null): void =>
   element?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+
+// One toast per session, so its failed saves share it and a completed save can close it.
+const saveFailedToast = (id: ReadingSession['id']): string => `reading-time-failed-${id}`
+
+const saveFailedText = (error: unknown): string =>
+  `Could not save your reading time. ${String(error)}`
 
 export function App({ initialSettings }: { initialSettings: Settings }) {
   // Library and navigation state
@@ -67,7 +86,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
   const saveSession = useCallback((session: ReadingSession) => {
     void window.dogear
       .saveReadingSession(session)
-      .catch((error) => toast.error(`Could not save your reading time. ${String(error)}`))
+      .catch((error) => toast.error(saveFailedText(error), { id: saveFailedToast(session.id) }))
   }, [])
 
   // Settings. Main owns the record and applies the app theme; the renderer shows it at once.
@@ -139,6 +158,72 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
 
   useCovers(books, setBooks)
 
+  // Completed and discarded reading time. Their toasts outlive the reader, so a change can land
+  // while the library or the statistics are on screen.
+  const [statsRevision, setStatsRevision] = useState(0)
+
+  const reloadReadingTime = (): void => {
+    setStatsRevision((revision) => revision + 1)
+    void refresh()
+  }
+
+  const completeSession = (completed: EndedSession | null): void => {
+    if (!completed) {
+      toast('Nothing saved. The timer ran for less than a second.')
+
+      return
+    }
+
+    const session = completed.session()
+
+    void window.dogear.saveReadingSession(session).then(
+      () => {
+        toast.dismiss(saveFailedToast(session.id))
+        toast.success(`Saved ${clockText(session.seconds)} of reading time`)
+        reloadReadingTime()
+      },
+      // The timer is idle by now, so this toast can hold the only copy of the time.
+      (error) =>
+        toast.error(saveFailedText(error), {
+          id: saveFailedToast(session.id),
+          duration: Infinity,
+          closeButton: true,
+          action: {
+            label: 'Retry',
+            onClick: (event) => {
+              // Keeps the toast open until a save succeeds.
+              event.preventDefault()
+              completeSession(completed)
+            },
+          },
+        }),
+    )
+  }
+
+  const discardSession = (discarded: EndedSession | null): void => {
+    if (!discarded) {
+      toast('Reading time discarded')
+
+      return
+    }
+
+    void window.dogear.discardReadingSession(discarded.id).then(
+      () => {
+        toast('Reading time discarded', {
+          duration: 10_000,
+          action: { label: 'Undo', onClick: () => completeSession(discarded) },
+        })
+
+        reloadReadingTime()
+      },
+      (error) =>
+        toast.error(`Could not discard your reading time. ${String(error)}`, {
+          duration: 10_000,
+          action: { label: 'Retry', onClick: () => discardSession(discarded) },
+        }),
+    )
+  }
+
   // Import
   const importBooks = async (files?: File[]): Promise<void> => {
     setBusy(true)
@@ -207,6 +292,8 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           <span className="reader-title">{view.book.title}</span>
         ) : view.kind === 'stats' ? (
           <span className="reader-title">Statistics</span>
+        ) : view.kind === 'settings' ? (
+          <span className="reader-title">Settings</span>
         ) : (
           <span className="local-label">Your reading space</span>
         )}
@@ -237,6 +324,19 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
                   <Plus size={17} />
                   {busy ? 'Importing…' : 'Import'}
                 </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Settings"
+                      onClick={() => setView({ kind: 'settings' })}
+                    >
+                      <SettingsIcon size={18} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Settings</TooltipContent>
+                </Tooltip>
               </>
             )
           )}
@@ -252,7 +352,7 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
         </div>
       </header>
 
-      {/* Main view: reader, statistics or library */}
+      {/* Main view: reader, statistics, settings or library */}
       {view.kind === 'reader' ? (
         <div className="reader-layout">
           {view.book.format === 'pdf' ? (
@@ -282,11 +382,16 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             key={view.book.id}
             bookId={view.book.id}
             format={view.book.format}
+            shortcuts={settings.timerShortcuts}
             onSave={saveSession}
+            onComplete={completeSession}
+            onDiscard={discardSession}
           />
         </div>
       ) : view.kind === 'stats' ? (
-        <StatsView />
+        <StatsView revision={statsRevision} />
+      ) : view.kind === 'settings' ? (
+        <SettingsView settings={settings} onChange={saveSettings} />
       ) : (
         <main className="library">
           {/* Library */}

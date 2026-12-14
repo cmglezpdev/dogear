@@ -1,26 +1,36 @@
-import { useState } from 'react'
-import { Pause, Play, Square, Timer } from 'lucide-react'
-import type { BookId, ReadingSession } from '@shared/contracts'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { Pause, Play, Square, Timer, Trash2 } from 'lucide-react'
+import type { BookId, ReadingSession, TimerShortcuts } from '@shared/contracts'
 import { formatDuration } from '@shared/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Kbd } from '@/components/ui/kbd'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { clockText, customSeconds, type Plan } from './reducer'
-import { useReadingTimer } from './useReadingTimer'
+import { isTyping, shortcutOf, shortcutText } from '@/settings/shortcuts'
+import { clockText, customSeconds, type Plan, type TimerState } from './reducer'
+import { useReadingTimer, type EndedSession } from './useReadingTimer'
 
 const PRESETS = [15, 25, 30, 45]
+
+const ACTIONS = ['start', 'pause', 'complete', 'discard'] as const
+
+type TimerAction = (typeof ACTIONS)[number]
 
 interface Props {
   bookId: BookId
   format: 'pdf' | 'epub'
+  shortcuts: TimerShortcuts
   onSave: (session: ReadingSession) => void
+  // Null means the timer ran for less than a second.
+  onComplete: (completed: EndedSession | null) => void
+  onDiscard: (discarded: EndedSession | null) => void
 }
 
-export function ReadingTimer({ bookId, format, onSave }: Props) {
+export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, onDiscard }: Props) {
   const timer = useReadingTimer(bookId, onSave)
 
   const [open, setOpen] = useState(false)
@@ -34,7 +44,11 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
   const { state } = timer
 
   const begin = (): void => {
-    if (mode === 'countdown' && target === null) return
+    if (mode === 'countdown' && target === null) {
+      setOpen(true)
+
+      return
+    }
 
     timer.start(
       mode === 'countdown' && target !== null
@@ -44,6 +58,55 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
 
     setOpen(false)
   }
+
+  const complete = (): void => onComplete(timer.stop())
+  const discard = (): void => onDiscard(timer.discard())
+
+  // Shortcuts
+  const accepted: Record<TimerState['status'], Partial<Record<TimerAction, () => void>>> = {
+    idle: { start: begin },
+    running: { pause: timer.pause, complete, discard },
+    paused: { start: timer.resume, complete, discard },
+    finished: { start: timer.keepReading, complete, discard },
+  }
+
+  const onKey = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.repeat || event.defaultPrevented || isTyping(event.target)) return
+
+    const shortcut = shortcutOf(event)
+
+    // An unset shortcut is null too, so a key that spells none must not match it.
+    if (!shortcut) return
+
+    const pressed = ACTIONS.filter((action) => shortcuts[action] === shortcut)
+
+    if (!pressed.length) return
+
+    event.preventDefault()
+
+    for (const action of pressed) accepted[state.status][action]?.()
+  })
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => onKey(event)
+
+    window.addEventListener('keydown', listener)
+
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
+
+  const discardButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Discard" onClick={discard}>
+          <Trash2 size={15} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        Discard {shortcuts.discard && <Kbd>{shortcutText(shortcuts.discard)}</Kbd>}
+      </TooltipContent>
+    </Tooltip>
+  )
 
   return (
     <section
@@ -156,7 +219,7 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
             )}
 
             <Button disabled={mode === 'countdown' && target === null} onClick={begin}>
-              Start
+              Start <Kbd>{shortcutText(shortcuts.start)}</Kbd>
             </Button>
           </PopoverContent>
         </Popover>
@@ -164,16 +227,29 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
 
       {/* Running or paused */}
       {(state.status === 'running' || state.status === 'paused') && (
-        <div className="group inline-flex h-[34px] items-center rounded-full border border-border bg-card px-2.5 shadow-md [&_button]:size-7 [&_button]:rounded-full">
+        <div
+          className={`group inline-flex h-[34px] items-center rounded-full border px-2.5 shadow-md [&_button]:size-7 [&_button]:rounded-full ${
+            state.status === 'paused'
+              ? 'border-primary bg-primary text-primary-foreground [&_button]:hover:bg-primary-foreground/15 [&_button]:hover:text-primary-foreground [&_button]:focus-visible:ring-primary-foreground/60'
+              : 'border-border bg-card'
+          }`}
+        >
+          <span className="mr-1.5 flex w-2.5 justify-center" aria-hidden>
+            {state.status === 'paused' ? (
+              <Pause size={10} className="fill-current" />
+            ) : (
+              <span className="size-1.5 rounded-full bg-progress" />
+            )}
+          </span>
           <span
             role="timer"
             aria-label="Reading time"
-            className={`min-w-[42px] text-sm font-medium tabular-nums ${state.status === 'paused' ? 'text-muted-foreground' : ''}`}
+            className="min-w-[42px] text-sm font-medium tabular-nums"
           >
             {clockText(timer.seconds)}
           </span>
-          <div className="max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-[68px] group-hover:opacity-100 group-has-[:focus-visible]:max-w-[68px] group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none">
-            <div className="flex w-[68px] items-center gap-1 pl-2">
+          <div className="max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-[100px] group-hover:opacity-100 group-has-[:focus-visible]:max-w-[100px] group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none">
+            <div className="flex w-[100px] items-center gap-1 pl-2">
               {state.status === 'running' ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -181,7 +257,9 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                       <Pause size={15} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Pause</TooltipContent>
+                  <TooltipContent>
+                    Pause <Kbd>{shortcutText(shortcuts.pause)}</Kbd>
+                  </TooltipContent>
                 </Tooltip>
               ) : (
                 <Tooltip>
@@ -190,18 +268,24 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
                       <Play size={15} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Resume</TooltipContent>
+                  <TooltipContent>
+                    Resume <Kbd>{shortcutText(shortcuts.start)}</Kbd>
+                  </TooltipContent>
                 </Tooltip>
               )}
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label="Stop" onClick={timer.stop}>
+                  <Button variant="ghost" size="icon" aria-label="Stop" onClick={complete}>
                     <Square size={14} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Stop</TooltipContent>
+                <TooltipContent>
+                  Stop and save <Kbd>{shortcutText(shortcuts.complete)}</Kbd>
+                </TooltipContent>
               </Tooltip>
+
+              {discardButton}
             </div>
           </div>
         </div>
@@ -217,9 +301,10 @@ export function ReadingTimer({ bookId, format, onSave }: Props) {
           </p>
           <div className="flex gap-1 [&_button]:h-[34px] [&_button]:px-3 [&_button]:text-xs">
             <Button onClick={timer.keepReading}>Keep reading</Button>
-            <Button variant="ghost" onClick={timer.stop}>
+            <Button variant="ghost" onClick={complete}>
               Close
             </Button>
+            {discardButton}
           </div>
         </Card>
       )}

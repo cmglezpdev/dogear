@@ -85,15 +85,15 @@ test('events that make no sense in a state leave it unchanged', () => {
   expect(timerReducer(finished, start(stopwatch, 6000, 'two'))).toBe(finished)
 })
 
-test('stop returns to idle from running, paused and finished', () => {
-  expect(run([start(stopwatch), { type: 'stop', at: 5 }])).toBe(idle)
-  expect(run([start(stopwatch), { type: 'pause', at: 5 }, { type: 'stop', at: 6 }])).toBe(idle)
+test('stop and discard return to idle from running, paused and finished', () => {
+  for (const type of ['stop', 'discard'] as const) {
+    expect(run([start(stopwatch), { type, at: 5 }])).toBe(idle)
+    expect(run([start(stopwatch), { type: 'pause', at: 5 }, { type, at: 6 }])).toBe(idle)
 
-  expect(run([start(countdown(1)), { type: 'tick', at: 1000 }, { type: 'stop', at: 1001 }])).toBe(
-    idle,
-  )
+    expect(run([start(countdown(1)), { type: 'tick', at: 1000 }, { type, at: 1001 }])).toBe(idle)
 
-  expect(timerReducer(idle, { type: 'stop', at: 1 })).toBe(idle)
+    expect(timerReducer(idle, { type, at: 1 })).toBe(idle)
+  }
 })
 
 test('a countdown shows what is left and finishes by itself at its target', () => {

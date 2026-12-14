@@ -31,7 +31,8 @@ function StatCard({ label, children }: { label: string; children: string }) {
 const amount = (totals: Totals): string =>
   `${plural(totals.pages, 'page', 'pages')} · ${formatDuration(totals.seconds)}`
 
-export function StatsView() {
+// A new `revision` loads the statistics again. The old ones stay on screen until they arrive.
+export function StatsView({ revision }: { revision: number }) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
 
@@ -41,7 +42,10 @@ export function StatsView() {
     window.dogear
       .getStats()
       .then((value) => {
-        if (alive) setStats(value)
+        if (!alive) return
+
+        setStats(value)
+        setError('')
       })
       .catch((failure) => {
         if (alive) setError(String(failure))
@@ -50,7 +54,7 @@ export function StatsView() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [revision])
 
   if (error)
     return (

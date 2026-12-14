@@ -1,11 +1,16 @@
 // Exhaustive check of reading-time accounting: every sequence of timer actions a reader can take,
 // up to DEPTH steps, run through the real reducer, the real `useReadingTimer` hook and the real
-// `ReadingLog.saveSession` on SQLite. Rules, scope and how to read a failure are in
+// `ReadingLog` on SQLite. Rules, scope and how to read a failure are in
 // .agents/skills/verify-reading-time/SKILL.md. Run it with `pnpm verify:reading-time`.
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { LibraryDatabase } from '@main/database'
-import { BookIdSchema, ReadingSessionSchema, type ReadingSession } from '@shared/contracts'
+import {
+  BookIdSchema,
+  ReadingSessionSchema,
+  SessionIdSchema,
+  type ReadingSession,
+} from '@shared/contracts'
 import { useReadingTimer } from '@/timer/useReadingTimer'
 import type { Plan } from '@/timer/reducer'
 import { flush, mount, snapshot } from './fake-react'
@@ -35,7 +40,9 @@ const PLANS: Plan[] = [
 // or asleep: time passes, and each timer that came due fires once when the window wakes.
 type Action =
   | { type: 'start'; plan: Plan }
-  | { type: 'pause' | 'resume' | 'stop' | 'keepReading' | 'close' | 'leave' | 'quit' }
+  | { type: 'pause' | 'resume' | 'stop' | 'discard' | 'keepReading' | 'close' | 'leave' | 'quit' }
+  // `timer` is the place in `truths` of the discarded timer.
+  | { type: 'undo'; timer: number }
   | { type: 'wait'; ms: number; late?: boolean }
 
 const WAIT_SHORT: Action = { type: 'wait', ms: 300 }
@@ -56,6 +63,10 @@ function describe(action: Action): string {
       return 'press Resume'
     case 'stop':
       return 'press Stop'
+    case 'discard':
+      return 'press Discard'
+    case 'undo':
+      return `press Undo for the discarded timer ${action.timer + 1}`
     case 'keepReading':
       return 'press Keep reading'
     case 'close':
@@ -79,6 +90,9 @@ interface Truth {
   activeMs: number
   running: boolean
   startedMs: number
+  fate: 'kept' | 'discarded' | 'undone'
+  // What Undo on the discard toast saves. Null when the toast offers no Undo, or no longer does.
+  restore: (() => ReadingSession | null) | null
 }
 
 interface Interval {
@@ -97,6 +111,7 @@ let truths: Truth[] = []
 let current: Truth | null = null
 let gone = false
 let rejected: string | null = null
+let discardFault: string | null = null
 let timer: { result: () => ReturnType<typeof useReadingTimer>; unmount: () => void }
 
 // Virtual time and timers
@@ -146,6 +161,10 @@ let sqlite: DatabaseSync
 let selectRows: StatementSync
 let clearRows: StatementSync
 
+// What main remembers outside SQLite, so a savepoint does not step it back.
+const discardedStarts = (): Map<string, Date> =>
+  Reflect.get(library.reading, 'discardedStarts') as Map<string, Date>
+
 interface Row {
   id: string
   day: string
@@ -167,6 +186,41 @@ function onSave(session: ReadingSession): void {
   }
 }
 
+// The timer's Stop and Close buttons -> App.completeSession, which saves what `stop` returns.
+function stop(): void {
+  const stopped = timer.result().stop()
+
+  if (stopped) onSave(stopped.session())
+}
+
+// The timer's Discard button -> App.discardSession -> the `reading:discard` handler in main.
+function discard(): void {
+  const sent = saves.length
+  const discarded = timer.result().discard()
+
+  if (saves.length > sent) discardFault = 'Discarding sent the session to main to be saved.'
+
+  if (discarded) library.reading.discardSession(SessionIdSchema.parse(discarded.id))
+
+  if (!current) return
+
+  if (!discarded && current.activeMs >= 1000)
+    discardFault = `${current.activeMs / 1000} s were discarded, and no Undo was offered.`
+
+  current.fate = 'discarded'
+  current.restore = discarded?.session ?? null
+}
+
+// The toast's Undo -> App.completeSession, which saves the session like Complete does.
+function undo(truth: Truth): void {
+  const session = truth.restore?.()
+
+  if (session) onSave(session)
+
+  truth.fate = 'undone'
+  truth.restore = null
+}
+
 function reset(): void {
   nowMs = START_MS
   intervals = new Map()
@@ -176,7 +230,9 @@ function reset(): void {
   current = null
   gone = false
   rejected = null
+  discardFault = null
   clearRows.run()
+  discardedStarts().clear()
   timer = mount(() => useReadingTimer(bookId, onSave, now))
 }
 
@@ -193,6 +249,8 @@ function capture(): () => void {
     current: current ? truths.indexOf(current) : -1,
     gone,
     rejected,
+    discardFault,
+    discardedStarts: [...discardedStarts()],
   }
 
   sqlite.exec('SAVEPOINT step')
@@ -208,6 +266,9 @@ function capture(): () => void {
     current = saved.current < 0 ? null : truths[saved.current]
     gone = saved.gone
     rejected = saved.rejected
+    discardFault = saved.discardFault
+    discardedStarts().clear()
+    for (const [id, start] of saved.discardedStarts) discardedStarts().set(id, start)
   }
 }
 
@@ -222,6 +283,8 @@ function begin(plan: Plan): void {
     activeMs: 0,
     running: true,
     startedMs: nowMs,
+    fate: 'kept',
+    restore: null,
   }
 
   truths.push(current)
@@ -264,8 +327,15 @@ function apply(action: Action): void {
       break
     case 'stop':
     case 'close':
-      timer.result().stop()
+      stop()
       end()
+      break
+    case 'discard':
+      discard()
+      end()
+      break
+    case 'undo':
+      undo(truths[action.timer])
       break
     case 'keepReading':
       timer.result().keepReading()
@@ -281,6 +351,7 @@ function apply(action: Action): void {
       for (const listener of [...pageHide]) listener()
       intervals.clear()
       end()
+      for (const truth of truths) truth.restore = null
       gone = true
       break
     case 'wait':
@@ -292,14 +363,20 @@ function apply(action: Action): void {
   flush()
 }
 
-// What ReadingTimer.tsx offers in each status, plus time passing and leaving.
+// What ReadingTimer.tsx offers in each status, plus time passing, leaving, and the Undo of every
+// discard toast. The toast outlives the reader, and it stays while the pointer is on it.
 function options(last: Action | undefined): Action[] {
   const waited = last?.type === 'wait'
+
+  const undos = truths.flatMap((truth, index): Action[] =>
+    truth.restore ? [{ type: 'undo', timer: index }] : [],
+  )
 
   switch (status()) {
     case 'idle':
       return [
         ...PLANS.map((plan): Action => ({ type: 'start', plan })),
+        ...undos,
         ...(waited ? [] : [WAIT_LONG]),
         { type: 'leave' },
       ]
@@ -307,6 +384,8 @@ function options(last: Action | undefined): Action[] {
       return [
         { type: 'pause' },
         { type: 'stop' },
+        { type: 'discard' },
+        ...undos,
         WAIT_SHORT,
         WAIT_SECOND,
         WAIT_LONG,
@@ -318,13 +397,21 @@ function options(last: Action | undefined): Action[] {
       return [
         { type: 'resume' },
         { type: 'stop' },
+        { type: 'discard' },
+        ...undos,
         ...(waited ? [] : [WAIT_LONG]),
         { type: 'leave' },
       ]
     case 'finished':
-      return [{ type: 'keepReading' }, { type: 'close' }, { type: 'leave' }]
+      return [
+        { type: 'keepReading' },
+        { type: 'close' },
+        { type: 'discard' },
+        ...undos,
+        { type: 'leave' },
+      ]
     default:
-      return []
+      return undos.length && !waited ? [...undos, WAIT_LONG] : undos
   }
 }
 
@@ -337,6 +424,7 @@ const RULES = {
   P4: 'P4 a running session is never more than 15 s ahead of what is stored',
   P5: 'P5 a session is stored on the local day it started',
   P6: 'P6 the same saves, repeated and in reverse order, end with the same seconds',
+  P7: 'P7 a discarded session is not stored, and Undo stores it in full on the day it started',
 } as const
 
 type Rule = keyof typeof RULES
@@ -371,6 +459,7 @@ function timeOf(ms: number): string {
 
 function check(steps: Action[]): void {
   if (rejected) report('P1', steps, rejected)
+  if (discardFault) report('P7', steps, discardFault)
 
   const stored = rows()
 
@@ -379,6 +468,19 @@ function check(steps: Action[]): void {
     const seconds = row?.seconds ?? 0
     const whole = Math.floor(truth.activeMs / 1000)
     const name = `${describePlan(truth.plan)} started ${timeOf(truth.startedMs)}`
+
+    if (truth.fate === 'discarded') {
+      if (row) report('P7', steps, `${name}: discarded, but ${seconds} s are stored.`)
+
+      continue
+    }
+
+    if (truth.fate === 'undone' && (seconds !== whole || row?.day !== dayOf(truth.startedMs)))
+      report(
+        'P7',
+        steps,
+        `${name}: ${whole} s were discarded and undone, ${seconds} s are stored on day ${row?.day ?? 'none'}.`,
+      )
 
     if (seconds > whole)
       report('P2', steps, `${name}: ${whole} s were read, ${seconds} s are stored.`)
@@ -407,6 +509,7 @@ function checkReorder(steps: Action[]): void {
   if (saves.length < 2) return
 
   const inOrder = rows()
+  const discarded = new Set(truths.flatMap(({ id, fate }) => (fate === 'discarded' ? [id] : [])))
 
   sqlite.exec('SAVEPOINT reorder')
   clearRows.run()
@@ -416,7 +519,7 @@ function checkReorder(steps: Action[]): void {
       library.reading.saveSession(ReadingSessionSchema.parse(session))
 
   for (const [id, row] of rows())
-    if (row.seconds !== inOrder.get(id)?.seconds)
+    if (!discarded.has(id) && row.seconds !== inOrder.get(id)?.seconds)
       report(
         'P6',
         steps,
@@ -437,7 +540,12 @@ function fingerprint(): string {
     state: state && 'id' in state ? { ...state, id: order.get(state.id) } : state,
     shown: gone ? null : timer.result().seconds,
     intervals: [...intervals.values()].map((interval) => [interval.period, interval.due]).sort(),
-    truths: truths.map((truth) => ({ ...truth, id: order.get(truth.id) })),
+    discardFault,
+    truths: truths.map((truth) => ({
+      ...truth,
+      id: order.get(truth.id),
+      restore: truth.restore && { ...truth.restore(), id: order.get(truth.id) },
+    })),
     rows: [...rows().values()]
       .map((row) => [order.get(row.id), row.day, row.started_at, row.seconds])
       .sort(),

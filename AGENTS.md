@@ -6,7 +6,7 @@ Networking, accounts, sync, MCP, library search and in-app updates are out of sc
 
 ## Checks and proof
 
-Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four on Linux, so check macOS-only behavior on a Mac. A new check also goes in `.github/workflows/ci.yml`.
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A new check also goes in `.github/workflows/ci.yml`.
 
 Prove what a reader does by driving the built app with the `verify-dogear` skill. A new or changed feature updates its recipe in `.agents/skills/verify-dogear/features/`.
 
@@ -18,6 +18,7 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 
 - Never launch a packaged app without `DOGEAR_USER_DATA` set to a temporary folder. Every automated test sets it too.
 - Test `install.sh` only with a temporary `DOGEAR_INSTALL_DIR` and fake `open` and `curl`, because it opens the app it installs.
+- `scripts/seed-dev.mjs` copies the library out of that folder for `pnpm dev`. It must never change `dogear.db`, `dogear.db-wal` or `library/`. SQLite may update `dogear.db-shm`, which holds only its locks and WAL index.
 
 ## Architecture
 

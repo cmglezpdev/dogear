@@ -5,6 +5,7 @@ Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it,
 - Highlight text, add comments and sticky notes, and draw on PDFs.
 - Export a book as a new PDF or EPUB that carries your highlights, notes and drawings.
 - Time your reading with a stopwatch or a countdown.
+- Start, pause and complete the timer from the keyboard, with shortcuts you can change.
 - See your streaks, pages and minutes per day, and totals per book.
 - Choose an app colour and a reading theme, and set the font and spacing of EPUBs.
 
@@ -33,7 +34,11 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` keeps its library in `.dogear-dev/` in the checkout, so it never touches the installed app's. Set `DOGEAR_USER_DATA` to an absolute path to use another folder.
+`pnpm dev` keeps its library in `.dogear-dev/` in the checkout, so your changes there never reach the installed app.
+
+The first run copies the installed app's database and books into that folder. The database holds your notes, reading history and settings. On APFS the book files are clones, so they take no extra disk space. Delete `.dogear-dev/` to copy again. Without an installed library, `pnpm dev` starts with an empty one.
+
+Set `DOGEAR_USER_DATA` to an absolute path to use another folder. Nothing is copied there.
 
 Run the checks:
 

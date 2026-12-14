@@ -18,6 +18,7 @@ import { useDwell } from './dwell'
 import { columnWidths, epubCss } from './epubStyle'
 import { adjustPalette, highlightStyle, readingThemes, type ReadingAdjust } from './themes'
 import { useReadingTheme } from './useReadingTheme'
+import { isTyping } from '@/settings/shortcuts'
 import { NotesPanel } from './NotesPanel'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -220,6 +221,13 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
       }
     }
 
+    // Keys pressed in a section never leave its frame. Repeat them on the window, where the app
+    // listens for shortcuts.
+    const relayKey = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || isTyping(event.target)) return
+      if (!window.dispatchEvent(new KeyboardEvent('keydown', event))) event.preventDefault()
+    }
+
     // Text selection
     const onLoad = (event: Event): void => {
       if (!(event instanceof CustomEvent)) return
@@ -231,6 +239,7 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
       const { doc, index } = result.data
 
       doc.addEventListener('keydown', onKey)
+      doc.addEventListener('keydown', relayKey)
 
       doc.addEventListener('mouseup', (event) => {
         const selected = doc.getSelection()

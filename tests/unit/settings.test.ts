@@ -8,6 +8,8 @@ import {
   AppColorSchema,
   BookIdSchema,
   SettingsSchema,
+  ShortcutSchema,
+  TimerShortcutsSchema,
   defaultSettings,
   type Settings,
 } from '@shared/contracts'
@@ -34,6 +36,12 @@ const changed: Settings = {
   readingContrast: 0.6,
   readingBrightness: 0.35,
   epub: { font: 'sans', fontSize: 24, lineHeight: 1.5, margins: 'wide' },
+  timerShortcuts: TimerShortcutsSchema.parse({
+    start: 'F5',
+    pause: 'F5',
+    complete: 'Ctrl+1',
+    discard: 'F8',
+  }),
 }
 
 test('an empty record parses to the defaults that reproduce the original look', () => {
@@ -46,6 +54,7 @@ test('an empty record parses to the defaults that reproduce the original look', 
     readingContrast: 1,
     readingBrightness: 1,
     epub: { font: 'serif', fontSize: 19, lineHeight: 1.85, margins: 'medium' },
+    timerShortcuts: { start: 'Alt+S', pause: 'Alt+P', complete: 'Alt+C', discard: null },
   })
 })
 
@@ -54,6 +63,13 @@ test('a record written before a later field existed still parses', () => {
     ...defaultSettings,
     appTheme: 'dark',
     epub: { ...defaultSettings.epub, fontSize: 22 },
+  })
+
+  expect(SettingsSchema.parse({ timerShortcuts: { pause: 'Alt+S' } }).timerShortcuts).toEqual({
+    start: 'Alt+S',
+    pause: 'Alt+S',
+    complete: 'Alt+C',
+    discard: null,
   })
 })
 
@@ -85,9 +101,52 @@ test('settings reject unknown fields and out-of-range values', () => {
     { epub: { lineHeight: 2.5 } },
     { epub: { margins: 'huge' } },
     { epub: { extra: 1 } },
+    { timerShortcuts: { start: 'Option+S' } },
+    { timerShortcuts: { complete: 'Alt+S' } },
+    { timerShortcuts: { complete: 'Alt+P' } },
+    { timerShortcuts: { discard: 'Alt+S' } },
+    { timerShortcuts: { discard: 'Alt+P' } },
+    { timerShortcuts: { discard: 'Alt+C' } },
+    { timerShortcuts: { start: null } },
+    { timerShortcuts: { stop: 'Alt+T' } },
   ]
 
   for (const value of invalid) expect(SettingsSchema.safeParse(value).success).toBe(false)
+})
+
+test('a shortcut has one spelling: modifiers in order, then a letter, a digit or F1-F12', () => {
+  for (const value of [
+    'S',
+    '7',
+    'F1',
+    'F12',
+    'Alt+S',
+    'Ctrl+Alt+Shift+Meta+B',
+    'Meta+1',
+    'Ctrl+F10',
+  ])
+    expect(ShortcutSchema.safeParse(value).success, value).toBe(true)
+
+  for (const value of ['', 's', 'Alt+', 'Alt', 'Alt+ß', 'F13', 'F0', '10', 'Enter', 'Shift+Alt+S'])
+    expect(ShortcutSchema.safeParse(value).success, value).toBe(false)
+})
+
+test('a shortcut that macOS, the app menu or the PDF zoom uses is rejected', () => {
+  const reserved = [
+    ...['A', 'C', 'V', 'X', 'Z', 'Q', 'W', 'H', 'M', 'R', 'F', '0'].flatMap((key) => [
+      `Meta+${key}`,
+      `Ctrl+${key}`,
+    ]),
+    'Shift+Meta+Z',
+    'Alt+Shift+Meta+V',
+    'Ctrl+Meta+F',
+    'Alt+Meta+I',
+  ]
+
+  for (const value of reserved) expect(ShortcutSchema.safeParse(value).success, value).toBe(false)
+
+  for (const value of ['Alt+C', 'Shift+A', 'Alt+0', 'Meta+I'])
+    expect(ShortcutSchema.safeParse(value).success, value).toBe(true)
 })
 
 test('a fresh database has the defaults', () => {

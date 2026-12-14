@@ -27,7 +27,8 @@ async function start(root: HTMLElement): Promise<void> {
   createRoot(root).render(
     <TooltipProvider>
       <App initialSettings={settings} />
-      <Toaster />
+      {/* Above the EPUB page buttons, level with the timer. */}
+      <Toaster offset={{ bottom: 78 }} />
     </TooltipProvider>,
   )
 
