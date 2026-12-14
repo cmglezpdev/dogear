@@ -30,8 +30,13 @@ export async function launch(data: string, now?: string): Promise<ElectronApplic
   // DOGEAR_E2E_APP runs the tests against a packaged binary instead of the project build.
   const packaged = process.env.DOGEAR_E2E_APP
 
+  // A development build adds these itself. A packaged one would use the real Keychain.
+  const testKeychain = ['--use-mock-keychain', '--password-store=basic']
+
   const app = await electron.launch(
-    packaged ? { executablePath: packaged, env } : { args: [resolve('.')], env },
+    packaged
+      ? { executablePath: packaged, args: testKeychain, env }
+      : { args: [resolve('.')], env },
   )
 
   // Chromium does not hit-test an element while it takes part in a view transition, so the reader

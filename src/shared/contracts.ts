@@ -311,6 +311,67 @@ export const StatsSchema = z.object({
 
 export type Stats = z.infer<typeof StatsSchema>
 
+// Translation. The reader saves one API key per provider. Main keeps the keys, and nothing here that
+// main sends to the renderer holds one.
+
+export const ProviderIdSchema = z.enum(['gateway', 'openrouter', 'openai', 'anthropic', 'custom'])
+export type ProviderId = z.infer<typeof ProviderIdSchema>
+
+const thisComputer = ['localhost', '127.0.0.1', '[::1]']
+
+// The address without a trailing slash, so equal addresses are equal strings.
+export const BaseUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, 'Use 2048 characters or fewer.')
+  .transform((text, context) => {
+    const url = URL.canParse(text) ? new URL(text) : null
+    const reject = (message: string) => context.addIssue({ code: 'custom', message })
+
+    if (!url || !['https:', 'http:'].includes(url.protocol))
+      reject('Enter a URL that starts with https://.')
+    else if (url.protocol === 'http:' && !thisComputer.includes(url.hostname))
+      reject('Use https://. A URL with http:// works only for this computer.')
+    else if (url.username || url.password || url.search || url.hash)
+      reject('Use a URL without a user name, a password, a ? or a #.')
+    else return url.origin + url.pathname.replace(/\/+$/, '')
+
+    return z.NEVER
+  })
+
+// A key travels in an HTTP header, which takes only these characters.
+export const ApiKeySchema = z
+  .string()
+  .trim()
+  .min(8, 'Paste the whole key. It has at least 8 characters.')
+  .max(512, 'Use a key of 512 characters or fewer.')
+  .regex(/^[\x21-\x7e]*$/, 'A key has only letters, digits and symbols, with no spaces.')
+
+export const SaveKeySchema = z.discriminatedUnion('provider', [
+  z.object({ provider: ProviderIdSchema.exclude(['custom']), key: ApiKeySchema }).strict(),
+  z.object({ provider: z.literal('custom'), baseUrl: BaseUrlSchema, key: ApiKeySchema }).strict(),
+])
+
+export type SaveKey = z.infer<typeof SaveKeySchema>
+
+export interface SavedKey {
+  lastFour: string
+  baseUrl: string
+}
+
+export type SavedKeys = Partial<Record<ProviderId, SavedKey>>
+
+// `checked` is false when the provider could not be asked about the key. `unavailable` means that
+// this Mac cannot encrypt it.
+export type SaveKeyResult =
+  | { status: 'saved'; checked: boolean; keys: SavedKeys }
+  | { status: 'refused' }
+  | { status: 'unavailable' }
+
+export const TranslationSettingsSchema = z
+  .object({ provider: ProviderIdSchema.default('gateway') })
+  .strict()
+
 // Settings. One global record, owned by main and stored as a single JSON row.
 // Every field has a default, so a record written before a later field existed still parses.
 export const AppThemeSchema = z.enum(['system', 'light', 'dark'])
@@ -403,6 +464,7 @@ export const SettingsSchema = z
     readingBrightness: z.number().min(0).max(1).default(1),
     epub: EpubTypographySchema.default(() => EpubTypographySchema.parse({})),
     timerShortcuts: TimerShortcutsSchema.default(() => TimerShortcutsSchema.parse({})),
+    translation: TranslationSettingsSchema.default(() => TranslationSettingsSchema.parse({})),
   })
   .strict()
 
@@ -497,6 +559,10 @@ export interface DogearAPI {
   getSettings(): Promise<Settings>
   // Sends the whole record and replaces the stored one, so repeating a save converges.
   saveSettings(input: Settings): Promise<Settings>
+
+  listKeys(): Promise<SavedKeys>
+  saveKey(input: SaveKey): Promise<SaveKeyResult>
+  removeKey(provider: ProviderId): Promise<SavedKeys>
 
   listAnnotations(bookId: BookId): Promise<Annotation[]>
   createAnnotation(input: AnnotationDraft): Promise<Annotation>
