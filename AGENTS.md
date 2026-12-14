@@ -2,13 +2,6 @@
 
 Local Electron reader for PDF and EPUB books. Setup and commands are in `README.md`; packaging, signing and releases are in `docs/release.md`. Write code, commits, docs and UI copy in English. Leave `.claude/settings.json` alone.
 
-Accounts, sync, MCP, library search and full-text book search are out of scope. Notes search is part of the app.
-
-The app makes two kinds of network request, both from main. Add no other.
-
-- `src/main/updater.ts` checks GitHub for a new version of Dogear and downloads it.
-- `src/main/translation/` calls the AI provider that the reader chose, and no other.
-
 ## Checks and proof
 
 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A new check also goes in `.github/workflows/ci.yml`.
