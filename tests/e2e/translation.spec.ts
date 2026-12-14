@@ -305,6 +305,23 @@ test('a save goes on after the reader leaves Settings or chooses another provide
     await expect(section(page).getByRole('button', { name: 'Remove' })).toBeHidden()
     releaseSecond()
     await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
+
+    const releaseThird = provider.hold()
+
+    await section(page).getByRole('button', { name: 'Replace' }).click()
+    await section(page).getByLabel('API key').fill('sk-wrong-0000')
+    await section(page).getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Library', exact: true }).click()
+    await openSettings(page)
+    releaseThird()
+    await expect(section(page).getByRole('alert')).toContainText('refused this key')
+
+    // Typing hides the refusal and keeps the form open
+    await section(page).getByLabel('API key').fill('sk')
+    await expect(section(page).getByRole('alert')).toBeHidden()
+    await expect(section(page).getByLabel('API key')).toHaveValue('sk')
+    await section(page).getByRole('button', { name: 'Cancel' }).click()
+    await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
   }))
 
 test('the key is in no file and in no answer from main', () =>
