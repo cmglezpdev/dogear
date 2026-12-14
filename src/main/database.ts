@@ -20,6 +20,12 @@ import {
   type Settings,
 } from '@shared/contracts'
 
+// What JavaScript trims. SQLite trims only spaces by itself.
+const whitespace = [
+  9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201,
+  8202, 8232, 8233, 8239, 8287, 12288, 65279,
+]
+
 export const migrations = [
   `CREATE TABLE books (
     id TEXT PRIMARY KEY, format TEXT NOT NULL CHECK(format IN ('pdf','epub')),
@@ -74,7 +80,7 @@ export const migrations = [
   ALTER TABLE books ADD COLUMN details_read INTEGER NOT NULL DEFAULT 0;
   UPDATE books SET title = substr(title, 1, 250) WHERE length(CAST(title AS BLOB)) > 500;
   UPDATE books SET author = substr(author, 1, 250) WHERE length(CAST(author AS BLOB)) > 500;
-  UPDATE books SET title = file_name WHERE trim(title) = '';`,
+  UPDATE books SET title = file_name WHERE trim(title, char(${whitespace.join()})) = '';`,
 ]
 
 const detailColumns = BookDetailsSchema.keyof().options
@@ -182,6 +188,12 @@ export class LibraryDatabase {
       .run(...detailColumns.map((column) => details[column]), id)
 
     return this.require(id)
+  }
+
+  hasUnreadDetails(id: BookId): boolean {
+    return (
+      this.db.prepare('SELECT 1 FROM books WHERE id = ? AND details_read = 0').get(id) !== undefined
+    )
   }
 
   unreadDetails(): BookId[] {

@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import type { BookDetails } from '@shared/contracts'
-import { foundDetails, sameDetails, type DetailName, type FoundDetails } from './found'
+import { epubDescription } from './description'
+import { detailNames, foundDetails, sameDetails, type DetailName, type FoundDetails } from './found'
 import {
   applyEdits,
   escapeXml,
@@ -35,7 +36,15 @@ interface Package {
   metadata: XmlElement
   version: string
   found: FoundDetails
-  holders: Partial<Record<DetailName, XmlElement[]>>
+  holders: Record<DetailName, Holders>
+  ids: Set<string>
+}
+
+// A file can repeat a detail, and Dogear shows the first one. A new value replaces that one, and
+// clearing the detail removes them all.
+interface Holders {
+  shown: XmlElement[]
+  all: XmlElement[]
 }
 
 function readPackage(source: string): Package {
@@ -62,18 +71,25 @@ function readPackage(source: string): Package {
       .find((meta) => meta.attributes.property === property)
       ?.text.trim()
 
-  const holding = (...elements: (XmlElement | undefined)[]): XmlElement[] =>
-    elements.flatMap((element) => (element ? [element, ...refinements(element)] : []))
+  const holding = (elements: XmlElement[]): XmlElement[] =>
+    elements.flatMap((element) => [element, ...refinements(element)])
 
-  const title = all('title')[0]
+  const holders = (elements: XmlElement[]): Holders => ({
+    shown: holding(elements.slice(0, 1)),
+    all: holding(elements),
+  })
+
+  const always = (elements: XmlElement[]): Holders => ({ shown: elements, all: elements })
+
+  const titles = all('title')
   const creators = all('creator')
-  const description = all('description')[0]
-  const publisher = all('publisher')[0]
-  const language = all('language')[0]
-  const source_url = all('source').find((element) => /^\s*https?:/i.test(element.text))
+  const descriptions = all('description')
+  const publishers = all('publisher')
+  const languages = all('language')
+  const links = all('source').filter((element) => /^\s*https?:/i.test(element.text))
 
   // An EPUB 2 can also date its creation and its last change.
-  const published = all('date').find((element) =>
+  const dates = all('date').filter((element) =>
     [undefined, 'publication'].includes(element.attributes[opf('event')]),
   )
 
@@ -88,26 +104,27 @@ function readPackage(source: string): Package {
   const unique = root.attributes['unique-identifier']
   const ownIsbns = isbns.filter((element) => element.attributes.id !== unique)
 
-  const collection = metas.find(
+  const collections = metas.filter(
     (meta) =>
       meta.attributes.property === 'belongs-to-collection' &&
       (refined(meta, 'collection-type') ?? 'series') === 'series',
   )
 
+  const [collection] = collections
   const [calibreSeries] = named('calibre:series')
   const [calibreIndex] = named('calibre:series_index')
 
   const found = foundDetails({
-    title: title?.text,
+    title: titles[0]?.text,
     author: creators
       .map((creator) => creator.text.trim())
       .filter(Boolean)
       .join(', '),
-    description: description?.text,
-    publisher: publisher?.text,
-    published: published?.text,
-    language: language?.text,
-    source_url: source_url?.text,
+    description: epubDescription.read(descriptions[0]?.text),
+    publisher: publishers[0]?.text,
+    published: dates[0]?.text,
+    language: languages[0]?.text,
+    source_url: links[0]?.text,
     isbn: (ownIsbns[0] ?? isbns[0])?.text.replace(/^\s*(urn:)?isbn:/i, ''),
     series: collection?.text ?? calibreSeries?.attributes.content,
     series_number: collection
@@ -115,30 +132,32 @@ function readPackage(source: string): Package {
       : calibreIndex?.attributes.content,
   })
 
-  const series = [
-    ...holding(collection),
-    ...named('calibre:series'),
-    ...named('calibre:series_index'),
-  ]
+  const calibre = [...named('calibre:series'), ...named('calibre:series_index')]
+  const held = holders(collections)
+  const series = { shown: [...held.shown, ...calibre], all: [...held.all, ...calibre] }
 
   return {
     metadata,
     version: root.attributes.version ?? '',
     found,
     holders: {
-      title: [...holding(title), ...named('calibre:title_sort')],
-      author: holding(...creators),
-      description: holding(description),
-      publisher: holding(publisher),
-      published: holding(published),
-      language: holding(language),
-      source_url: holding(source_url),
-      isbn: holding(...ownIsbns),
+      title: always([...holding(titles.slice(0, 1)), ...named('calibre:title_sort')]),
+      author: always(holding(creators)),
+      description: holders(descriptions),
+      publisher: holders(publishers),
+      published: holders(dates),
+      language: holders(languages),
+      source_url: holders(links),
+      isbn: always(holding(ownIsbns)),
       series,
       series_number: series,
     },
+    ids: idsIn(document),
   }
 }
+
+const idsIn = (element: XmlElement): Set<string> =>
+  new Set([element.attributes.id, ...element.children.flatMap((child) => [...idsIn(child)])])
 
 // Reading
 
@@ -166,7 +185,7 @@ export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
 
   const path = packagePath(files[containerPath])
   const source = new TextDecoder('utf-8', { fatal: true }).decode(files[path])
-  const { metadata, version, found, holders } = readPackage(source)
+  const { metadata, version, found, holders, ids } = readPackage(source)
 
   if (sameDetails(found, details)) return bytes
 
@@ -181,21 +200,24 @@ export function writeEpub(bytes: Uint8Array, details: BookDetails): Uint8Array {
   const markup = [
     element('title', 'title', details.title),
     ...(details.author?.split(', ') ?? []).map((author) => element('author', 'creator', author)),
-    element('description', 'description', details.description),
+    element('description', 'description', epubDescription.write(details.description)),
     element('publisher', 'publisher', details.publisher),
     element('published', 'date', details.published),
     element('language', 'language', details.language),
     element('source_url', 'source', details.source_url),
     element('isbn', 'identifier', details.isbn && `urn:isbn:${details.isbn}`),
     changed('series') || changed('series_number')
-      ? seriesMarkup(details, metadata.prefix, version.startsWith('3'), source)
+      ? seriesMarkup(details, metadata.prefix, version.startsWith('3'), ids)
       : '',
   ].join('')
 
   const edited = applyEdits(source, [
-    ...Object.entries(holders).flatMap(([name, elements]) =>
-      changed(name as DetailName) ? elements.map(removeElement) : [],
-    ),
+    ...detailNames.filter(changed).flatMap((name) => {
+      // A series without a number is still shown.
+      const cleared = details[name === 'series_number' ? 'series' : name] === null
+
+      return holders[name][cleared ? 'all' : 'shown'].map(removeElement)
+    }),
     insertFirst(source, metadata, markup),
   ])
 
@@ -221,7 +243,7 @@ function seriesMarkup(
   { series, series_number }: BookDetails,
   prefix: string,
   isEpub3: boolean,
-  source: string,
+  ids: Set<string>,
 ): string {
   if (!series) return ''
 
@@ -238,7 +260,7 @@ function seriesMarkup(
 
   let id = 'dogear-series'
 
-  while (source.includes(`"${id}"`)) id += '-'
+  while (ids.has(id)) id += '-'
 
   return (
     meta(`property="belongs-to-collection" id="${id}"`, series) +

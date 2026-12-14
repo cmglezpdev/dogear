@@ -274,6 +274,36 @@ test('XMP wins over Info unless it is blank, and a value that does not fit is dr
   })
 })
 
+test('blank XMP creators are skipped, and only blank ones leave the author to Info', async () => {
+  const creators = (...names: string[]): string =>
+    xmpPacket(
+      '',
+      `<dc:creator><rdf:Seq>${names.map((name) => `<rdf:li>${name}</rdf:li>`).join('')}</rdf:Seq></dc:creator>`,
+    )
+
+  const info = { Author: 'Info author' }
+  const blank = await add(await pdf({ info, xmp: creators('', ' ') }), 'blank.pdf')
+  const mixed = await add(await pdf({ info, xmp: creators(' Ada ', '', 'Bo') }), 'mixed.pdf')
+
+  expect(blank.author).toBe('Info author')
+  expect(mixed.author).toBe('Ada, Bo')
+})
+
+test('a PDF description is plain text, unless it is the HTML that calibre writes', async () => {
+  const plain = await add(
+    await pdf({ info: { Subject: 'Use <code> &amp; literally.' } }),
+    'plain.pdf',
+  )
+
+  const html = await add(
+    await pdf({ info: { Subject: '<div><p>One &amp; <i>two</i></p><p>Three</p></div>' } }),
+    'calibre.pdf',
+  )
+
+  expect(plain.description).toBe('Use <code> &amp; literally.')
+  expect(html.description).toBe('One & two\nThree')
+})
+
 test('a PDF that is locked against changes still gives its title and pages', async () => {
   const book = await add(await lockedPdf('Locked report'), 'scan-0042.pdf')
 
@@ -300,6 +330,15 @@ test('an EPUB 3 gives its details, with HTML turned into plain text', async () =
     series_number: 1.5,
     isbn: '9780306406157',
   })
+})
+
+test('a title written with character references is decoded once', async () => {
+  const title = 'Caf&#233; &#x1F600; &amp;#233;'
+  const fromEpub = await add(epub(`<dc:title>${title}</dc:title>`), 'references.epub')
+  const fromPdf = await add(await pdf({ xmp: xmpPacket('', xmpTitle(title)) }), 'references.pdf')
+
+  expect(fromEpub.title).toBe('Café 😀 &#233;')
+  expect(fromPdf.title).toBe('Café 😀 &#233;')
 })
 
 test("an EPUB 2 gives its publication date, its ISBN scheme and calibre's series", async () => {
@@ -484,6 +523,78 @@ test('changing one detail leaves the others in an EPUB as they were written', as
   expect(await opfOf(book)).toContain(kept)
 })
 
+test.each([
+  ['PDF', 'book.pdf', () => pdf()],
+  ['EPUB', 'book.epub', async () => epub('<dc:title>Old</dc:title>')],
+])(
+  'a description that looks like HTML comes back from %s as it was typed',
+  async (_, name, make) => {
+    const book = await add(await make(), name)
+
+    for (const description of [
+      'Use <code> literally.',
+      'AT&amp;T, not AT&T',
+      '<p>Not a paragraph</p>\n\n<b>Second line',
+    ]) {
+      const details = { ...nothing, title: 'New', description }
+
+      expect((await library.saveDetails(book.id, details)).file).toBe('written')
+      expect(detailsOf(await importedElsewhere(book))).toEqual(details)
+
+      const bytes = await readFile(library.path(book.id))
+
+      await library.saveDetails(book.id, details)
+      expect(await readFile(library.path(book.id))).toEqual(bytes)
+    }
+  },
+)
+
+const repeated =
+  '<dc:title>Twice</dc:title><dc:description>A</dc:description><dc:description>B</dc:description><dc:publisher>A</dc:publisher><dc:publisher>B</dc:publisher><dc:date>2001</dc:date><dc:date>2002</dc:date><dc:language>en</dc:language><dc:language id="l">fr</dc:language><meta refines="#l" property="role">second</meta><dc:source>https://a.example</dc:source><dc:source>urn:kept</dc:source><dc:source>https://b.example</dc:source><meta property="belongs-to-collection" id="s1">A</meta><meta refines="#s1" property="group-position">1</meta><meta property="belongs-to-collection" id="s2">B</meta><meta refines="#s2" property="group-position">2</meta><meta property="belongs-to-collection" id="s3">Box</meta><meta refines="#s3" property="collection-type">set</meta>'
+
+test('clearing a detail that an EPUB repeats removes every one', async () => {
+  const book = await add(epub(repeated), 'twice.epub')
+  const cleared = { ...nothing, title: 'Twice' }
+
+  await library.saveDetails(book.id, cleared)
+  expect(detailsOf(await importedElsewhere(book))).toEqual(cleared)
+
+  const opf = await opfOf(book)
+
+  expect(opf).not.toContain('refines="#l"')
+  expect(opf).not.toContain('refines="#s2"')
+  expect(opf).toContain('<dc:source>urn:kept</dc:source>')
+  expect(opf).toContain('<meta refines="#s3" property="collection-type">set</meta>')
+})
+
+test('changing a detail that an EPUB repeats keeps the others', async () => {
+  const book = await add(epub(repeated), 'twice.epub')
+
+  await library.saveDetails(book.id, { ...detailsOf(book), language: 'de', series_number: null })
+
+  const opf = await opfOf(book)
+
+  expect(opf).not.toContain('>en<')
+  expect(opf).toContain('<dc:language id="l">fr</dc:language>')
+  expect(opf).toContain('<meta property="belongs-to-collection" id="s2">B</meta>')
+  expect(await importedElsewhere(book)).toMatchObject({ language: 'de', series: 'A' })
+})
+
+test.each(["id='dogear-series'", 'id="dogear&#45;series"'])(
+  'a new series never takes the id of an element written as %s',
+  async (id) => {
+    const book = await add(
+      epub(`<dc:title>Ids</dc:title><dc:creator ${id}>Ada</dc:creator>`),
+      'ids.epub',
+    )
+
+    await library.saveDetails(book.id, { ...detailsOf(book), series: 'Saga', series_number: 1 })
+
+    expect(await opfOf(book)).toContain('id="dogear-series-"')
+    expect(await importedElsewhere(book)).toMatchObject({ series: 'Saga', series_number: 1 })
+  },
+)
+
 // The library around an edited file
 
 test('importing the original again returns the edited book', async () => {
@@ -604,6 +715,7 @@ test('migration 7 keeps older books, and makes titles and authors that are too l
   insert.run('a'.repeat(64), 'Previous book', 'Ada')
   insert.run('b'.repeat(64), '😀'.repeat(600), 'x'.repeat(5000))
   insert.run('c'.repeat(64), ' ', null)
+  insert.run('d'.repeat(64), '\t\u00a0\u3000\ufeff', null)
   old.close()
 
   const upgraded = new LibraryDatabase(path)
@@ -620,7 +732,9 @@ test('migration 7 keeps older books, and makes titles and authors that are too l
     expect(at('b').title).toMatch(/^(😀)+$/u)
     expect(at('b').author).toMatch(/^x+$/)
     expect(at('c').title).toBe('old.pdf')
-    expect(upgraded.unreadDetails()).toHaveLength(3)
+    expect(at('d').title).toBe('old.pdf')
+    expect(upgraded.list()).toHaveLength(4)
+    expect(upgraded.unreadDetails()).toHaveLength(4)
   } finally {
     upgraded.close()
   }

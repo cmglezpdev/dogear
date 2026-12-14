@@ -30,6 +30,8 @@ const parser = new XMLParser({
   parseTagValue: false,
   parseAttributeValue: false,
   captureMetaData: true,
+  // Without this the parser leaves numeric references, such as &#233;, as they are written.
+  htmlEntities: true,
 })
 
 // Typed as the wrapper object `Symbol`, but it is a symbol.

@@ -14,6 +14,7 @@ import {
 } from 'pdf-lib'
 import { z } from 'zod'
 import type { BookDetails } from '@shared/contracts'
+import { pdfDescription } from './description'
 import { foundDetails, sameDetails, type DetailName, type FoundDetails } from './found'
 import { readXmp, writeXmp } from './xmp'
 
@@ -24,6 +25,9 @@ const InfoSchema = z.object({
   Author: z.string().optional(),
   Subject: z.string().optional(),
 })
+
+const infoDetails = ({ Title, Author, Subject }: z.infer<typeof InfoSchema>): FoundDetails =>
+  foundDetails({ title: Title, author: Author, description: pdfDescription.read(Subject) })
 
 // PDF.js looks for its worker in this global before it looks for a file.
 async function loadPdfjs(): Promise<typeof import('pdfjs-dist')> {
@@ -45,7 +49,7 @@ export async function readPdf(
     const pdf = await task.promise
     const { info, metadata } = await pdf.getMetadata()
     const { Title, Author, Subject } = InfoSchema.parse(info)
-    const fromInfo = foundDetails({ title: Title, author: Author, description: Subject })
+    const fromInfo = infoDetails({ Title, Author, Subject })
     const fromXmp = metadata ? xmpOrNothing(String(metadata.getRaw())) : fromInfo
 
     const details = {
@@ -106,14 +110,16 @@ export async function writePdf(
       : ''
 
   // Find what has to change
-  const fromInfo = foundDetails(
+  const fromInfo = infoDetails(
     Object.fromEntries(
-      infoEntries.map(([key, detail]) => {
+      infoEntries.map(([key]) => {
         const value = info.lookup(name(key))
 
         return [
-          detail,
-          value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : null,
+          key,
+          value instanceof PDFString || value instanceof PDFHexString
+            ? value.decodeText()
+            : undefined,
         ]
       }),
     ),
@@ -142,7 +148,8 @@ export async function writePdf(
   const newInfo = info.clone(context)
 
   for (const [key, detail] of staleInfo) {
-    const value = details[detail]
+    const value =
+      detail === 'description' ? pdfDescription.write(details.description) : details[detail]
 
     if (value) newInfo.set(name(key), PDFHexString.fromText(value))
     else newInfo.delete(name(key))

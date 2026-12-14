@@ -1,4 +1,5 @@
 import type { BookDetails } from '@shared/contracts'
+import { pdfDescription } from './description'
 import { foundDetails, type DetailName, type FoundDetails } from './found'
 import {
   applyEdits,
@@ -63,7 +64,11 @@ const properties: {
   {
     details: ['description'],
     name: full('dc', 'description'),
-    write: ({ description }) => description && list('description', 'Alt', [description]),
+    write: ({ description }) => {
+      const written = pdfDescription.write(description)
+
+      return written && list('description', 'Alt', [written])
+    },
   },
   {
     details: ['publisher'],
@@ -153,8 +158,11 @@ function detailsIn(packet: XmlElement): FoundDetails {
 
   return foundDetails({
     title: first(full('dc', 'title')),
-    author: valuesOf(packet, full('dc', 'creator')).join(', '),
-    description: first(full('dc', 'description')),
+    author: valuesOf(packet, full('dc', 'creator'))
+      .map((creator) => creator.trim())
+      .filter(Boolean)
+      .join(', '),
+    description: pdfDescription.read(first(full('dc', 'description'))),
     publisher: first(full('dc', 'publisher')),
     published: first(full('dc', 'date')),
     language: first(full('dc', 'language')),

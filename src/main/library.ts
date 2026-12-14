@@ -100,7 +100,7 @@ export class Library {
   // The record of a book, after reading its stored copy once if it was imported before Dogear kept
   // these details. A copy that cannot be read is not tried again.
   async book(id: BookId): Promise<Book> {
-    if (this.db.unreadDetails().includes(id)) {
+    if (this.db.hasUnreadDetails(id)) {
       const bytes = await readFile(this.path(id)).catch(() => new Uint8Array())
       const { details, totalPages } = await readDetails(bytes, this.db.require(id).format)
 
