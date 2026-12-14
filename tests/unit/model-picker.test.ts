@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ModelInfo } from '@shared/contracts'
-import { findModels } from '@/translation/findModels'
+import { findModels, listedModel } from '@/translation/findModels'
 import { labOf, logoOf } from '@/translation/logos'
 
 const named = (id: string, name: string): ModelInfo => ({
@@ -33,6 +33,15 @@ test('a search matches every word in the name or the ID and keeps the order', ()
 
   // A whole ID comes first, so Return takes that model
   expect(ids('openai/gpt-6.1')).toEqual(['openai/gpt-6.1', 'openai/gpt-6.1-sol'])
+  expect(ids('OpenAI/GPT-6.1')).toEqual(['openai/gpt-6.1', 'openai/gpt-6.1-sol'])
+})
+
+test('IDs that differ only in case are two models', () => {
+  const models = [named('team/model', 'Small'), named('Team/Model', 'Large')]
+
+  expect(findModels(models, 'Team/Model').map(({ name }) => name)).toEqual(['Large', 'Small'])
+  expect(listedModel(models, 'Team/Model')?.name).toBe('Large')
+  expect(listedModel(models, 'TEAM/MODEL')).toBeUndefined()
 })
 
 // Makers
