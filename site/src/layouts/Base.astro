@@ -1,5 +1,6 @@
 ---
 import newsreader from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url'
+import Analytics from '@vercel/analytics/astro'
 import { defaultTheme } from '@/data/themes'
 import { links, meta, version } from '@/site'
 import '@/styles/global.css'
@@ -98,5 +99,6 @@ const jsonLd = {
   </head>
   <body>
     <slot />
+    <Analytics />
   </body>
 </html>
