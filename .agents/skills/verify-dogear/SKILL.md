@@ -5,7 +5,7 @@ description: "Drive the real Dogear desktop app (Electron, English UI) the way a
 
 # Verify Dogear
 
-Dogear is a local Electron reader for PDF and EPUB books. Its only user surface is one desktop window. There is no CLI, server or network API. The development build that this skill drives never looks for updates. Its only network requests are to an AI provider, when you save an API key in Settings, when Settings loads the models of a saved key, and when you choose `Translate` in a book. This skill launches the built app on a throwaway data folder, drives it with real clicks, keys and mouse drags, and leaves evidence on disk.
+Dogear is a local Electron reader for PDF and EPUB books. Its only user surface is one desktop window. There is no CLI, server or network API. The development build that this skill drives never looks for updates. Its only network requests are to an AI provider, when you save an API key in Settings, when Settings loads the models of a saved key, and when you choose `Translate` in a book. With the provider `Local` they go to Ollama and LM Studio on this computer. This skill launches the built app on a throwaway data folder, drives it with real clicks, keys and mouse drags, and leaves evidence on disk.
 
 `scripts/control-dogear.mjs` is the whole harness. `launch` starts a background daemon that holds one app through the E2E `launch()` helper in `tests/e2e/helpers.ts`. Every other command sends one step to that daemon and prints JSON. A failed step prints the Playwright error and exits 1.
 

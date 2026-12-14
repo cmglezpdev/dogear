@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import type { ProviderId, SavedKeys, SaveKey } from '@shared/contracts'
+import type { KeyedProviderId, SavedKeys, SaveKey } from '@shared/contracts'
 import { providerName } from '@shared/providers'
 
 export type SaveAttempt =
@@ -9,11 +9,11 @@ export type SaveAttempt =
 export interface ProviderKeys {
   // Null until main lists them.
   keys: SavedKeys | null
-  attempts: Partial<Record<ProviderId, SaveAttempt>>
+  attempts: Partial<Record<KeyedProviderId, SaveAttempt>>
   // Tells whether the key was saved.
   save: (input: SaveKey) => Promise<boolean>
-  remove: (provider: ProviderId) => Promise<void>
-  dismiss: (provider: ProviderId) => void
+  remove: (provider: KeyedProviderId) => Promise<void>
+  dismiss: (provider: KeyedProviderId) => void
 }
 
 // Belongs to the app and not to the Settings page, because a save goes on in main after the reader
@@ -28,7 +28,7 @@ export function useProviderKeys(): ProviderKeys {
     window.dogear.listKeys().then(setKeys, (error) => toast.error(String(error)))
   }, [])
 
-  const setAttempt = (id: ProviderId, attempt?: SaveAttempt): void =>
+  const setAttempt = (id: KeyedProviderId, attempt?: SaveAttempt): void =>
     setAttempts((current) => ({ ...current, [id]: attempt }))
 
   const save = async (input: SaveKey): Promise<boolean> => {
@@ -58,7 +58,7 @@ export function useProviderKeys(): ProviderKeys {
     return false
   }
 
-  const remove = async (provider: ProviderId): Promise<void> => {
+  const remove = async (provider: KeyedProviderId): Promise<void> => {
     try {
       setKeys(await window.dogear.removeKey(provider))
       setAttempt(provider)

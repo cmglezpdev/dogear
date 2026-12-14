@@ -14,6 +14,7 @@ const api: DogearAPI = {
   saveKey: (input) => ipcRenderer.invoke('keys:save', input),
   removeKey: (provider) => ipcRenderer.invoke('keys:remove', provider),
   listModels: (provider) => ipcRenderer.invoke('models:list', provider),
+  findLocalApps: () => ipcRenderer.invoke('models:local'),
   translate: (input) => ipcRenderer.invoke('translation:run', input),
   cancelTranslation: () => ipcRenderer.invoke('translation:cancel'),
 

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { ApiKeySchema, BaseUrlSchema, SaveKeySchema, type ProviderId } from '@shared/contracts'
+import { ApiKeySchema, BaseUrlSchema, SaveKeySchema, type KeyedProviderId } from '@shared/contracts'
 import { checkKey, type KeyCheck } from '@main/translation/checkKey'
 import { KeyStore, type Cipher } from '@main/translation/keys'
 import { saveKey } from '@main/translation/saveKey'
@@ -107,7 +107,7 @@ test('a key is trimmed and can only hold what a header can', () => {
     expect(ApiKeySchema.safeParse(text).success, text).toBe(false)
 })
 
-test('only Custom takes a base URL, and it must have one', () => {
+test('only Custom takes a base URL, and Local takes no key', () => {
   const { baseUrl, key } = groq
 
   expect(SaveKeySchema.parse({ provider: 'custom', baseUrl, key })).toEqual(groq)
@@ -116,6 +116,7 @@ test('only Custom takes a base URL, and it must have one', () => {
   for (const input of [
     { provider: 'custom', key },
     { provider: 'openai', baseUrl, key },
+    { provider: 'local', key },
     { provider: 'groq', key },
     { key },
   ])
@@ -178,7 +179,7 @@ test('a new key replaces the old one, and removing a key leaves the others', asy
 
 test('changes that start together are all kept', async () => {
   const store = open()
-  const providers: ProviderId[] = ['gateway', 'openrouter', 'openai', 'anthropic', 'custom']
+  const providers: KeyedProviderId[] = ['gateway', 'openrouter', 'openai', 'anthropic', 'custom']
 
   await store.save(groq)
 

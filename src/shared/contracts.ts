@@ -314,8 +314,20 @@ export type Stats = z.infer<typeof StatsSchema>
 // Translation. The reader saves one API key per provider. Main keeps the keys, and nothing here that
 // main sends to the renderer holds one.
 
-export const ProviderIdSchema = z.enum(['gateway', 'openrouter', 'openai', 'anthropic', 'custom'])
+export const ProviderIdSchema = z.enum([
+  'gateway',
+  'openrouter',
+  'openai',
+  'anthropic',
+  'local',
+  'custom',
+])
+
 export type ProviderId = z.infer<typeof ProviderIdSchema>
+
+// `local` is an app on this Mac, which needs no key.
+export const KeyedProviderSchema = ProviderIdSchema.exclude(['local'])
+export type KeyedProviderId = z.infer<typeof KeyedProviderSchema>
 
 const thisComputer = ['localhost', '127.0.0.1', '[::1]']
 
@@ -348,7 +360,7 @@ export const ApiKeySchema = z
   .regex(/^[\x21-\x7e]*$/, 'A key has only letters, digits and symbols, with no spaces.')
 
 export const SaveKeySchema = z.discriminatedUnion('provider', [
-  z.object({ provider: ProviderIdSchema.exclude(['custom']), key: ApiKeySchema }).strict(),
+  z.object({ provider: KeyedProviderSchema.exclude(['custom']), key: ApiKeySchema }).strict(),
   z.object({ provider: z.literal('custom'), baseUrl: BaseUrlSchema, key: ApiKeySchema }).strict(),
 ])
 
@@ -359,7 +371,7 @@ export interface SavedKey {
   baseUrl: string
 }
 
-export type SavedKeys = Partial<Record<ProviderId, SavedKey>>
+export type SavedKeys = Partial<Record<KeyedProviderId, SavedKey>>
 
 // `checked` is false when the provider could not be asked about the key. `unavailable` means that
 // this Mac cannot encrypt it.
@@ -405,6 +417,13 @@ export type ListModelsFailure = 'no-key' | 'refused' | 'unreachable' | 'unusable
 export type ListModelsResult =
   { status: 'listed'; models: ModelInfo[] } | { status: 'failed'; reason: ListModelsFailure }
 
+// An app on this Mac that runs models, and that runs now. `models` is null when the app asks for a
+// token before it lists them.
+export interface LocalApp {
+  name: string
+  models: ModelInfo[] | null
+}
+
 // Any text, because the model reads it. "Spanish" and "the Spanish of Cuba" both work.
 export const LanguageSchema = z
   .string()
@@ -435,7 +454,8 @@ export const TranslateSchema = z
 export type Translate = z.infer<typeof TranslateSchema>
 
 // `limited` means no credits left or too many requests. `unusable` is an answer without a whole
-// translation. `rejected` is any other refusal, such as a model that does not exist.
+// translation. `rejected` is any other refusal, such as a model that does not exist. `not-running`
+// and `model-gone` are only for `local`: no app runs, or none has the chosen model.
 export type TranslateFailure =
   | 'no-key'
   | 'no-model'
@@ -445,8 +465,11 @@ export type TranslateFailure =
   | 'timed-out'
   | 'unusable'
   | 'rejected'
+  | 'not-running'
+  | 'model-gone'
 
-// `provider` is the name to show. `detail` is what the provider said, for `limited` and `rejected`.
+// `provider` is the name to show. `detail` is what the provider said for `limited` and `rejected`,
+// the time limit for `timed-out` and the model for `model-gone`.
 export type TranslateResult =
   | { status: 'translated'; text: string }
   | { status: 'canceled' }
@@ -642,8 +665,9 @@ export interface DogearAPI {
 
   listKeys(): Promise<SavedKeys>
   saveKey(input: SaveKey): Promise<SaveKeyResult>
-  removeKey(provider: ProviderId): Promise<SavedKeys>
-  listModels(provider: ProviderId): Promise<ListModelsResult>
+  removeKey(provider: KeyedProviderId): Promise<SavedKeys>
+  listModels(provider: KeyedProviderId): Promise<ListModelsResult>
+  findLocalApps(): Promise<LocalApp[]>
   // Main runs one translation at a time, so a new one cancels the last.
   translate(input: Translate): Promise<TranslateResult>
   cancelTranslation(): Promise<void>

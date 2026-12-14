@@ -3,7 +3,7 @@ import { z } from 'zod'
 import {
   BaseUrlSchema,
   SaveKeySchema,
-  type ProviderId,
+  type KeyedProviderId,
   type SavedKey,
   type SaveKey,
 } from '@shared/contracts'
@@ -15,7 +15,7 @@ import { SettingRow } from './SettingRow'
 import type { SaveAttempt } from './useProviderKeys'
 
 interface Props {
-  provider: ProviderId
+  provider: KeyedProviderId
   saved: SavedKey | undefined
   attempt: SaveAttempt | undefined
   // Tells whether the key was saved.

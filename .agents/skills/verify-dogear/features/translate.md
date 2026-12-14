@@ -1,6 +1,6 @@
 # Translation
 
-The reader selects text in a book, chooses `Translate` and reads the translation in the same popover. A section of Settings holds the language, the AI provider, its API key and the model that translates. Dogear asks the provider about the key, encrypts it, and from then on shows only its last four characters. Every provider except Custom starts with a model, so a new key works at once.
+The reader selects text in a book, chooses `Translate` and reads the translation in the same popover. A section of Settings holds the language, the AI provider, its API key and the model that translates. Dogear asks the provider about the key, encrypts it, and from then on shows only its last four characters. Every provider except Local and Custom starts with a model, so a new key works at once. Local needs no key. It uses the models of Ollama and LM Studio on this computer.
 
 ## Sub-features
 
@@ -11,13 +11,14 @@ The reader selects text in a book, chooses `Translate` and reads the translation
 - `translate-missing` says which of the language, the key and the model is missing, and opens Settings.
 - `translate-failed` says why the provider gave no translation, and tries again. A selection of more than 5,000 characters is never sent.
 - `translate-language` saves the language in Settings. It is free text.
-- `translate-provider` chooses one of five providers, each with its icon.
+- `translate-provider` chooses one of six providers, each with its icon.
 - `translate-save` checks a key with its provider and saves it. Each provider keeps its own key.
 - `translate-refused` saves nothing when the provider refuses the key, and names the provider.
 - `translate-unchecked` saves a key that could not be checked, and says so.
 - `translate-custom` takes the base URL of any OpenAI-compatible API, and asks for the key again when the URL changes.
 - `translate-replace` replaces a saved key, or cancels and keeps it.
 - `translate-remove` deletes a key from disk.
+- `translate-local` finds the app that runs on this computer, lists its models, and says how to start one.
 - `translate-model` chooses a model from the provider's list, newest first, by name or ID. Each provider keeps its own.
 - `translate-model-typed` takes the ID of a model that is not in the list.
 - `translate-model-failed` says why a list cannot load, and tries again.
@@ -91,7 +92,7 @@ createServer(async (request, response) => {
 }).listen(Number(process.argv[2]), '127.0.0.1')
 ```
 
-- **Open.** Run `dg click --role button --name Settings --exact`, `dg wait --role radio --name "Vercel AI Gateway"`, then `dg snapshot --path translate/00-no-key.aria.yml`. The radio group `Provider` has `Vercel AI Gateway` (checked), `OpenRouter`, `OpenAI`, `Anthropic` and `Custom`. Above it is the empty textbox `Translate to`. Below it are the textbox `API key`, the link `Get a key` and the button `Save`.
+- **Open.** Run `dg click --role button --name Settings --exact`, `dg wait --role radio --name "Vercel AI Gateway"`, then `dg snapshot --path translate/00-no-key.aria.yml`. The radio group `Provider` has `Vercel AI Gateway` (checked), `OpenRouter`, `OpenAI`, `Anthropic`, `Local` and `Custom`. Above it is the empty textbox `Translate to`. Below it are the textbox `API key`, the link `Get a key` and the button `Save`.
 - **Refused by a real provider.** Run `dg click --role radio --name OpenAI`, `dg fill --css '#provider-key' --value sk-not-a-real-key-0000`, `dg click --role button --name Save --exact`, then `dg wait --role alert --contains "OpenAI refused this key. Check it and try again." --timeout 15000`. `<data>/keys.json` still does not exist. When the section says `The key is saved, but it could not be checked.` instead, OpenAI did not answer: run `dg click --role button --name Remove --exact`, report the step as not verified, and go on. The other three fixed providers answer the same way with their own name.
 - **Custom.** Run `dg click --role radio --name Custom`, `dg fill --css '#provider-url' --value http://127.0.0.1:48114/v1/`, `dg fill --css '#provider-key' --value sk-good-key-4f9c`, `dg click --role button --name Save --exact`, then `dg wait --text "Key that ends in 4f9c"`. The section shows `•••• 4f9c`, `Replace` and `Remove`, and the URL has no trailing slash. The server printed `GET /v1/models` twice, for the check and for the list. Run `dg screenshot --css 'section[aria-label=Translation]' --path translate/01-saved.png`.
 - **It is encrypted.** `ls -l <data>/keys.json` shows `-rw-------`. The file holds `sealed`, `lastFour` and `baseUrl`, and `grep -r sk-good-key <data>` finds nothing. `dg db "SELECT value FROM settings"` holds `"translation":{"language":null,"provider":"custom","choices":{}}` and no key.
@@ -110,8 +111,72 @@ createServer(async (request, response) => {
 - **Replace, refused and not checked.** Run `dg click --role button --name Replace`, fill `#provider-key` with `sk-wrong-0000` and press Enter with `dg press --key Enter`. The alert names `127.0.0.1:48114`, and `dg click --role button --name Cancel` brings `•••• 4f9c` back. Choose `Replace` again and save `sk-hang-0000`: the button reads `Checking…`, and after 10 s `dg wait --text "The key is saved, but it could not be checked." --timeout 15000` passes.
 - **Change the URL.** Run `dg fill --css '#provider-url' --value https://example.com/v1`. The saved key gives way to an empty `API key` field and `Paste the key for the new URL. The saved key works only with the old one.` `dg click --role button --name Cancel` brings back the old URL and the key. The server received nothing.
 - **Remove.** Run `dg click --role button --name Remove --exact`. The `Model` row goes away. The `API key` field is empty again and `<data>/keys.json` is `{}`.
+- **Local.** Follow "Local" below.
 - **Light and dark.** Follow the `dg run` step in the Gotchas of [Appearance](./appearance.md) and take a screenshot of the section and of the open list in each app theme. Every icon is clear. Do the same for the translation, the waiting bars and a failure, in a PDF and in an EPUB.
 - **No errors.** Run `dg errors`, then stop the server.
+
+## Local
+
+This computer can have a real Ollama or LM Studio, and a proof must not depend on it. So two fake ones take their place. It reaches into main, so say it in the report.
+
+Save this as `local.mjs` and run it in the background with `node local.mjs 48115`. An app runs while its file, `ollama` or `lmstudio`, exists next to the script. The file holds the names of its models, one per line.
+
+```js
+import { existsSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+
+createServer(async (request, response) => {
+  const [, port, ...path] = request.url.split('/')
+  const app = port === '11434' ? 'ollama' : 'lmstudio'
+  const file = new URL(app, import.meta.url)
+  let body = ''
+
+  for await (const part of request) body += part
+
+  console.log(app, request.method, path.join('/'), request.headers.authorization, body)
+
+  if (!existsSync(file)) return response.destroy()
+
+  const names = readFileSync(file, 'utf8').split('\n').filter(Boolean)
+
+  if (request.method === 'GET')
+    return response.end(
+      JSON.stringify({
+        models: names.map((name) =>
+          app === 'ollama' ? { name } : { key: name, type: 'llm', display_name: name },
+        ),
+      }),
+    )
+
+  const content = `${app}: ${JSON.parse(body).messages[1].content}`
+
+  response.end(
+    JSON.stringify({ choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }] }),
+  )
+}).listen(Number(process.argv[2]), '127.0.0.1')
+```
+
+Save this as `use-local.mjs` and run `dg run use-local.mjs` after every `launch` or `relaunch`.
+
+```js
+export default ({ app }) =>
+  app.evaluate(() => {
+    const real = globalThis.fetch
+
+    globalThis.fetch = (url, init) => {
+      const { port, pathname } = new URL(String(url))
+
+      return real(`http://127.0.0.1:48115/${port}${pathname}`, init)
+    }
+  })
+```
+
+- **Nothing runs.** In Settings, run `dg click --role radio --name Local --exact`, then `dg wait --text "Nothing is running."`. There is no `API key` and no `Model` row.
+- **No models.** Create an empty `ollama` file and run `dg click --role button --name "Check again"`. The row reads `Ollama is running.` and `Ollama has no model that translates.`
+- **Choose a model.** Write `qwen3:4b` and `gpt-oss:120b-cloud` to `ollama` and `google/gemma-4-12b` to `lmstudio`, and check again. The row names both apps and LM Link. The list of the `Model` row has `qwen3:4b` and `google/gemma-4-12b`, and not the cloud model. Type `llama`: no row offers to use it. Choose `qwen3:4b`.
+- **Translate.** Set the language, open `walk.pdf` and translate its first line. The popover shows `ollama: Pagina 1: El jardin de las palabras`. The server printed one `POST` to `v1/chat/completions`, with `undefined` for the key and `"reasoning_effort":"none"`.
+- **It stops.** Delete both files and press Return in `To`: `Neither Ollama nor LM Studio is running on this Mac. Start one, then try again.` Create `lmstudio` again and choose `Try again`: `No app on this Mac has the model qwen3:4b now. Choose another one in Settings.`
+- **Each provider keeps its own.** Choose `OpenAI`, then `Local`. The model is still `qwen3:4b`, and `<data>/keys.json` did not change.
 
 ## Gotchas
 

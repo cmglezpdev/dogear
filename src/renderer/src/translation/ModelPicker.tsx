@@ -7,7 +7,7 @@ import {
   type ListModelsResult,
   type ModelChoice,
   type ModelInfo,
-  type ProviderId,
+  type KeyedProviderId,
   type SavedKey,
 } from '@shared/contracts'
 import { providerName } from '@shared/providers'
@@ -28,17 +28,46 @@ import { Logo } from './Logo'
 import { labOf } from './logos'
 import { SettingRow } from './SettingRow'
 
-interface Props {
-  provider: ProviderId
-  saved: SavedKey
+interface Choice {
   // Null until the reader chooses a model for a provider without a default.
   choice: ModelChoice | null
   onChoose: (choice: ModelChoice) => void
 }
 
-export function ModelPicker({ provider, saved, choice, onChoose }: Props) {
-  const [open, setOpen] = useState(false)
+interface KeyedProps extends Choice {
+  provider: KeyedProviderId
+  saved: SavedKey
+}
+
+// The models of a provider with a saved key. The reader can also type the ID of one.
+export function ProviderModels({ provider, saved, choice, onChoose }: KeyedProps) {
   const { result, retry } = useModels(provider, saved)
+
+  return (
+    <ModelPicker
+      name={providerName({ provider, baseUrl: saved.baseUrl })}
+      result={result}
+      choice={choice}
+      takesId
+      onRetry={retry}
+      onChoose={onChoose}
+    />
+  )
+}
+
+interface Props extends Choice {
+  // Who lists the models.
+  name: string
+  // Null while the list loads.
+  result: ListModelsResult | null
+  // Whether the reader can use a model that is not in the list.
+  takesId?: boolean
+  error?: string
+  onRetry: () => void
+}
+
+export function ModelPicker({ name, result, choice, takesId, error, onRetry, onChoose }: Props) {
+  const [open, setOpen] = useState(false)
 
   const listed =
     choice && result?.status === 'listed' ? listedModel(result.models, choice.model) : undefined
@@ -53,6 +82,7 @@ export function ModelPicker({ provider, saved, choice, onChoose }: Props) {
           ? 'Price per million tokens, input / output.'
           : 'It translates the text that you select.'
       }
+      error={error}
     >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -75,10 +105,11 @@ export function ModelPicker({ provider, saved, choice, onChoose }: Props) {
 
         <PopoverContent align="end" aria-label="Choose a model" className="w-115 p-0">
           <ModelList
-            name={providerName({ provider, baseUrl: saved.baseUrl })}
+            name={name}
             result={result}
             current={choice?.model}
-            onRetry={retry}
+            takesId={takesId}
+            onRetry={onRetry}
             onChoose={(next) => {
               onChoose(next)
               setOpen(false)
@@ -92,7 +123,7 @@ export function ModelPicker({ provider, saved, choice, onChoose }: Props) {
 
 // The list of the saved key, or null while it loads. `saved` is a new object after every change of
 // a key, so an answer never shows for another provider, key or address than it came from.
-function useModels(provider: ProviderId, saved: SavedKey) {
+function useModels(provider: KeyedProviderId, saved: SavedKey) {
   const [attempt, setAttempt] = useState(0)
 
   const [answer, setAnswer] = useState<{
@@ -123,26 +154,23 @@ interface ListProps {
   name: string
   result: ListModelsResult | null
   current: string | undefined
+  takesId: boolean | undefined
   onRetry: () => void
   onChoose: (choice: ModelChoice) => void
 }
 
-function ModelList({ name, result, current, onRetry, onChoose }: ListProps) {
+function ModelList({ name, result, current, takesId, onRetry, onChoose }: ListProps) {
   const [query, setQuery] = useState('')
   const input = useRef<HTMLInputElement>(null)
 
   const models = result?.status === 'listed' ? result.models : []
-  const typed = ModelIdSchema.safeParse(query).data
+  const typed = takesId ? ModelIdSchema.safeParse(query).data : undefined
+  const prompt = takesId ? 'Search models or type an ID' : 'Search models'
 
   return (
     <>
-      <Command shouldFilter={false} label="Search models or type an ID" defaultValue={current}>
-        <CommandInput
-          ref={input}
-          placeholder="Search models or type an ID"
-          value={query}
-          onValueChange={setQuery}
-        />
+      <Command shouldFilter={false} label={prompt} defaultValue={current}>
+        <CommandInput ref={input} placeholder={prompt} value={query} onValueChange={setQuery} />
 
         {/* A long list keeps its height while a search shortens it. Above the button, the field
             would move under the reader's typing. */}

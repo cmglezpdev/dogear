@@ -1,18 +1,33 @@
 import { z } from 'zod'
 import {
   TranslateSchema,
+  type ModelChoice,
   type TranslateFailure,
   type TranslateResult,
   type TranslationSettings,
 } from '@shared/contracts'
-import { modelInForce, providerName } from '@shared/providers'
+import { modelInForce, providerName, providers } from '@shared/providers'
+import type { Destination } from './generate'
 import { joinHyphens } from './joinHyphens'
 import type { KeyStore } from './keys'
+import { findLocalApps } from './local'
 
 interface Failure {
   reason: TranslateFailure
   detail: string | null
 }
+
+// Where a translation goes, or why it cannot go anywhere. `provider` is the name to show.
+type Route =
+  | { provider: string; destination: Destination; choice: ModelChoice }
+  | { provider: string; failure: Failure }
+
+// An app on this Mac loads the model into memory before its first answer. `fetch` itself gives up
+// after 5 minutes.
+const limits = { internet: 60_000, local: 4 * 60_000 }
+
+const limitText = (limit: number): string =>
+  limit < 120_000 ? `${limit / 1000} seconds` : `${limit / 60_000} minutes`
 
 // The shapes in which providers put their sentence about an error
 const ErrorSchema = z.union([
@@ -24,7 +39,7 @@ const ErrorSchema = z.union([
 const maxDetail = 300
 
 // Some providers quote the key they got.
-function detailOf(body: string, key: string): string | null {
+function detailOf(body: string, key: string | null): string | null {
   let answer: unknown
 
   try {
@@ -34,20 +49,45 @@ function detailOf(body: string, key: string): string | null {
   }
 
   const said = ErrorSchema.safeParse(answer).data ?? ''
-  const sentence = said.replaceAll(key, '[API key]').replace(/\s+/g, ' ').trim()
+  const safe = key === null ? said : said.replaceAll(key, '[API key]')
+  const sentence = safe.replace(/\s+/g, ' ').trim()
 
   return sentence.length > maxDetail ? `${sentence.slice(0, maxDetail - 1)}…` : sentence || null
 }
 
-function failureOf(response: Response, body: string, key: string): Failure {
+function failureOf(response: Response, body: string, key: string | null): Failure {
   if (response.ok) return { reason: 'unusable', detail: null }
-  if (response.status === 401) return { reason: 'refused', detail: null }
+  if (response.status === 401 && key !== null) return { reason: 'refused', detail: null }
 
   // A 403 can be about the account or the model and not the key, so the provider's reason shows.
   return {
     reason: [402, 429].includes(response.status) ? 'limited' : 'rejected',
     detail: detailOf(body, key),
   }
+}
+
+// Only a model that the app lists gets the text. Ollama also takes the names of models in its cloud.
+async function routeToApp(choice: ModelChoice | null): Promise<Route> {
+  const provider = providers.local.name
+
+  if (!choice) return { provider, failure: { reason: 'no-model', detail: null } }
+
+  const apps = await findLocalApps()
+
+  if (apps.length === 0) return { provider, failure: { reason: 'not-running', detail: null } }
+
+  for (const { name, baseUrl, models } of apps) {
+    const model = models?.find(({ id }) => id === choice.model)
+
+    if (model)
+      return {
+        provider: name,
+        destination: { provider: 'local', baseUrl, key: null },
+        choice: { model: model.id, effort: model.effort },
+      }
+  }
+
+  return { provider, failure: { reason: 'model-gone', detail: choice.model } }
 }
 
 // Runs one translation at a time. An error of the SDK holds the text of the request, so none leaves
@@ -58,7 +98,7 @@ export class Translator {
   constructor(
     private readonly keys: Pick<KeyStore, 'read'>,
     private readonly settings: () => TranslationSettings,
-    private readonly timeLimit = 60_000,
+    private readonly timeLimits = limits,
   ) {}
 
   cancel(): void {
@@ -77,10 +117,8 @@ export class Translator {
 
     this.running = canceled
 
-    const settings = this.settings()
-    const choice = modelInForce(settings)
-    const credential = await this.keys.read(settings.provider).catch(() => null)
-    const provider = providerName(credential ?? settings)
+    const route = await this.route(this.settings())
+    const { provider } = route
 
     const failed = ({ reason, detail }: Failure): TranslateResult =>
       canceled.signal.aborted
@@ -88,10 +126,11 @@ export class Translator {
         : { status: 'failed', reason, provider, detail }
 
     if (canceled.signal.aborted) return { status: 'canceled' }
-    if (!credential) return failed({ reason: 'no-key', detail: null })
-    if (!choice) return failed({ reason: 'no-model', detail: null })
+    if ('failure' in route) return failed(route.failure)
 
-    const timeout = AbortSignal.timeout(this.timeLimit)
+    const { destination, choice } = route
+    const limit = this.timeLimits[destination.provider === 'local' ? 'local' : 'internet']
+    const timeout = AbortSignal.timeout(limit)
 
     // What an error means depends on how far the request got.
     let failure: Failure = { reason: 'unreachable', detail: null }
@@ -101,7 +140,7 @@ export class Translator {
       const response = await fetch(url, { ...init, redirect: 'manual' })
       const body = await response.text()
 
-      failure = failureOf(response, body, credential.key)
+      failure = failureOf(response, body, destination.key)
 
       return new Response(body, response)
     }
@@ -111,7 +150,7 @@ export class Translator {
       const { generate } = await import('./generate')
 
       const text = await generate({
-        credential,
+        destination,
         choice,
         text: joinHyphens(input.data.text),
         language: input.data.language,
@@ -121,7 +160,21 @@ export class Translator {
 
       return text && !canceled.signal.aborted ? { status: 'translated', text } : failed(failure)
     } catch {
-      return failed(timeout.aborted ? { reason: 'timed-out', detail: null } : failure)
+      return failed(timeout.aborted ? { reason: 'timed-out', detail: limitText(limit) } : failure)
     }
+  }
+
+  private async route(settings: TranslationSettings): Promise<Route> {
+    const choice = modelInForce(settings)
+
+    if (settings.provider === 'local') return routeToApp(choice)
+
+    const destination = await this.keys.read(settings.provider).catch(() => null)
+    const provider = providerName(destination ?? settings)
+
+    if (!destination) return { provider, failure: { reason: 'no-key', detail: null } }
+    if (!choice) return { provider, failure: { reason: 'no-model', detail: null } }
+
+    return { provider, destination, choice }
   }
 }

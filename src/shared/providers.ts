@@ -2,7 +2,7 @@ import type { ModelChoice, ProviderId, TranslationSettings } from './contracts'
 
 interface ProviderInfo {
   name: string
-  // The address of the API. The reader gives the one of `custom`.
+  // The address of the API. The reader gives the one of `custom`, and Dogear finds the one of `local`.
   baseUrl: string | null
   // The page where the reader gets a key.
   keyPage: string | null
@@ -35,6 +35,7 @@ export const providers = {
     keyPage: 'https://platform.claude.com/settings/keys',
     defaultModel: { model: 'claude-haiku-5-5', effort: 'none' },
   },
+  local: { name: 'Local', baseUrl: null, keyPage: null, defaultModel: null },
   custom: { name: 'Custom', baseUrl: null, keyPage: null, defaultModel: null },
 } as const satisfies Record<ProviderId, ProviderInfo>
 

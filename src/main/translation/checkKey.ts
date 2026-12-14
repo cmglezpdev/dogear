@@ -1,10 +1,10 @@
-import type { ProviderId } from '@shared/contracts'
+import type { KeyedProviderId } from '@shared/contracts'
 import { get, refusesKey } from './request'
 
 export type KeyCheck = 'accepted' | 'refused' | 'unchecked'
 
 // Requests that need a valid key and cost nothing.
-const paths: Record<ProviderId, string> = {
+const paths: Record<KeyedProviderId, string> = {
   gateway: '/credits',
   openrouter: '/key',
   openai: '/models',
@@ -13,7 +13,7 @@ const paths: Record<ProviderId, string> = {
 }
 
 export async function checkKey(
-  provider: ProviderId,
+  provider: KeyedProviderId,
   baseUrl: string,
   key: string,
 ): Promise<KeyCheck> {

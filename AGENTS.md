@@ -7,7 +7,7 @@ Accounts, sync, MCP, library search and full-text book search are out of scope. 
 The app makes two kinds of network request, both from main. Add no other.
 
 - `src/main/updater.ts` checks GitHub for a new version of Dogear and downloads it.
-- `src/main/translation/` calls the AI provider that the reader chose, and no other.
+- `src/main/translation/` calls the AI provider that the reader chose, and no other. For `local` that is Ollama and LM Studio at their fixed addresses on `127.0.0.1`, and only for a model that they list. Leave out every model that runs in a cloud.
 
 ## Checks and proof
 

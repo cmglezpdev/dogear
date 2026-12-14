@@ -11,12 +11,13 @@ import {
   ExportRequestSchema,
   PageVisitSchema,
   ProgressSchema,
-  ProviderIdSchema,
+  KeyedProviderSchema,
   ReadingSessionSchema,
   SaveDetailsSchema,
   SessionIdSchema,
   SettingsSchema,
   type ExportResult,
+  type LocalApp,
 } from '@shared/contracts'
 import { clockFromEnv } from './clock'
 import { dataFolder } from './dataFolder'
@@ -29,6 +30,7 @@ import { background, icon, showDockIcon, showWindow, startInBackground } from '.
 import { ProgressWriter } from './progress'
 import { cipher } from './translation/cipher'
 import { KeyStore } from './translation/keys'
+import { findLocalApps } from './translation/local'
 import { ModelLists } from './translation/models'
 import { saveKey } from './translation/saveKey'
 import { Translator } from './translation/translator'
@@ -239,8 +241,13 @@ void app.whenReady().then(() => {
 
   register('keys:list', () => keys.list())
   register('keys:save', (input) => saveKey(input, { cipher, keys }))
-  register('keys:remove', (input) => keys.remove(ProviderIdSchema.parse(input)))
-  register('models:list', (input) => models.list(ProviderIdSchema.parse(input)))
+  register('keys:remove', (input) => keys.remove(KeyedProviderSchema.parse(input)))
+  register('models:list', (input) => models.list(KeyedProviderSchema.parse(input)))
+
+  register('models:local', async (): Promise<LocalApp[]> =>
+    (await findLocalApps()).map(({ name, models }) => ({ name, models })),
+  )
+
   register('translation:run', (input) => translator.translate(input))
   register('translation:cancel', () => translator.cancel())
 

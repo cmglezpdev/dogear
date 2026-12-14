@@ -1,10 +1,16 @@
-import { ProviderIdSchema, type TranslationSettings as Translation } from '@shared/contracts'
+import { Fragment } from 'react'
+import {
+  ProviderIdSchema,
+  type ModelChoice,
+  type TranslationSettings as Translation,
+} from '@shared/contracts'
 import { modelInForce, providers } from '@shared/providers'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { KeyForm } from './KeyForm'
 import { LanguageSetting } from './LanguageSetting'
+import { LocalModels } from './LocalModels'
 import { Logo } from './Logo'
-import { ModelPicker } from './ModelPicker'
+import { ProviderModels } from './ModelPicker'
 import { SettingRow } from './SettingRow'
 import type { ProviderKeys } from './useProviderKeys'
 
@@ -17,7 +23,12 @@ interface Props {
 export function TranslationSettings({ settings, providerKeys, onChange }: Props) {
   const { provider } = settings
   const { keys, attempts, save, remove, dismiss } = providerKeys
-  const saved = keys?.[provider]
+
+  const model = {
+    choice: modelInForce(settings),
+    onChoose: (choice: ModelChoice) =>
+      onChange({ ...settings, choices: { ...settings.choices, [provider]: choice } }),
+  }
 
   return (
     <section aria-label="Translation" className="mt-12 grid max-w-2xl gap-4 text-sm">
@@ -59,29 +70,26 @@ export function TranslationSettings({ settings, providerKeys, onChange }: Props)
           </ToggleGroup>
         </SettingRow>
 
-        {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
-        {keys && (
-          <KeyForm
-            key={provider}
-            provider={provider}
-            saved={saved}
-            attempt={attempts[provider]}
-            onSave={save}
-            onRemove={() => remove(provider)}
-            onDismiss={() => dismiss(provider)}
-          />
-        )}
+        {provider === 'local' ? (
+          <LocalModels {...model} />
+        ) : (
+          keys && (
+            // The key makes a new form for each provider, so a typed key never stays for the next one.
+            <Fragment key={provider}>
+              <KeyForm
+                provider={provider}
+                saved={keys[provider]}
+                attempt={attempts[provider]}
+                onSave={save}
+                onRemove={() => remove(provider)}
+                onDismiss={() => dismiss(provider)}
+              />
 
-        {saved && (
-          <ModelPicker
-            key={`${provider} model`}
-            provider={provider}
-            saved={saved}
-            choice={modelInForce(settings)}
-            onChoose={(choice) =>
-              onChange({ ...settings, choices: { ...settings.choices, [provider]: choice } })
-            }
-          />
+              {keys[provider] && (
+                <ProviderModels provider={provider} saved={keys[provider]} {...model} />
+              )}
+            </Fragment>
+          )
         )}
       </div>
     </section>
