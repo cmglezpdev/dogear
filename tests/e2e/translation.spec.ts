@@ -1,5 +1,5 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -174,6 +174,49 @@ test('a refused key is not saved, and an earlier key stays', () =>
     await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
   }))
 
+test('the focus goes to what takes the place of a control, and stays during a check', () =>
+  withProvider(async ({ provider, page }) => {
+    const key = section(page).getByLabel('API key')
+    const button = (name: string) => section(page).getByRole('button', { name })
+
+    // A form that appears takes no focus
+    await choose(page, 'Custom')
+    await expect(section(page).getByRole('radio', { name: 'Custom' })).toBeFocused()
+
+    const release = provider.hold()
+
+    await section(page).getByLabel('Base URL').fill(provider.url)
+    await key.fill(KEY)
+    await key.press('Enter')
+    await expect(button('Checking…')).toBeVisible()
+    await expect(key).toBeFocused()
+    // Nor does it send the key twice
+    await page.keyboard.press('Enter')
+    release()
+    await expect(button('Replace')).toBeFocused()
+    expect(provider.requests).toHaveLength(1)
+
+    await page.keyboard.press('Enter')
+    await expect(key).toBeFocused()
+    await button('Cancel').click()
+    await expect(button('Replace')).toBeFocused()
+    await button('Remove').click()
+    await expect(key).toBeFocused()
+  }))
+
+test('keys that cannot be read leave the rest of the app working', () =>
+  withProvider(async ({ data, relaunch }) => {
+    await mkdir(join(data, 'keys.json'))
+
+    const page = await relaunch()
+
+    await expect(page.getByText('Dogear cannot read its saved keys.')).toBeVisible()
+    await openSettings(page)
+    await choose(page, 'OpenAI')
+    await expect(section(page).getByRole('radio', { name: 'OpenAI' })).toBeChecked()
+    await expect(section(page).getByLabel('API key')).toBeHidden()
+  }))
+
 test('a key that cannot be checked is saved and says so', () =>
   withProvider(async ({ page }) => {
     const offline = await startProvider()
@@ -257,11 +300,11 @@ test('a save that ends after another provider is chosen stays with its own', () 
     await choose(page, 'Custom')
     await saveCustom(page, provider.url, 'sk-wrong-0000')
     await expect(section(page).getByRole('button', { name: 'Checking…' })).toBeDisabled()
-    await expect(section(page).getByLabel('API key')).toBeDisabled()
-    await expect(section(page).getByLabel('Base URL')).toBeDisabled()
+    await expect(section(page).getByLabel('API key')).not.toBeEditable()
+    await expect(section(page).getByLabel('Base URL')).not.toBeEditable()
 
     await choose(page, 'OpenAI')
-    await expect(section(page).getByLabel('API key')).toBeEnabled()
+    await expect(section(page).getByLabel('API key')).toBeEditable()
     await expect(section(page).getByLabel('API key')).toHaveValue('')
 
     await choose(page, 'Custom')

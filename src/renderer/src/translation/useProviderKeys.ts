@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { ProviderId, SavedKeys, SaveKey } from '@shared/contracts'
 import { providers } from '@shared/providers'
@@ -7,8 +7,10 @@ export type SaveAttempt =
   { kind: 'saving' } | { kind: 'failed'; message: string } | { kind: 'unchecked' }
 
 export interface ProviderKeys {
-  // Null until main lists them.
-  keys: SavedKeys | null
+  // The keys when the app started, for `use`. It holds null when main could not read them.
+  listed: Promise<SavedKeys | null>
+  // The keys after the last change. Null until the reader changes one.
+  changed: SavedKeys | null
   attempts: Partial<Record<ProviderId, SaveAttempt>>
   // Tells whether the key was saved.
   save: (input: SaveKey) => Promise<boolean>
@@ -16,17 +18,22 @@ export interface ProviderKeys {
   dismiss: (provider: ProviderId) => void
 }
 
+// `use` throws what a promise rejects with, and that would take the whole app off the screen.
+const listKeys = (): Promise<SavedKeys | null> =>
+  window.dogear.listKeys().catch((error) => {
+    toast.error(String(error))
+
+    return null
+  })
+
 // Belongs to the app and not to the Settings page, because a save goes on in main after the reader
 // leaves the page.
 export function useProviderKeys(): ProviderKeys {
-  const [keys, setKeys] = useState<SavedKeys | null>(null)
+  const [listed] = useState(listKeys)
+  const [changed, setChanged] = useState<SavedKeys | null>(null)
 
   // Per provider, so a save that ends after the reader chose another provider stays with its own.
   const [attempts, setAttempts] = useState<ProviderKeys['attempts']>({})
-
-  useEffect(() => {
-    window.dogear.listKeys().then(setKeys, (error) => toast.error(String(error)))
-  }, [])
 
   const setAttempt = (id: ProviderId, attempt?: SaveAttempt): void =>
     setAttempts((current) => ({ ...current, [id]: attempt }))
@@ -38,7 +45,7 @@ export function useProviderKeys(): ProviderKeys {
       const result = await window.dogear.saveKey(input)
 
       if (result.status === 'saved') {
-        setKeys(result.keys)
+        setChanged(result.keys)
         setAttempt(input.provider, result.checked ? undefined : { kind: 'unchecked' })
 
         return true
@@ -60,14 +67,14 @@ export function useProviderKeys(): ProviderKeys {
 
   const remove = async (provider: ProviderId): Promise<void> => {
     try {
-      setKeys(await window.dogear.removeKey(provider))
+      setChanged(await window.dogear.removeKey(provider))
       setAttempt(provider)
     } catch (error) {
       toast.error(`Could not remove the key. ${String(error)}`)
     }
   }
 
-  return { keys, attempts, save, remove, dismiss: setAttempt }
+  return { listed, changed, attempts, save, remove, dismiss: setAttempt }
 }
 
 const nameOf = (input: SaveKey): string =>

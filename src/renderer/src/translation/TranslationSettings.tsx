@@ -1,3 +1,4 @@
+import { Suspense, use } from 'react'
 import { ProviderIdSchema, type ProviderId } from '@shared/contracts'
 import { providers } from '@shared/providers'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -13,8 +14,6 @@ interface Props {
 }
 
 export function TranslationSettings({ provider, providerKeys, onProvider }: Props) {
-  const { keys, attempts, save, remove, dismiss } = providerKeys
-
   return (
     <section aria-label="Translation" className="mt-12 grid max-w-2xl gap-4 text-sm">
       <div className="grid gap-1.5">
@@ -50,19 +49,29 @@ export function TranslationSettings({ provider, providerKeys, onProvider }: Prop
           </ToggleGroup>
         </SettingRow>
 
-        {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
-        {keys && (
-          <KeyForm
-            key={provider}
-            provider={provider}
-            saved={keys[provider]}
-            attempt={attempts[provider]}
-            onSave={save}
-            onRemove={() => remove(provider)}
-            onDismiss={() => dismiss(provider)}
-          />
-        )}
+        <Suspense>
+          {/* The key makes a new form for each provider, so a typed key never stays for the next one. */}
+          <ProviderKey key={provider} provider={provider} providerKeys={providerKeys} />
+        </Suspense>
       </div>
     </section>
+  )
+}
+
+function ProviderKey({ provider, providerKeys }: Pick<Props, 'provider' | 'providerKeys'>) {
+  const { listed, changed, attempts, save, remove, dismiss } = providerKeys
+  const keys = changed ?? use(listed)
+
+  return (
+    keys && (
+      <KeyForm
+        provider={provider}
+        saved={keys[provider]}
+        attempt={attempts[provider]}
+        onSave={save}
+        onRemove={() => remove(provider)}
+        onDismiss={() => dismiss(provider)}
+      />
+    )
   )
 }
