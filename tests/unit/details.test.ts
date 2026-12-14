@@ -715,6 +715,9 @@ test('migration 7 keeps older books, and makes titles and authors that are too l
   insert.run('a'.repeat(64), 'Previous book', 'Ada')
   insert.run('b'.repeat(64), '😀'.repeat(600), 'x'.repeat(5000))
   insert.run('c'.repeat(64), ' ', null)
+  insert.run('e'.repeat(64), '本'.repeat(300), '本'.repeat(500))
+  insert.run('f'.repeat(64), `${'x'.repeat(499)}😀`, null)
+  insert.run('0'.repeat(64), ' old ', ' ')
   insert.run('d'.repeat(64), '\t\u00a0\u3000\ufeff', null)
   old.close()
 
@@ -733,8 +736,18 @@ test('migration 7 keeps older books, and makes titles and authors that are too l
     expect(at('b').author).toMatch(/^x+$/)
     expect(at('c').title).toBe('old.pdf')
     expect(at('d').title).toBe('old.pdf')
-    expect(upgraded.list()).toHaveLength(4)
-    expect(upgraded.unreadDetails()).toHaveLength(4)
+    expect(at('e')).toMatchObject({ title: '本'.repeat(300), author: '本'.repeat(500) })
+    expect(at('f').title).toBe('x'.repeat(499))
+    expect(upgraded.list()).toHaveLength(7)
+    expect(upgraded.unreadDetails()).toHaveLength(7)
+
+    upgraded.fillDetails(
+      BookIdSchema.parse('0'.repeat(64)),
+      { ...nothing, title: 'Found', author: 'Ada' },
+      null,
+    )
+
+    expect(at('0')).toMatchObject({ title: 'Found', author: 'Ada' })
   } finally {
     upgraded.close()
   }

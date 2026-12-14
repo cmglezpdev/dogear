@@ -511,6 +511,9 @@ export interface DogearAPI {
   // The record once its details have been read from the file. Start an edit from this one: a record
   // from `listBooks` can be older, and saving it whole would clear what main read since.
   getBook(id: BookId): Promise<Book>
+  // Settles once main has read the details of the books imported before Dogear kept them. True
+  // means that there were some, so an earlier `listBooks` can be out of date.
+  missingDetailsRead(): Promise<boolean>
   // Replaces every detail of the book, so repeating a save converges.
   saveDetails(input: z.infer<typeof SaveDetailsSchema>): Promise<SavedDetails>
   saveProgress(progress: ReadingProgress): Promise<void>

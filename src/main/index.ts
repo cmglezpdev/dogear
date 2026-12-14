@@ -115,7 +115,7 @@ void app.whenReady().then(() => {
   const coversChecked = library.checkCovers()
 
   // Quitting closes the database in the middle of this. The next launch goes on where it stopped.
-  void library.readMissingDetails().catch(() => undefined)
+  const missingDetailsRead = library.readMissingDetails().catch(() => true)
 
   nativeTheme.themeSource = db.settings().appTheme
 
@@ -167,6 +167,8 @@ void app.whenReady().then(() => {
   })
 
   register('books:get', (input) => library.book(BookIdSchema.parse(input)))
+
+  register('books:missing-details', () => missingDetailsRead)
 
   register('books:details', (input) => {
     const { id, details } = SaveDetailsSchema.parse(input)

@@ -20,12 +20,6 @@ import {
   type Settings,
 } from '@shared/contracts'
 
-// What JavaScript trims. SQLite trims only spaces by itself.
-const whitespace = [
-  9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201,
-  8202, 8232, 8233, 8239, 8287, 12288, 65279,
-]
-
 export const migrations = [
   `CREATE TABLE books (
     id TEXT PRIMARY KEY, format TEXT NOT NULL CHECK(format IN ('pdf','epub')),
@@ -67,8 +61,7 @@ export const migrations = [
   // One global settings record, stored as JSON.
   `CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), value TEXT NOT NULL);`,
   // details_read = 0 marks a book whose stored file has not been read for these columns yet.
-  // The first two updates make older titles and authors fit BookDetailsSchema, which had no limits.
-  // SQLite counts bytes or code points and the schema counts UTF-16 units, hence the 250.
+  // The updates make older titles and authors fit BookDetailsSchema, which had no limits.
   `ALTER TABLE books ADD COLUMN description TEXT;
   ALTER TABLE books ADD COLUMN publisher TEXT;
   ALTER TABLE books ADD COLUMN published TEXT;
@@ -78,10 +71,17 @@ export const migrations = [
   ALTER TABLE books ADD COLUMN series_number REAL;
   ALTER TABLE books ADD COLUMN isbn TEXT;
   ALTER TABLE books ADD COLUMN details_read INTEGER NOT NULL DEFAULT 0;
-  UPDATE books SET title = substr(title, 1, 250) WHERE length(CAST(title AS BLOB)) > 500;
-  UPDATE books SET author = substr(author, 1, 250) WHERE length(CAST(author AS BLOB)) > 500;
-  UPDATE books SET title = file_name WHERE trim(title, char(${whitespace.join()})) = '';`,
+  UPDATE books SET title = fit_detail(title), author = nullif(fit_detail(author), '');
+  UPDATE books SET title = file_name WHERE title = '';`,
 ]
+
+// Cuts at the 500 UTF-16 units that BookDetailsSchema allows, and never inside a character.
+const fitDetail = (text: string): string =>
+  text
+    .trim()
+    .slice(0, 500)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trim()
 
 const detailColumns = BookDetailsSchema.keyof().options
 
@@ -99,6 +99,9 @@ export class LibraryDatabase {
   ) {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+
+    // Migration 7 calls this, because SQLite trims and counts characters in another way than zod.
+    this.db.function('fit_detail', (text) => (typeof text === 'string' ? fitDetail(text) : null))
 
     const version = this.db.prepare('PRAGMA user_version').get()?.user_version
 
@@ -214,7 +217,7 @@ export class LibraryDatabase {
       .prepare(
         `UPDATE books SET title = CASE WHEN title = ? THEN COALESCE(?, title) ELSE title END, ${columns.map(([column]) => `${column} = COALESCE(${column}, ?)`).join()}, details_read = 1 WHERE id = ? AND details_read = 0`,
       )
-      .run(titleFromFile(file_name), title, ...columns.map(([, value]) => value), id)
+      .run(titleFromFile(file_name).trim(), title, ...columns.map(([, value]) => value), id)
   }
 
   saveCover(id: BookId, cover: Exclude<Book['cover'], 'pending'>): Book {

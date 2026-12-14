@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
@@ -273,6 +275,46 @@ test('an open EPUB keeps its place and goes on after its details are saved', asy
     await page.getByRole('button', { name: 'Edit details' }).click()
     await expect(page.locator('.epub-content')).toHaveAttribute('data-cfi', last ?? '')
     expect(reopenedErrors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(data, { recursive: true, force: true })
+  }
+})
+
+test('a card shows the details of an older book as soon as they are read', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-older-'))
+  let app = await launch(data)
+
+  try {
+    await importThroughDialog(app, resolve('tests/fixtures/garden.epub'))
+
+    const library = await app.firstWindow()
+
+    await expect(library.getByText('1 book', { exact: true })).toBeVisible()
+
+    const { id } = await storedBook(library)
+
+    await app.close()
+
+    const db = new DatabaseSync(join(data, 'dogear.db'))
+
+    db.exec("UPDATE books SET title = 'garden', cover = 'none', details_read = 0")
+    db.close()
+
+    // The app waits on a pipe until the test writes the book, so the first list is always older.
+    const path = join(data, 'library', id, 'book.epub')
+    const bytes = await readFile(path)
+
+    await rm(path)
+    execFileSync('mkfifo', [path])
+
+    app = await launch(data)
+
+    const page = await app.firstWindow()
+
+    await expect(page.getByRole('heading', { name: 'garden', exact: true })).toBeVisible()
+    await writeFile(path, bytes)
+    await expect(page.getByRole('heading', { name: 'El jardín de las palabras' })).toBeVisible()
   } finally {
     await app.close()
     await rm(data, { recursive: true, force: true })

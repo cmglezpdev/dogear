@@ -166,7 +166,13 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
   const refresh = useCallback(async () => setBooks(await window.dogear.listBooks()), [])
 
   useEffect(() => {
-    void refresh().catch((error) => toast.error(String(error)))
+    const load = async (): Promise<void> => {
+      await refresh()
+
+      if (await window.dogear.missingDetailsRead()) await refresh()
+    }
+
+    void load().catch((error) => toast.error(String(error)))
   }, [refresh])
 
   useCovers(books, setBooks)

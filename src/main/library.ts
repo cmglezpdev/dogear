@@ -110,8 +110,13 @@ export class Library {
     return this.db.require(id)
   }
 
-  async readMissingDetails(): Promise<void> {
-    for (const id of this.db.unreadDetails()) await this.book(id)
+  // Tells whether there was any book to read.
+  async readMissingDetails(): Promise<boolean> {
+    const ids = this.db.unreadDetails()
+
+    for (const id of ids) await this.book(id)
+
+    return ids.length > 0
   }
 
   // The database is the truth, so it changes first. The file follows as far as it can.
