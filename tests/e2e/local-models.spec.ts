@@ -34,7 +34,9 @@ async function startApps() {
     response.setHeader('connection', 'close')
 
     if (path.join('/') === 'api/tags')
-      return void response.end(JSON.stringify({ models: models.map((name) => ({ name })) }))
+      return void response.end(
+        JSON.stringify({ models: models.map((name) => ({ name, capabilities: ['completion'] })) }),
+      )
 
     if (path.join('/') === 'api/v1/models')
       return void response.end(
@@ -164,7 +166,8 @@ test('Settings tells which app runs, and how to start one', () =>
 test('only a model of the list can be chosen, and each provider keeps its own', () =>
   withApps(async ({ data, page, apps }) => {
     apps.ollama = ['qwen3:4b', 'llama3.2']
-    apps.lmStudio = ['google/gemma-4-12b']
+    // Ollama comes first, so it translates with the model that both have.
+    apps.lmStudio = ['llama3.2', 'google/gemma-4-12b']
 
     await openSettings(page)
     await choose(page, 'Local')
@@ -190,8 +193,9 @@ test('only a model of the list can be chosen, and each provider keeps its own', 
         choices: { local: { model: 'llama3.2', effort: 'none' } },
       })
 
-    // The reader deletes the model
+    // The reader deletes the model from both apps
     apps.ollama = ['qwen3:4b']
+    apps.lmStudio = ['google/gemma-4-12b']
     await checkAgain(page)
 
     await expect(section(page).getByRole('alert')).toHaveText(

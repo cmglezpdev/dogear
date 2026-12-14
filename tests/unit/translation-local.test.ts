@@ -166,12 +166,17 @@ test('models in the cloud, models that write no text and entries without a name 
   ])
 })
 
-test('LM Studio gives a model its name, and Ollama is told not to reason', async () => {
-  listen({ ...ollamaLists(qwen), ...lmStudioLists(gemma) })
+test('LM Studio gives a model its name, and only a newer Ollama is told not to reason', async () => {
+  const old = { name: 'llama3.2', details: { family: 'llama' } }
+
+  listen({ ...ollamaLists(qwen, old), ...lmStudioLists(gemma) })
 
   const [ollama, lmStudio] = await findLocalApps()
 
-  expect(ollama.models).toMatchObject([{ id: 'qwen3:4b', name: 'qwen3:4b', effort: 'none' }])
+  expect(ollama.models).toMatchObject([
+    { id: 'qwen3:4b', name: 'qwen3:4b', effort: 'none' },
+    { id: 'llama3.2', name: 'llama3.2', effort: null },
+  ])
 
   expect(lmStudio.models).toMatchObject([
     { id: 'google/gemma-4-12b', name: 'Gemma 4 12B', effort: null },

@@ -24,8 +24,11 @@ const OllamaModelSchema = z
     const writes =
       capabilities?.includes('completion') ?? !/embed|bert/.test(`${name} ${details?.family}`)
 
-    // `none` also works for a model that never reasons.
-    return inCloud || !writes ? null : { ...bareModel, id: name, name, effort: 'none' }
+    // `none` also works for a model that never reasons, but Ollama before 0.12.4 refuses it. Those
+    // versions list no capabilities.
+    const effort = capabilities ? 'none' : null
+
+    return inCloud || !writes ? null : { ...bareModel, id: name, name, effort }
   })
 
 // Its OpenAI-compatible API documents no reasoning effort, so Dogear sends none.

@@ -58,7 +58,10 @@ interface ModelsProps extends Props {
 }
 
 function Models({ found, choice, onRetry, onChoose }: ModelsProps) {
-  const models = use(found).flatMap((app) => app.models ?? [])
+  // When both apps have a model, the first one translates, so only its entry shows.
+  const models = use(found)
+    .flatMap((app) => app.models ?? [])
+    .filter((model, _, all) => listedModel(all, model.id) === model)
 
   if (models.length === 0) return null
 

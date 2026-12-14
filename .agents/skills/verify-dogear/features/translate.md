@@ -143,7 +143,9 @@ createServer(async (request, response) => {
     return response.end(
       JSON.stringify({
         models: names.map((name) =>
-          app === 'ollama' ? { name } : { key: name, type: 'llm', display_name: name },
+          app === 'ollama'
+            ? { name, capabilities: ['completion'] }
+            : { key: name, type: 'llm', display_name: name },
         ),
       }),
     )
@@ -156,7 +158,7 @@ createServer(async (request, response) => {
 }).listen(Number(process.argv[2]), '127.0.0.1')
 ```
 
-Save this as `use-local.mjs` and run `dg run use-local.mjs` after every `launch` or `relaunch`.
+Save this as `use-local.mjs` and run `dg run use-local.mjs` after every `launch` or `relaunch`. It redirects only the ports of the two apps, so the Custom server still answers.
 
 ```js
 export default ({ app }) =>
@@ -166,7 +168,9 @@ export default ({ app }) =>
     globalThis.fetch = (url, init) => {
       const { port, pathname } = new URL(String(url))
 
-      return real(`http://127.0.0.1:48115/${port}${pathname}`, init)
+      return ['11434', '1234'].includes(port)
+        ? real(`http://127.0.0.1:48115/${port}${pathname}`, init)
+        : real(url, init)
     }
   })
 ```
