@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { toast } from 'sonner'
 import type { ProviderId, SavedKeys, SaveKey } from '@shared/contracts'
 import { providerName } from '@shared/providers'
@@ -7,8 +7,10 @@ export type SaveAttempt =
   { kind: 'saving' } | { kind: 'failed'; message: string } | { kind: 'unchecked' }
 
 export interface ProviderKeys {
-  // The keys when the app started, for `use`. It holds null when main could not read them.
+  // The keys when the app started or after `retry`, for `use`. It holds null when main could not
+  // read them.
   listed: Promise<SavedKeys | null>
+  retry: () => void
   // The keys after the last change. Null until the reader changes one.
   changed: SavedKeys | null
   attempts: Partial<Record<ProviderId, SaveAttempt>>
@@ -29,7 +31,7 @@ const listKeys = (): Promise<SavedKeys | null> =>
 // Belongs to the app and not to the Settings page, because a save goes on in main after the reader
 // leaves the page.
 export function useProviderKeys(): ProviderKeys {
-  const [listed] = useState(listKeys)
+  const [listed, setListed] = useState(listKeys)
   const [changed, setChanged] = useState<SavedKeys | null>(null)
 
   // Per provider, so a save that ends after the reader chose another provider stays with its own.
@@ -37,6 +39,9 @@ export function useProviderKeys(): ProviderKeys {
 
   const setAttempt = (id: ProviderId, attempt?: SaveAttempt): void =>
     setAttempts((current) => ({ ...current, [id]: attempt }))
+
+  // The transition keeps the page as it is until main answers.
+  const retry = (): void => startTransition(() => setListed(listKeys()))
 
   const save = async (input: SaveKey): Promise<boolean> => {
     setAttempt(input.provider, { kind: 'saving' })
@@ -66,13 +71,15 @@ export function useProviderKeys(): ProviderKeys {
   }
 
   const remove = async (provider: ProviderId): Promise<void> => {
+    // Before the removal, because the reader can save another key while it runs.
+    setAttempt(provider)
+
     try {
       setChanged(await window.dogear.removeKey(provider))
-      setAttempt(provider)
     } catch (error) {
       toast.error(`Could not remove the key. ${String(error)}`)
     }
   }
 
-  return { listed, changed, attempts, save, remove, dismiss: setAttempt }
+  return { listed, retry, changed, attempts, save, remove, dismiss: setAttempt }
 }
