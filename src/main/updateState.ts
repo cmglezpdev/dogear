@@ -87,14 +87,12 @@ export function updateErrorMessage(error: unknown): string {
     return 'The update is older than the version you have.'
   if (/code requirement|did not pass validation/i.test(message))
     return "The update isn't signed by Dogear."
+  if (/ENOSPC|no space left/i.test(message)) return "There isn't enough free disk space."
   if (/checksum mismatch|^ditto: /i.test(message)) return 'The download was damaged.'
   if (/net::ERR_|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT/.test(message))
     return "Couldn't reach the update server."
   if (status) return `The update server answered ${status}.`
 
-  const line = message.split('\n')[0].trim()
-
-  if (!line) return 'The update failed.'
-
-  return line.length > 120 ? `${line.slice(0, 119)}…` : line
+  // Any other text can hold a file path, which the renderer must not receive. Main logs the error.
+  return 'The update failed.'
 }

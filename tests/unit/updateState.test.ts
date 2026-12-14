@@ -129,14 +129,19 @@ test.each([
   ],
   [new Error('sha512 checksum mismatch, expected a, got b'), 'The download was damaged.'],
   [new Error("ditto: Couldn't read PKZip signature"), 'The download was damaged.'],
-  [new Error(`Disk full\n${'x'.repeat(200)}`), 'Disk full'],
-  [new Error('\nMore details'), 'The update failed.'],
+  [new Error('ENOSPC: no space left on device, write'), "There isn't enough free disk space."],
+  [
+    new Error('ditto: /x/Dogear.app: No space left on device'),
+    "There isn't enough free disk space.",
+  ],
+  [
+    new Error(
+      "ENOTDIR: not a directory, mkdir '/Users/reader/Library/Caches/dogear-updater/pending'",
+    ),
+    'The update failed.',
+  ],
 ])('%s becomes one short line', (error, line) => {
   expect(updateErrorMessage(error)).toBe(line)
-})
-
-test('a long error is cut to 120 characters', () => {
-  expect(updateErrorMessage('x'.repeat(200))).toBe(`${'x'.repeat(119)}…`)
 })
 
 test('only a missing channel file means that no release is published', () => {

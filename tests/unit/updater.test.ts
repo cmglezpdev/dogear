@@ -314,7 +314,7 @@ test('an install that cannot start leaves an error the reader can retry', async 
   expect(updater.status().state).toEqual({
     kind: 'error',
     retry: 'download',
-    message: 'ShipIt could not start',
+    message: 'The update failed.',
     release,
   })
 
