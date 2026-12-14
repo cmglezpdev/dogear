@@ -14,7 +14,8 @@
     "paths": {
       "@/*": ["./src/renderer/src/*"],
       "@shared/*": ["./src/shared/*"],
-      "@main/*": ["./src/main/*"]
+      "@main/*": ["./src/main/*"],
+      "@resources/*": ["./resources/*"]
     }
   },
   "include": ["src", "tests", "*.ts"]

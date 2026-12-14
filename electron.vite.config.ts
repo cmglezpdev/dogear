@@ -19,7 +19,14 @@ export default defineConfig(({ command }) => {
       },
     },
     renderer: {
-      resolve: { alias: { ...shared, '@': resolve('src/renderer/src') } },
+      resolve: {
+        alias: {
+          ...shared,
+          '@': resolve('src/renderer/src'),
+          '@resources': resolve('resources'),
+        },
+      },
+      define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
       plugins: [
         react(),
         tailwind(),

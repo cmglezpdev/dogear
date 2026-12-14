@@ -1,9 +1,6 @@
-import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import type { UpdateState, UpdateStatus } from '@shared/contracts'
-import { collectErrors, launch } from './helpers'
+import { test, expect, type Page } from '@playwright/test'
+import type { UpdateState } from '@shared/contracts'
+import { pushUpdate, withApp } from './helpers'
 
 const release = {
   version: '0.2.0',
@@ -14,33 +11,6 @@ const release = {
     },
     { title: 'Bug Fixes', items: Array.from({ length: 12 }, (_, index) => `fix ${index + 1}`) },
   ],
-}
-
-async function withApp(
-  run: (app: ElectronApplication, page: Page, errors: string[]) => Promise<void>,
-): Promise<void> {
-  const data = await mkdtemp(join(tmpdir(), 'dogear-updates-'))
-  const app = await launch(data)
-
-  try {
-    const page = await app.firstWindow()
-    const errors = collectErrors(page)
-
-    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
-    await run(app, page, errors)
-    expect(errors).toEqual([])
-  } finally {
-    await app.close()
-    await rm(data, { recursive: true, force: true })
-  }
-}
-
-function push(app: ElectronApplication, state: UpdateState): Promise<void> {
-  const status: UpdateStatus = { version: '0.1.0', state }
-
-  return app.evaluate(({ BrowserWindow }, next) => {
-    for (const win of BrowserWindow.getAllWindows()) win.webContents.send('updates:status', next)
-  }, status)
 }
 
 const openSettings = (page: Page) =>
@@ -73,7 +43,7 @@ test('Settings shows each step of an update with its one action', () =>
     const progress = section.getByRole('progressbar', { name: 'Update download' })
 
     const expectStep = async (state: UpdateState, text: string | RegExp, action: string) => {
-      await push(app, state)
+      await pushUpdate(app, state)
       await expect(status).toHaveText(text)
       await expect(section.getByRole('button')).toHaveText([action])
     }
@@ -174,7 +144,7 @@ test('the library shows the notes before the reader updates, and never insists',
     await expect(button).toHaveCount(0)
 
     // A new version only adds the button. The reader opens the notes, closes them and reads on.
-    await push(app, { kind: 'available', release })
+    await pushUpdate(app, { kind: 'available', release })
     await expect(button).toHaveText('Update available')
     await expect(popover).toHaveCount(0)
     await button.click()
@@ -207,7 +177,7 @@ test('the library shows the notes before the reader updates, and never insists',
     ]
 
     for (const [state, label, next] of steps) {
-      await push(app, state)
+      await pushUpdate(app, state)
       await expect(button).toHaveText(label)
       await expect(action).toHaveText(next)
       await expect(popover.getByRole('region', { name: 'Release notes' })).toBeVisible()
@@ -218,7 +188,7 @@ test('the library shows the notes before the reader updates, and never insists',
       { kind: 'error', retry: 'check', message: 'Offline' },
       { kind: 'idle', checkedAt: null },
     ] satisfies UpdateState[]) {
-      await push(app, state)
+      await pushUpdate(app, state)
       await expect(popover).toHaveCount(0)
       await expect(button).toHaveCount(0)
     }

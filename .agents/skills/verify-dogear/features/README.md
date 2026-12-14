@@ -50,4 +50,5 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 - [Appearance](./appearance.md) covers the app theme, the app colour, the reading themes for PDF and EPUB, the contrast and brightness sliders, EPUB typography, legible marks and persistence.
 - [Settings](./settings.md) covers the Settings page and changing, refusing and resetting the timer shortcuts.
 - [Updates](./updates.md) covers the Updates section of Settings and the update button in the library.
+- [About](./about.md) covers the version, the update status and the links on the About page, and the way there and back from Settings.
 - [Statistics](./stats.md) covers pages read per day, streaks, totals, the heatmap and the books table.

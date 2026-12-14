@@ -16,6 +16,7 @@ The `Updates` section of the Settings page shows the installed version, one stat
 
 - In the library, choose the gear icon (`Settings`) and scroll to `Updates`.
 - When an update waits, choose the button between `Import` and `Settings` in the library's top bar. Choose it again, press Escape or click elsewhere to close the popover.
+- Open the [About](./about.md) page from Settings. It shows the same status, notes and button.
 - Dogear also checks by itself when its window gets the focus, at most once an hour.
 
 ## Driving it with control-dogear
@@ -35,4 +36,4 @@ Preconditions:
 - A check, a download, the signature check and the restart need a packaged and signed app. `pnpm verify:updater` proves them with isolated builds. Report them as not verified when you only drove the development build.
 - Never test an install with the copy in `/Applications`, and never start a packaged app without `DOGEAR_USER_DATA`.
 - The automatic check never runs in the harness. A window that takes the focus, as with `dg launch --visible`, asks for it, but updates are off in a development build.
-- A failed check shows only in Settings, so a reader who is offline sees nothing in the library. A failed download shows in both.
+- A failed check shows only in Settings and on the About page, so a reader who is offline sees nothing in the library. A failed download shows in all three.
