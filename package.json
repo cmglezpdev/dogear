@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "install-electron && node scripts/assets.mjs && node scripts/seed-dev.mjs && electron-vite dev",
+    "dev:library": "DOGEAR_USER_DATA=\"$HOME/Library/Application Support/dogear\" pnpm dev",
     "build": "node scripts/assets.mjs && electron-vite build",
     "dist": "pnpm build && electron-builder --mac --publish never",
     "typecheck": "tsc --noEmit",
