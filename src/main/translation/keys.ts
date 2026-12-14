@@ -4,8 +4,8 @@ import { z } from 'zod'
 import {
   ApiKeySchema,
   BaseUrlSchema,
-  ProviderIdSchema,
-  type ProviderId,
+  KeyedProviderSchema,
+  type KeyedProviderId,
   type SavedKeys,
 } from '@shared/contracts'
 
@@ -17,7 +17,7 @@ export interface Cipher {
 
 // The encrypted part. It holds the address too, so an edited file cannot send the key elsewhere.
 const CredentialSchema = z.object({
-  provider: ProviderIdSchema,
+  provider: KeyedProviderSchema,
   baseUrl: BaseUrlSchema,
   key: ApiKeySchema,
 })
@@ -27,7 +27,7 @@ export type Credential = z.infer<typeof CredentialSchema>
 // `lastFour` and `baseUrl` are only for Settings to show.
 const EntrySchema = z.object({ sealed: z.base64(), lastFour: z.string(), baseUrl: z.string() })
 
-type Entries = Partial<Record<ProviderId, z.infer<typeof EntrySchema>>>
+type Entries = Partial<Record<KeyedProviderId, z.infer<typeof EntrySchema>>>
 
 // One API key per provider in `keys.json`, encrypted. Error messages reach the renderer, so they
 // name no path.
@@ -48,7 +48,7 @@ export class KeyStore {
 
   // Null when there is no key, or none that can be used: it does not decrypt, or it was saved for
   // another provider.
-  async read(provider: ProviderId): Promise<Credential | null> {
+  async read(provider: KeyedProviderId): Promise<Credential | null> {
     const entry = (await this.entries())[provider]
 
     if (!entry) return null
@@ -72,7 +72,7 @@ export class KeyStore {
     })
   }
 
-  remove(provider: ProviderId): Promise<SavedKeys> {
+  remove(provider: KeyedProviderId): Promise<SavedKeys> {
     return this.change((entries) => {
       delete entries[provider]
     })
@@ -126,7 +126,7 @@ export class KeyStore {
     const saved = new Map<string, unknown>(Object.entries(file ?? {}))
     const entries: Entries = {}
 
-    for (const provider of ProviderIdSchema.options) {
+    for (const provider of KeyedProviderSchema.options) {
       const entry = EntrySchema.safeParse(saved.get(provider))
 
       if (entry.success) entries[provider] = entry.data
@@ -139,7 +139,7 @@ export class KeyStore {
 function shown(entries: Entries): SavedKeys {
   const keys: SavedKeys = {}
 
-  for (const provider of ProviderIdSchema.options) {
+  for (const provider of KeyedProviderSchema.options) {
     const entry = entries[provider]
 
     if (entry) keys[provider] = { lastFour: entry.lastFour, baseUrl: entry.baseUrl }

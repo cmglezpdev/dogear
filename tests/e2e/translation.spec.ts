@@ -847,7 +847,7 @@ test('every provider has a clear icon in the light and dark app themes', () =>
       const icons = section(page).getByRole('radio').locator('svg')
 
       expect(background[0] > 128).toBe(theme === 'Light')
-      await expect(icons).toHaveCount(5)
+      await expect(icons).toHaveCount(6)
 
       for (const icon of await icons.all())
         expect(rgbDistance(await elementRgb(icon, 'color'), background)).toBeGreaterThan(120)

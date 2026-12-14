@@ -1,4 +1,4 @@
-import { Plug } from 'lucide-react'
+import { Laptop, Plug } from 'lucide-react'
 import { logoId, logoOf } from './logos'
 import { nonzero } from './logoPaths'
 
@@ -11,6 +11,7 @@ function initials(id: string): string {
 
 // The logo of a provider or a maker in the text colour, or the initials of a company without one.
 export function Logo({ id }: { id: string }) {
+  if (id === 'local') return <Laptop aria-hidden="true" className="text-current" />
   if (id === 'custom') return <Plug aria-hidden="true" className="text-current" />
 
   const paths = logoOf(id)

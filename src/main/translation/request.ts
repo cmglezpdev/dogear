@@ -1,8 +1,8 @@
-import type { ProviderId } from '@shared/contracts'
+import type { KeyedProviderId } from '@shared/contracts'
 
 const bearer = (key: string) => ({ authorization: `Bearer ${key}` })
 
-const keyHeaders: Record<ProviderId, (key: string) => HeadersInit> = {
+const keyHeaders: Record<KeyedProviderId, (key: string) => HeadersInit> = {
   gateway: bearer,
   openrouter: bearer,
   openai: bearer,
@@ -11,7 +11,11 @@ const keyHeaders: Record<ProviderId, (key: string) => HeadersInit> = {
 }
 
 // A GET to a provider. The time limit covers the body too. Without a key, the request is anonymous.
-export const get = (provider: ProviderId, url: string, key: string | null): Promise<Response> =>
+export const get = (
+  provider: KeyedProviderId,
+  url: string,
+  key: string | null,
+): Promise<Response> =>
   fetch(url, {
     headers: key === null ? {} : keyHeaders[provider](key),
     // A redirect could take the key to another address.

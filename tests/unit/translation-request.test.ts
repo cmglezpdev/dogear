@@ -2,9 +2,9 @@ import { afterEach, expect, test, vi } from 'vitest'
 import {
   LanguageSchema,
   maxTranslation,
-  ProviderIdSchema,
+  KeyedProviderSchema,
   type Effort,
-  type ProviderId,
+  type KeyedProviderId,
   type TranslateResult,
 } from '@shared/contracts'
 import { providers } from '@shared/providers'
@@ -32,7 +32,7 @@ const chat = (text: string, whole = true): unknown => ({
   ],
 })
 
-const answers: Record<ProviderId, (text: string) => unknown> = {
+const answers: Record<KeyedProviderId, (text: string) => unknown> = {
   gateway: (text) => ({
     content: [{ type: 'text', text }],
     finishReason: { unified: 'stop', raw: 'stop' },
@@ -102,7 +102,7 @@ const silence = ({ signal }: RequestInit): Promise<Response> =>
   )
 
 function translatorFor(
-  provider: ProviderId,
+  provider: KeyedProviderId,
   {
     model = providers[provider].defaultModel?.model ?? 'llama-4',
     effort = null,
@@ -114,7 +114,7 @@ function translatorFor(
   return new Translator(
     { read: async (id) => (id === provider ? { provider, baseUrl, key: KEY } : null) },
     () => ({ language: 'French', provider, choices: { [provider]: { model, effort } } }),
-    timeLimit,
+    timeLimit === undefined ? undefined : { internet: timeLimit, local: 60_000 },
   )
 }
 
@@ -132,7 +132,7 @@ const failure = (
 const instructions = expect.stringMatching(/^Translate .* into this language: Spanish\. /)
 
 const requests: {
-  provider: ProviderId
+  provider: KeyedProviderId
   effort: Effort | null
   url: string
   key: Record<string, string>
@@ -233,16 +233,19 @@ test.each(requests)(
   },
 )
 
-test.each(ProviderIdSchema.options)('%s gets no effort when none is stored', async (provider) => {
-  const sent = answerWith(() => json(answers[provider]('hola')))
+test.each(KeyedProviderSchema.options)(
+  '%s gets no effort when none is stored',
+  async (provider) => {
+    const sent = answerWith(() => json(answers[provider]('hola')))
 
-  await translate(translatorFor(provider))
+    await translate(translatorFor(provider))
 
-  expect(sent).toHaveLength(1)
+    expect(sent).toHaveLength(1)
 
-  for (const field of ['reasoning', 'reasoning_effort', 'thinking', 'output_config'])
-    expect(sent[0].body).not.toHaveProperty(field)
-})
+    for (const field of ['reasoning', 'reasoning_effort', 'thinking', 'output_config'])
+      expect(sent[0].body).not.toHaveProperty(field)
+  },
+)
 
 test.each([
   ['gpt-6-luna', { effort: 'none' }],
@@ -312,7 +315,7 @@ test.each<[string, number, unknown, string, string | null]>([
   expect(sent).toHaveLength(1)
 })
 
-test.each(ProviderIdSchema.options)('%s tells a refused key and a limit', async (provider) => {
+test.each(KeyedProviderSchema.options)('%s tells a refused key and a limit', async (provider) => {
   const { name } = providers[provider]
   const shown = provider === 'custom' ? 'api.groq.com' : name
   const error = { message: 'Out of credits.', type: 'rate_limit_exceeded' }
@@ -399,7 +402,10 @@ test('a connection that fails, or breaks in the middle of the answer, is told ap
 test('a request without an answer ends at the time limit', async () => {
   const sent = answerWith(silence)
 
-  expect(await translate(translatorFor('custom', { timeLimit: 30 }))).toEqual(failure('timed-out'))
+  expect(await translate(translatorFor('custom', { timeLimit: 30 }))).toEqual(
+    failure('timed-out', '0.03 seconds'),
+  )
+
   expect(sent[0].init.signal?.aborted).toBe(true)
 })
 

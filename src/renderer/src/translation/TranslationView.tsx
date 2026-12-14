@@ -38,7 +38,7 @@ function problemOf({ reason, provider, detail }: Failed): Problem {
       }
     case 'no-model':
       return {
-        message: `To translate, choose a model of ${provider}.`,
+        message: `To translate with ${provider}, choose a model.`,
         plain: true,
         settings: true,
       }
@@ -58,12 +58,24 @@ function problemOf({ reason, provider, detail }: Failed): Problem {
     case 'unreachable':
       return { message: `Dogear could not reach ${provider}.`, retry: true }
     case 'timed-out':
-      return { message: `${provider} did not answer in 60 seconds.`, retry: true }
+      return { message: `${provider} did not answer in ${detail}.`, retry: true }
     case 'unusable':
       return { message: `${provider} did not answer with a whole translation.`, retry: true }
     case 'rejected':
       return {
         message: detail ? `${provider} says: ${detail}` : `${provider} rejected the request.`,
+        settings: true,
+        retry: true,
+      }
+    case 'not-running':
+      return {
+        message: 'Neither Ollama nor LM Studio is running on this Mac. Start one, then try again.',
+        settings: true,
+        retry: true,
+      }
+    case 'model-gone':
+      return {
+        message: `No app on this Mac has the model ${detail} now. Choose another one in Settings.`,
         settings: true,
         retry: true,
       }

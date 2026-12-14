@@ -1,20 +1,29 @@
-import { createGateway, generateText, type LanguageModel } from 'ai'
+import {
+  createGateway,
+  extractReasoningMiddleware,
+  generateText,
+  wrapLanguageModel,
+  type LanguageModel,
+} from 'ai'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import type { Effort, ModelChoice, ProviderId } from '@shared/contracts'
+import type { Effort, KeyedProviderId, ModelChoice } from '@shared/contracts'
 import type { Credential } from './keys'
 
 type CallOptions = Pick<Parameters<typeof generateText>[0], 'reasoning' | 'providerOptions'>
 
-interface Provider {
-  model(credential: Credential, id: string, fetch: typeof globalThis.fetch): LanguageModel
+// Where a translation goes. An app on this Mac needs no key.
+export type Destination = Credential | { provider: 'local'; baseUrl: string; key: null }
+
+interface Provider<To extends Destination = Credential> {
+  model(destination: To, id: string, fetch: typeof globalThis.fetch): LanguageModel
   options(effort: Effort | null): CallOptions
 }
 
 const reasoning = (effort: Effort | null): CallOptions => (effort ? { reasoning: effort } : {})
 
-const providers: Record<ProviderId, Provider> = {
+const providers: Record<KeyedProviderId, Provider> = {
   // Its own API has another path than the one that lists the models, and the SDK knows it.
   gateway: {
     model: ({ key }, id, fetch) => createGateway({ apiKey: key, fetch })(id),
@@ -48,6 +57,16 @@ const providers: Record<ProviderId, Provider> = {
   },
 }
 
+const local: Provider<Exclude<Destination, Credential>> = {
+  model: ({ baseUrl }, id, fetch) =>
+    // LM Studio can leave the reasoning of a model in its answer.
+    wrapLanguageModel({
+      model: createOpenAICompatible({ name: 'local', baseURL: baseUrl, fetch })(id),
+      middleware: extractReasoningMiddleware({ tagName: 'think' }),
+    }),
+  options: reasoning,
+}
+
 const instructionsFor = (language: string): string =>
   [
     `Translate the user's message into this language: ${language}.`,
@@ -66,7 +85,7 @@ const refuseFiles = async (files: unknown[]): Promise<[]> => {
 }
 
 interface Request {
-  credential: Credential
+  destination: Destination
   choice: ModelChoice
   text: string
   language: string
@@ -76,12 +95,18 @@ interface Request {
 
 // The translation, or null when the answer is empty or the model did not finish it.
 export async function generate(request: Request): Promise<string | null> {
-  const { credential, choice, text, language, fetch, signal } = request
-  const provider = providers[credential.provider]
+  const { destination, choice, text, language, fetch, signal } = request
+
+  const call =
+    destination.provider === 'local'
+      ? { model: local.model(destination, choice.model, fetch), ...local.options(choice.effort) }
+      : {
+          model: providers[destination.provider].model(destination, choice.model, fetch),
+          ...providers[destination.provider].options(choice.effort),
+        }
 
   const answer = await generateText({
-    model: provider.model(credential, choice.model, fetch),
-    ...provider.options(choice.effort),
+    ...call,
     instructions: instructionsFor(language),
     prompt: text,
     maxRetries: 0,

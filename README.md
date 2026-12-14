@@ -4,7 +4,7 @@ Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it,
 
 - Correct a book's title, author and other details, in Dogear and in its copy of the file.
 - Highlight text, add comments and sticky notes, and draw on PDFs.
-- Translate the text you select with an AI model, using your own API key.
+- Translate the text you select with an AI model, using your own API key or a model that runs on your Mac.
 - Export a book as a new PDF or EPUB that carries your highlights, notes and drawings.
 - Time your reading with a stopwatch or a countdown.
 - Start, pause and complete the timer from the keyboard, with shortcuts you can change.
@@ -31,6 +31,8 @@ Your books, notes and reading history stay on your Mac, in `~/Library/Applicatio
 
 - **GitHub**, to look for a new version and to download it when you ask. Dogear sends it nothing about you, your books or your reading.
 - **The AI provider you choose** in Settings. When you save its API key, Dogear sends it the key, to check that it works. When Settings shows a provider with a saved key, Dogear also asks it for its list of models. OpenAI, Anthropic and a custom provider need the key for that. Vercel AI Gateway and OpenRouter get the request without it. When you choose **Translate**, Dogear sends it the key, the text you selected, the language you want and the instruction to translate. It sends no other text of the book, and not the title. Nothing is sent before you choose **Translate**. What the provider keeps depends on its own terms. Dogear asks OpenAI not to store the text.
+
+With **Local** chosen instead, Dogear contacts only your own Mac. It looks for [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) at their usual addresses, `127.0.0.1:11434` and `127.0.0.1:1234`, and lists the models you downloaded there. It leaves out the models that Ollama runs in its cloud. LM Studio can run a model on another of your devices if you set up LM Link.
 
 Dogear encrypts your API keys with a key in the macOS Keychain and never shows them again, except for the last four characters. **Remove** in Settings deletes a key from your Mac.
 

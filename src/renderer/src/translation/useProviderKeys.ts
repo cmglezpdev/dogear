@@ -1,6 +1,6 @@
 import { startTransition, useState } from 'react'
 import { toast } from 'sonner'
-import type { ProviderId, SavedKeys, SaveKey } from '@shared/contracts'
+import type { KeyedProviderId, SavedKeys, SaveKey } from '@shared/contracts'
 import { providerName } from '@shared/providers'
 
 export type SaveAttempt =
@@ -13,11 +13,11 @@ export interface ProviderKeys {
   retry: () => void
   // The keys after the last change. Null until the reader changes one.
   changed: SavedKeys | null
-  attempts: Partial<Record<ProviderId, SaveAttempt>>
+  attempts: Partial<Record<KeyedProviderId, SaveAttempt>>
   // Tells whether the key was saved.
   save: (input: SaveKey) => Promise<boolean>
-  remove: (provider: ProviderId) => Promise<void>
-  dismiss: (provider: ProviderId) => void
+  remove: (provider: KeyedProviderId) => Promise<void>
+  dismiss: (provider: KeyedProviderId) => void
 }
 
 // `use` throws what a promise rejects with, and that would take the whole app off the screen.
@@ -37,7 +37,7 @@ export function useProviderKeys(): ProviderKeys {
   // Per provider, so a save that ends after the reader chose another provider stays with its own.
   const [attempts, setAttempts] = useState<ProviderKeys['attempts']>({})
 
-  const setAttempt = (id: ProviderId, attempt?: SaveAttempt): void =>
+  const setAttempt = (id: KeyedProviderId, attempt?: SaveAttempt): void =>
     setAttempts((current) => ({ ...current, [id]: attempt }))
 
   // The transition keeps the page as it is until main answers.
@@ -70,7 +70,7 @@ export function useProviderKeys(): ProviderKeys {
     return false
   }
 
-  const remove = async (provider: ProviderId): Promise<void> => {
+  const remove = async (provider: KeyedProviderId): Promise<void> => {
     // Before the removal, because the reader can save another key while it runs.
     setAttempt(provider)
 

@@ -449,7 +449,7 @@ test('each missing step says what to do, and Settings opens from the book', () =
     await backToLibrary(page)
 
     await translateLine()
-    await expect(problem(page)).toHaveText(`To translate, choose a model of ${host}.`)
+    await expect(problem(page)).toHaveText(`To translate with ${host}, choose a model.`)
     await button(page, 'Open Settings').click()
     await chooseModel(page)
     await backToLibrary(page)

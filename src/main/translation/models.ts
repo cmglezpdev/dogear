@@ -6,7 +6,7 @@ import {
   type ListModelsFailure,
   type ListModelsResult,
   type ModelInfo,
-  type ProviderId,
+  type KeyedProviderId,
 } from '@shared/contracts'
 import type { Credential, KeyStore } from './keys'
 import { get, refusesKey } from './request'
@@ -78,7 +78,7 @@ const notForText =
 // A fine-tuned model has the name of its owner's choice in its ID: `ft:gpt-4.1-mini:team:name:id`.
 const baseOf = (id: string): string => (id.startsWith('ft:') ? id.split(':')[1] : id)
 
-const catalogs: Record<ProviderId, Catalog> = {
+const catalogs: Record<KeyedProviderId, Catalog> = {
   gateway: {
     path: '/models',
     sendsKey: false,
@@ -175,7 +175,7 @@ const AnswerSchema = z.union([
 ])
 
 // The models of an answer, newest first. Null when it holds no list, or no entry that can be read.
-export function parseModels(provider: ProviderId, answer: unknown): ModelInfo[] | null {
+export function parseModels(provider: KeyedProviderId, answer: unknown): ModelInfo[] | null {
   const entries = AnswerSchema.safeParse(answer).data
 
   if (!entries) return null
@@ -228,13 +228,13 @@ async function fetchModels({ provider, baseUrl, key }: Credential): Promise<List
 // Keeps the list of each provider until the app quits or its credential changes.
 export class ModelLists {
   private readonly lists = new Map<
-    ProviderId,
+    KeyedProviderId,
     { credential: Credential; result: Promise<ListModelsResult> }
   >()
 
   constructor(private readonly keys: Pick<KeyStore, 'read'>) {}
 
-  async list(provider: ProviderId): Promise<ListModelsResult> {
+  async list(provider: KeyedProviderId): Promise<ListModelsResult> {
     const credential = await this.keys.read(provider).catch(() => null)
 
     if (!credential) {
