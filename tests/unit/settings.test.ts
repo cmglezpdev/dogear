@@ -228,7 +228,7 @@ test('migration 6 preserves milestone 5 books and annotations', async () => {
   const raw = new DatabaseSync(old)
 
   try {
-    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(6)
+    expect(raw.prepare('PRAGMA user_version').get()?.user_version).toBe(migrations.length)
     expect(() => raw.prepare('INSERT INTO settings (id, value) VALUES (2, ?)').run('{}')).toThrow()
   } finally {
     raw.close()

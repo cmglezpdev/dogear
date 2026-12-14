@@ -19,7 +19,7 @@ import { columnWidths, epubCss } from './epubStyle'
 import { adjustPalette, highlightStyle, readingThemes, type ReadingAdjust } from './themes'
 import { useReadingTheme } from './useReadingTheme'
 import { isTyping } from '@/settings/shortcuts'
-import { NotesPanel } from './NotesPanel'
+import { NotesPanel, type ReaderPanel } from './NotesPanel'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
@@ -80,7 +80,7 @@ function anchorRect(range: Range): DOMRect {
 
 interface Props {
   book: Book
-  panel: boolean
+  panel: ReaderPanel | null
   theme: ReadingTheme
   // Manual contrast and brightness, live while a slider drags.
   adjust: ReadingAdjust
@@ -124,6 +124,10 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
   const [toc, setToc] = useState<TocItem[]>([])
   const [label, setLabel] = useState('')
   const [progress, setProgress] = useState(book.progress)
+
+  // Where the book opens. Later changes to `book`, such as edited details, must not open it again.
+  const [start] = useState(book.locator)
+
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [navigating, setNavigating] = useState(false)
@@ -441,7 +445,7 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
         applyStyle()
 
         await element.init({
-          lastLocation: book.locator?.kind === 'epub' ? book.locator.cfi : undefined,
+          lastLocation: start?.kind === 'epub' ? start.cfi : undefined,
           showTextStart: true,
         })
 
@@ -470,7 +474,7 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
       element.remove()
       view.current = null
     }
-  }, [book.id, book.locator, applyStyle])
+  }, [book.id, start, applyStyle])
 
   // Sync annotations into the view
   const rendered = useRef<string[]>([])
@@ -612,6 +616,7 @@ export function EpubReader({ book, panel, theme, adjust, typography, onProgress,
       {/* Side panel */}
       {panel && (
         <NotesPanel
+          {...panel}
           store={marks}
           chapter={(item) => chapters[item.id] || ''}
           onJump={(item) => {

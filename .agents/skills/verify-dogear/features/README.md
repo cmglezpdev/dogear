@@ -44,6 +44,7 @@ Keep implementation details out. Name reader paths, stable handles, required sta
 
 - [Import books](./import.md) covers the import button, the empty-state button, file drop, the stored copy and duplicate imports.
 - [Export a book](./export.md) covers the export button on a card, the choices in its dialog, and the new PDF or EPUB.
+- [Book details](./details.md) covers renaming from a card, the `Details` tab, what Dogear reads from a file and what it writes back into its copy.
 - [Read a PDF](./read-pdf.md) covers opening, page jump, keyboard and button navigation, zoom, and progress that survives a relaunch.
 - [Read an EPUB](./read-epub.md) covers opening, previous and next, keyboard page turns, the table of contents, and the position that survives a relaunch.
 - [Notes and marks](./marks.md) covers highlights, comments, sticky notes, PDF ink, the notes panel and the colour circles.

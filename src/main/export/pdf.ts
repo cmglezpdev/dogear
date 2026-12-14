@@ -1,18 +1,16 @@
 import {
   PDFArray,
-  PDFDict,
   PDFDocument,
   PDFHexString,
   PDFName,
   PDFNumber,
-  PDFRef,
   PDFString,
   type PDFPage,
 } from 'pdf-lib'
 import { colorValues, defaultNotePoint } from '@shared/annotationLook'
 import type { Annotation, AnnotationColor, PdfAnnotation, Point } from '@shared/contracts'
 import type { ExportMark } from '@shared/exportMarks'
-import { changedDetails, type ExportInput, type ExportOutput } from './details'
+import type { ExportInput, ExportOutput } from './types'
 
 const PRINT = 4
 
@@ -239,59 +237,17 @@ function addMark(doc: PDFDocument, { annotation, drawn, comment }: ExportMark): 
 
 // Document
 
-async function open(bytes: Uint8Array): Promise<PDFDocument | null> {
-  try {
-    return await PDFDocument.load(bytes, { updateMetadata: false })
-  } catch {
-    return null
-  }
-}
-
-function writeDetails(doc: PDFDocument, title?: string, author?: string | null): void {
-  if (title !== undefined) doc.setTitle(title)
-  if (author) doc.setAuthor(author)
-
-  if (author === null)
-    doc.context.lookupMaybe(doc.context.trailerInfo.Info, PDFDict)?.delete(PDFName.of('Author'))
-
-  // The XMP packet repeats the old details, and other apps prefer it.
-  const metadata = PDFName.of('Metadata')
-  const packet = doc.catalog.get(metadata)
-
-  doc.catalog.delete(metadata)
-  if (packet instanceof PDFRef) doc.context.delete(packet)
-}
-
-export async function exportPdf(input: ExportInput): Promise<ExportOutput> {
-  const doc = await open(input.bytes)
-
-  // An import reads the two together, so one that fails leaves both empty.
-  let held: { title: string | null; author: string | null } = { title: null, author: null }
+export async function exportPdf({ bytes, marks }: ExportInput): Promise<ExportOutput> {
+  if (!marks.length) return { bytes: null, unplaced: 0 }
 
   try {
-    if (doc)
-      held = {
-        title: doc.getTitle()?.trim() || null,
-        author: doc.getAuthor()?.trim() || null,
-      }
-  } catch {
-    // The file's own details are unreadable.
-  }
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false })
 
-  const { title, author } = changedDetails(input.details, held, input.fallbackTitle)
-  const detailsChanged = title !== undefined || author !== undefined
-
-  if (!input.marks.length && !detailsChanged) return { bytes: null, unplaced: 0 }
-
-  try {
-    if (!doc) throw new Error('The PDF cannot be parsed.')
-
-    for (const mark of input.marks) addMark(doc, mark)
-    if (detailsChanged) writeDetails(doc, title, author)
+    for (const mark of marks) addMark(doc, mark)
 
     return { bytes: await doc.save({ updateFieldAppearances: false }), unplaced: 0 }
   } catch (cause) {
-    const problem = Buffer.from(input.bytes).includes('/Encrypt') ? 'locked' : 'damaged'
+    const problem = Buffer.from(bytes).includes('/Encrypt') ? 'locked' : 'damaged'
 
     throw new Error(`This PDF is ${problem}, so Dogear cannot write your changes into it.`, {
       cause,

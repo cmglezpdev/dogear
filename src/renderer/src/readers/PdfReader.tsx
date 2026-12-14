@@ -37,7 +37,7 @@ import {
 import { PdfInk, type InkTool } from './PdfInk'
 import { PdfNoteMarker } from './PdfNoteMarker'
 import { hitsStroke } from './inkGeometry'
-import { NotesPanel } from './NotesPanel'
+import { NotesPanel, type ReaderPanel } from './NotesPanel'
 import type { Annotation, AnnotationColor } from '@shared/contracts'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -52,7 +52,7 @@ const GAP = 24
 
 interface Props {
   book: Book
-  panel: boolean
+  panel: ReaderPanel | null
   theme: ReadingTheme
   // Manual contrast and brightness. A PDF takes them when a slider is released, not while it
   // drags, because every change draws each mounted page again.
@@ -886,7 +886,7 @@ export function PdfReader({ book, panel, theme, adjust, onProgress, onVisit }: P
       </div>
 
       {/* Notes panel */}
-      {panel && <NotesPanel store={marks} onJump={jumpToAnnotation} />}
+      {panel && <NotesPanel {...panel} store={marks} onJump={jumpToAnnotation} />}
     </>
   )
 }

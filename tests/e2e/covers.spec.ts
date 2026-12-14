@@ -12,6 +12,7 @@ import {
   elementRgb,
   rgbDistance,
 } from './helpers'
+import { migrations } from '@main/database'
 
 async function expectFormat(card: Locator, format: 'PDF' | 'EPUB'): Promise<void> {
   const badge = card.getByText(format, { exact: true })
@@ -21,6 +22,11 @@ async function expectFormat(card: Locator, format: 'PDF' | 'EPUB'): Promise<void
   // A trial click fails when something, such as the cover image, lies over the badge.
   await badge.click({ trial: true })
 }
+
+const removeDetails = Array.from(
+  migrations[6].matchAll(/ADD COLUMN (\w+)/g),
+  ([, column]) => `ALTER TABLE books DROP COLUMN ${column};`,
+).join('')
 
 async function expectCovers(page: Page): Promise<void> {
   await expect(page.locator('.book-card')).toHaveCount(3)
@@ -71,11 +77,14 @@ test('PDF and EPUB covers persist without their sources and older books receive 
     let page = await app.firstWindow()
     const errors = collectErrors(page)
 
-    for (const fixture of ['walk.pdf', 'cover.epub', 'garden.epub']) {
+    for (const [index, fixture] of ['walk.pdf', 'cover.epub', 'garden.epub'].entries()) {
       const source = join(data, fixture)
 
       await copyFile(resolve('tests/fixtures', fixture), source)
       await importThroughDialog(app, source)
+
+      // The import still reads the source after the click.
+      await expect(page.locator('.book-card')).toHaveCount(index + 1)
       await rm(source)
     }
 
@@ -110,6 +119,7 @@ test('PDF and EPUB covers persist without their sources and older books receive 
     await app.close()
     const old = new DatabaseSync(join(data, 'dogear.db'))
 
+    old.exec(removeDetails)
     old.exec('DROP TABLE settings; ALTER TABLE books DROP COLUMN cover; PRAGMA user_version = 4;')
     old.close()
 

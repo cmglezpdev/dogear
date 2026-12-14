@@ -2,29 +2,22 @@ import { expect, test } from 'vitest'
 import { PDFDocument, PDFName, degrees } from 'pdf-lib'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { exportPdf } from '@main/export/pdf'
-import type { Details } from '@main/export/details'
 import type { ExportMark } from '@shared/exportMarks'
 import { pdfHighlight, pdfInk, pdfNote } from './exportFixtures'
-
-const held: Details = { title: 'A walk', author: 'Dogear' }
 
 async function book(change?: (doc: PDFDocument) => void): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
 
   doc.addPage([480, 640])
-  doc.setTitle(held.title)
-  doc.setAuthor(held.author!)
+  doc.setTitle('A walk')
+  doc.setAuthor('Dogear')
   change?.(doc)
 
   return doc.save()
 }
 
-async function write(
-  bytes: Uint8Array,
-  marks: ExportMark[],
-  details: Details | null = held,
-): Promise<Uint8Array> {
-  const output = await exportPdf({ bytes, marks, details, fallbackTitle: 'a-walk' })
+async function write(bytes: Uint8Array, marks: ExportMark[]): Promise<Uint8Array> {
+  const output = await exportPdf({ bytes, marks })
 
   if (!output.bytes) throw new Error('Nothing was written.')
 
@@ -199,43 +192,18 @@ const withXmp = (doc: PDFDocument): void => {
   doc.catalog.set(PDFName.of('Metadata'), doc.context.register(packet))
 }
 
-test('changed details replace the old ones, and the XMP copy of the old ones goes', async () => {
-  const output = await write(await book(withXmp), [], { title: 'Paseo 🌳', author: null })
-  const doc = await PDFDocument.load(output, { updateMetadata: false })
-
-  expect(doc.getTitle()).toBe('Paseo 🌳')
-  expect(doc.getAuthor()).toBeUndefined()
-  expect(doc.catalog.get(PDFName.of('Metadata'))).toBeUndefined()
-  expect(Buffer.from(output).includes('xmpmeta')).toBe(false)
-})
-
-test('equal details are left alone, with the XMP data', async () => {
+test('the details of the file stay, with the XMP data', async () => {
   const source = await book(withXmp)
 
   const output = await write(source, [
     { annotation: pdfHighlight(rects), drawn: true, comment: null },
   ])
 
+  const doc = await PDFDocument.load(output, { updateMetadata: false })
+
+  expect(doc.getTitle()).toBe('A walk')
+  expect(doc.getAuthor()).toBe('Dogear')
   expect(Buffer.from(output).includes('xmpmeta')).toBe(true)
-
-  await expect(
-    exportPdf({ bytes: source, marks: [], details: held, fallbackTitle: 'a-walk' }),
-  ).resolves.toEqual({ bytes: null, unplaced: 0 })
-})
-
-test('a PDF without a title does not get the file name an import shows for it', async () => {
-  const doc = await PDFDocument.create({ updateMetadata: false })
-
-  doc.addPage()
-
-  await expect(
-    exportPdf({
-      bytes: await doc.save(),
-      marks: [],
-      details: { title: 'a-walk', author: null },
-      fallbackTitle: 'a-walk',
-    }),
-  ).resolves.toEqual({ bytes: null, unplaced: 0 })
 })
 
 test('a locked PDF says so when there is something to write into it', async () => {
@@ -244,14 +212,13 @@ test('a locked PDF says so when there is something to write into it', async () =
   doc.context.trailerInfo.Encrypt = doc.context.register(doc.context.obj({ Filter: 'Standard' }))
 
   const bytes = await doc.save({ useObjectStreams: false })
-  const details = { title: 'a-walk', author: null }
   const mark = { annotation: pdfHighlight(rects), drawn: true, comment: null }
 
-  await expect(
-    exportPdf({ bytes, marks: [mark], details, fallbackTitle: 'a-walk' }),
-  ).rejects.toThrow('This PDF is locked, so Dogear cannot write your changes into it.')
+  await expect(exportPdf({ bytes, marks: [mark] })).rejects.toThrow(
+    'This PDF is locked, so Dogear cannot write your changes into it.',
+  )
 
-  await expect(exportPdf({ bytes, marks: [], details, fallbackTitle: 'a-walk' })).resolves.toEqual({
+  await expect(exportPdf({ bytes, marks: [] })).resolves.toEqual({
     bytes: null,
     unplaced: 0,
   })

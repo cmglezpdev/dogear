@@ -27,12 +27,65 @@ export const CoverSchema = z.object({
     .nullable(),
 })
 
+const optionalText = (max: number, valid: (text: string) => boolean = () => true, hint = '') =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use ${max} characters or fewer.`)
+    .refine((text) => !text || valid(text), hint)
+    .transform((text) => text || null)
+    .nullable()
+
+function isPartialDate(text: string): boolean {
+  if (!/^\d{4}(-\d{2}){0,2}$/.test(text)) return false
+
+  // Date.parse rejects a month 13, but rolls a 30 February over to March.
+  const date = new Date(text)
+
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text)
+}
+
+function isLanguageTag(text: string): boolean {
+  try {
+    return Intl.getCanonicalLocales(text).length === 1
+  } catch {
+    return false
+  }
+}
+
+export const BookDetailsSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Enter a title.').max(500, 'Use 500 characters or fewer.'),
+    // Several authors are joined with ", ".
+    author: optionalText(500),
+    // Plain text, never HTML.
+    description: optionalText(10000),
+    // The publisher of a book, or the site a web page or a newsletter came from.
+    publisher: optionalText(500),
+    published: optionalText(10, isPartialDate, 'Use a year, YYYY-MM or YYYY-MM-DD.'),
+    language: optionalText(100, isLanguageTag, 'Use a language code, such as en or pt-BR.'),
+    source_url: optionalText(
+      2000,
+      (text) => z.url({ protocol: /^https?$/ }).safeParse(text).success,
+      'Use a link that starts with http:// or https://.',
+    ),
+    series: optionalText(500),
+    series_number: z.number('Use a number.').min(0, 'Use zero or more.').nullable(),
+    isbn: optionalText(
+      30,
+      (text) => /^(\d{9}[\dXx]|\d{13})$/.test(text.replace(/[-\s]/g, '')),
+      'An ISBN has 10 or 13 digits.',
+    ),
+  })
+  .strict()
+
+export type BookDetails = z.infer<typeof BookDetailsSchema>
+
 export const BookSchema = z.object({
+  ...BookDetailsSchema.shape,
   id: BookIdSchema,
   cover: CoverStateSchema,
   format: z.enum(['pdf', 'epub']),
-  title: z.string(),
-  author: z.string().nullable(),
   file_name: z.string(),
   added_at: z.string(),
   last_opened_at: z.string().nullable(),
@@ -44,6 +97,20 @@ export const BookSchema = z.object({
 })
 
 export type Book = z.infer<typeof BookSchema>
+
+const BookDetailsOnly = z.object(BookDetailsSchema.shape)
+
+export const detailsOf = (book: Book): BookDetails => BookDetailsOnly.parse(book)
+
+export const SaveDetailsSchema = z.object({ id: BookIdSchema, details: BookDetailsSchema }).strict()
+
+// The database always has the details. `file` says what happened to Dogear's copy of the book:
+// `locked` is a PDF that is encrypted or certified, and `failed` is any other file that was left as
+// it was.
+export interface SavedDetails {
+  book: Book
+  file: 'written' | 'locked' | 'failed'
+}
 
 export const ProgressSchema = z.object({
   id: BookIdSchema,
@@ -344,11 +411,10 @@ export type Settings = z.infer<typeof SettingsSchema>
 // Reproduces the look the app had before settings existed.
 export const defaultSettings: Settings = SettingsSchema.parse({})
 
-// Export. The reader picks which of their changes go into the new file.
+// Export. The reader picks which of their marks go into the new file.
 
 export const ExportOptionsSchema = z
   .object({
-    details: z.boolean(),
     highlights: z.boolean(),
     notes: z.boolean(),
     drawings: z.boolean(),
@@ -442,6 +508,14 @@ export interface DogearAPI {
   importBooks(): Promise<Book[]>
   importDrop(files: File[]): Promise<Book[]>
   openBook(id: BookId): Promise<Book>
+  // The record once its details have been read from the file. Start an edit from this one: a record
+  // from `listBooks` can be older, and saving it whole would clear what main read since.
+  getBook(id: BookId): Promise<Book>
+  // Settles once main has read the details of the books imported before Dogear kept them. True
+  // means that there were some, so an earlier `listBooks` can be out of date.
+  missingDetailsRead(): Promise<boolean>
+  // Replaces every detail of the book, so repeating a save converges.
+  saveDetails(input: z.infer<typeof SaveDetailsSchema>): Promise<SavedDetails>
   saveProgress(progress: ReadingProgress): Promise<void>
   exportBook(input: ExportRequest): Promise<ExportResult>
 
