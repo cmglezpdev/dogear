@@ -66,7 +66,7 @@ Leave out the spec path to run every E2E test against the packaged app. Each tes
 release-please reads the conventional commits on `main`. Before 1.0, a `feat:` commit raises the minor version, and a `fix:`, `perf:` or `revert:` commit raises the patch version. Other types, such as `chore:`, `docs:`, `refactor:` and `ci:`, alone make no release. The first release is 0.1.0 (`initial-version` in `release-please-config.json`, with `0.0.0` in `.release-please-manifest.json`).
 
 1. Merge changes into `main`. `.github/workflows/release-please.yml` opens or updates a version PR that sets the version in `package.json` and `.release-please-manifest.json` and adds the notes to `CHANGELOG.md`.
-2. Wait for the `check` status on the version PR. The `main` ruleset requires `check`, and GitHub starts no workflow for a PR that `GITHUB_TOKEN` opened. The release-please workflow therefore dispatches `ci.yml` on the PR's branch each time it opens or updates the PR. GitHub does not count a dispatched run for a PR, so the run's `report` job posts the `check` commit status, which passes only when the `check` and `updater` jobs both pass. If the status never appears, close and reopen the PR to start CI.
+2. Wait for the `check` status on the version PR. The `main` ruleset requires `check`, and GitHub starts no workflow for a PR that `GITHUB_TOKEN` opened. The release-please workflow therefore dispatches `ci.yml` on the PR's branch each time it opens or updates the PR. GitHub does not count a dispatched run for a PR, so the run's `report` job posts the `check` commit status, which passes only when the `check`, `site` and `updater` jobs all pass. If the status never appears, close and reopen the PR to start CI.
 3. Merge the version PR. release-please creates the `v<version>` tag and a draft GitHub release. A tag that `GITHUB_TOKEN` pushes starts no workflow either, so the release-please workflow dispatches `release.yml` at the tag.
 4. `release.yml` checks that the tag is `v` plus the version in `package.json`. It builds on `macos-26`, signs the app, and checks the signature and the `certificate leaf` requirement. It then runs `tests/e2e/app.spec.ts` and `tests/e2e/epub.spec.ts` against the packaged app. Last, it uploads `Dogear-<version>-arm64.dmg`, `Dogear-<version>-arm64.zip` and `latest-mac.yml` to the draft release and publishes it. The feed must be there first, because installed apps read it from the newest published release.
 
@@ -113,7 +113,7 @@ Version 0.1.0 has no updater. Its users run `install.sh` once to get a version t
 - refuses an older signed build that claims a newer version
 - refuses a damaged download
 
-The test versions have their own bundle ID, name and data folder, so they never touch the installed Dogear or its library. The `updater` job in `.github/workflows/ci.yml` runs the same command on every PR.
+The test versions have their own bundle ID, name and data folder, so they never touch the installed Dogear or its library. The `updater` job in `.github/workflows/ci.yml` runs the same command on every PR that changes the app.
 
 ### Release notes
 

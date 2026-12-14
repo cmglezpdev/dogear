@@ -1,0 +1,20 @@
+---
+interface Props {
+  tilt: number
+  class?: string
+}
+
+const { tilt, class: placement } = Astro.props
+---
+
+<span
+  class:list={[
+    'handwriting rotate-[-1deg] font-hand text-note leading-[0.98] text-hand xl:rotate-(--tilt)',
+    placement,
+  ]}
+  style={{ '--tilt': `${tilt}deg` }}
+  data-reveal
+>
+  <span><slot /></span>
+  <slot name="arrow" />
+</span>
