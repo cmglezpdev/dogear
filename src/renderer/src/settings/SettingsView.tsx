@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { TranslationSettings } from '@/translation/TranslationSettings'
 import { UpdateSection } from '@/updates/UpdateSection'
 import { shortcutOf, shortcutText } from './shortcuts'
 
@@ -162,6 +163,11 @@ export function SettingsView({ settings, onChange, onAbout }: Props) {
           Reset to defaults
         </Button>
       </section>
+
+      <TranslationSettings
+        provider={settings.translation.provider}
+        onProvider={(provider) => onChange({ ...settings, translation: { provider } })}
+      />
 
       <UpdateSection />
 

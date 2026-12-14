@@ -1,0 +1,400 @@
+import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  collectErrors,
+  elementRgb,
+  launch,
+  queryDb,
+  rgbDistance,
+  useAppColorScheme,
+} from './helpers'
+
+const KEY = 'sk-e2e-secret-4f9c'
+const OTHER_KEY = 'sk-e2e-second-77aa'
+
+// A provider on this computer. It accepts `accepts`, refuses every other key, and records the
+// requests. `hold` keeps the answers back until the function it returns is called.
+async function startProvider(accepts = [KEY, OTHER_KEY]) {
+  const requests: string[] = []
+  let gate: Promise<void> = Promise.resolve()
+
+  const server: Server = createServer(async ({ method, url, headers }, response) => {
+    requests.push(`${method} ${url} ${headers.authorization}`)
+    await gate
+
+    const accepted = accepts.some((key) => headers.authorization === `Bearer ${key}`)
+
+    response.writeHead(accepted ? 200 : 401, { connection: 'close' }).end('{}')
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+    requests,
+    hold() {
+      let release = (): void => undefined
+
+      gate = new Promise((resolve) => (release = resolve))
+
+      return () => release()
+    },
+    stop: () => new Promise((resolve) => server.close(resolve)),
+  }
+}
+
+type Provider = Awaited<ReturnType<typeof startProvider>>
+
+async function withProvider(
+  run: (context: {
+    app: () => ElectronApplication
+    data: string
+    provider: Provider
+    page: Page
+    relaunch: () => Promise<Page>
+  }) => Promise<void>,
+): Promise<void> {
+  const data = await mkdtemp(join(tmpdir(), 'dogear-translation-'))
+  const provider = await startProvider()
+  let app = await launch(data)
+
+  try {
+    const page = await app.firstWindow()
+    const errors = collectErrors(page)
+
+    await openSettings(page)
+
+    await run({
+      app: () => app,
+      data,
+      provider,
+      page,
+      relaunch: async () => {
+        await app.close()
+        app = await launch(data)
+
+        return app.firstWindow()
+      },
+    })
+
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+    await provider.stop()
+    await rm(data, { recursive: true, force: true })
+  }
+}
+
+const openSettings = (page: Page) =>
+  page.getByRole('button', { name: 'Settings', exact: true }).click()
+
+const section = (page: Page) => page.getByRole('region', { name: 'Translation' })
+
+const choose = (page: Page, name: string) =>
+  section(page).getByRole('radio', { name, exact: true }).click()
+
+const savedKey = (page: Page) => section(page).getByText(/^Key that ends in/)
+
+async function saveCustom(page: Page, url: string, key: string): Promise<void> {
+  await section(page).getByLabel('Base URL').fill(url)
+  await section(page).getByLabel('API key').fill(key)
+  await section(page).getByRole('button', { name: 'Save' }).click()
+}
+
+const keyFile = async (data: string) => JSON.parse(await readFile(join(data, 'keys.json'), 'utf8'))
+
+test('a saved key survives a restart, shows its last four characters and can be removed', () =>
+  withProvider(async ({ data, provider, page, relaunch }) => {
+    await choose(page, 'Custom')
+    await saveCustom(page, `${provider.url}/`, KEY)
+
+    await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+    await expect(section(page).getByLabel('Base URL')).toHaveValue(provider.url)
+    await expect(section(page).getByLabel('API key')).toBeHidden()
+    expect(provider.requests).toEqual([`GET /v1/models Bearer ${KEY}`])
+
+    const restarted = await relaunch()
+
+    await openSettings(restarted)
+    await expect(section(restarted).getByRole('radio', { name: 'Custom' })).toBeChecked()
+    await expect(savedKey(restarted)).toHaveText('Key that ends in 4f9c')
+    await expect(section(restarted).getByLabel('Base URL')).toHaveValue(provider.url)
+
+    // The other providers have no key of their own
+    await choose(restarted, 'OpenAI')
+    await expect(section(restarted).getByLabel('API key')).toBeVisible()
+    await expect(savedKey(restarted)).toBeHidden()
+
+    await choose(restarted, 'Custom')
+    await section(restarted).getByRole('button', { name: 'Remove' }).click()
+    await expect(section(restarted).getByLabel('API key')).toBeVisible()
+    expect(await keyFile(data)).toEqual({})
+  }))
+
+test('a refused key is not saved, and an earlier key stays', () =>
+  withProvider(async ({ data, provider, page }) => {
+    const host = new URL(provider.url).host
+    const refused = section(page).getByText(`${host} refused this key. Check it and try again.`)
+
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, 'sk-wrong-0000')
+    await expect(refused).toBeVisible()
+    await expect(section(page).getByLabel('API key')).toBeFocused()
+    expect(await readdir(data)).not.toContain('keys.json')
+
+    await section(page).getByLabel('API key').fill(KEY)
+    await expect(refused).toBeHidden()
+    await page.keyboard.press('Enter')
+    await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+
+    const before = await keyFile(data)
+
+    await section(page).getByRole('button', { name: 'Replace' }).click()
+    await expect(section(page).getByLabel('API key')).toBeFocused()
+    await page.keyboard.type('sk-wrong-0000')
+    await page.keyboard.press('Enter')
+    await expect(refused).toBeVisible()
+    expect(await keyFile(data)).toEqual(before)
+
+    // Remove appears under the pointer after the first click
+    await section(page).getByRole('button', { name: 'Cancel' }).dblclick()
+    await expect(section(page).getByRole('button', { name: 'Remove' })).toBeVisible()
+    await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+    await expect(refused).toBeHidden()
+    expect(await keyFile(data)).toEqual(before)
+
+    await section(page).getByRole('button', { name: 'Replace' }).click()
+    await expect(section(page).getByLabel('API key')).toHaveValue('')
+    await section(page).getByLabel('API key').fill(OTHER_KEY)
+    await section(page).getByRole('button', { name: 'Save' }).click()
+    await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
+  }))
+
+test('a key that cannot be checked is saved and says so', () =>
+  withProvider(async ({ page }) => {
+    const offline = await startProvider()
+
+    await offline.stop()
+    await choose(page, 'Custom')
+    await saveCustom(page, offline.url, KEY)
+
+    await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+
+    await expect(section(page).getByRole('status')).toHaveText(
+      'The key is saved, but it could not be checked.',
+    )
+  }))
+
+test('a Mac that cannot encrypt saves nothing and asks no provider', () =>
+  withProvider(async ({ app, data, provider, page }) => {
+    await app().evaluate(({ safeStorage }) => {
+      safeStorage.encryptStringAsync = () => Promise.reject(new Error('No key in the Keychain.'))
+    })
+
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, KEY)
+
+    await expect(section(page).getByRole('alert')).toHaveText(
+      'This Mac cannot encrypt the key, so Dogear did not save it.',
+    )
+
+    expect(provider.requests).toEqual([])
+    expect(await readdir(data)).not.toContain('keys.json')
+  }))
+
+test('a new URL asks for the key again, and the saved key never goes there', () =>
+  withProvider(async ({ data, provider, page }) => {
+    const other = await startProvider([OTHER_KEY])
+
+    try {
+      await choose(page, 'Custom')
+      await saveCustom(page, provider.url, KEY)
+      await expect(savedKey(page)).toBeVisible()
+
+      const before = await keyFile(data)
+
+      await section(page).getByLabel('Base URL').fill(other.url)
+      await expect(savedKey(page)).toBeHidden()
+      await expect(section(page).getByText('Paste the key for the new URL.')).toBeVisible()
+
+      await section(page).getByRole('button', { name: 'Save' }).click()
+      await expect(section(page).getByText('Paste the whole key.')).toBeVisible()
+      expect(other.requests).toEqual([])
+      expect(await keyFile(data)).toEqual(before)
+
+      await section(page).getByRole('button', { name: 'Cancel' }).click()
+      await expect(section(page).getByLabel('Base URL')).toHaveValue(provider.url)
+      await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
+
+      await saveCustom(page, other.url, OTHER_KEY)
+      await expect(savedKey(page)).toHaveText('Key that ends in 77aa')
+      expect((await keyFile(data)).custom.baseUrl).toBe(other.url)
+      expect(other.requests).toEqual([`GET /v1/models Bearer ${OTHER_KEY}`])
+    } finally {
+      await other.stop()
+    }
+  }))
+
+test('a URL that is not safe for a key is refused before anything is sent', () =>
+  withProvider(async ({ data, provider, page }) => {
+    await choose(page, 'Custom')
+    await saveCustom(page, 'http://example.com/v1', KEY)
+    await expect(section(page).getByText('works only for this computer')).toBeVisible()
+    await expect(section(page).getByLabel('Base URL')).toHaveAttribute('aria-invalid', 'true')
+
+    expect(provider.requests).toEqual([])
+    expect(await readdir(data)).not.toContain('keys.json')
+  }))
+
+test('a save that ends after another provider is chosen stays with its own', () =>
+  withProvider(async ({ provider, page }) => {
+    const release = provider.hold()
+
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, 'sk-wrong-0000')
+    await expect(section(page).getByRole('button', { name: 'Checking…' })).toBeDisabled()
+    await expect(section(page).getByLabel('API key')).toBeDisabled()
+    await expect(section(page).getByLabel('Base URL')).toBeDisabled()
+
+    await choose(page, 'OpenAI')
+    await expect(section(page).getByLabel('API key')).toBeEnabled()
+    await expect(section(page).getByLabel('API key')).toHaveValue('')
+
+    await choose(page, 'Custom')
+    await expect(section(page).getByRole('button', { name: 'Checking…' })).toBeDisabled()
+
+    await choose(page, 'OpenAI')
+    release()
+    await expect.poll(() => provider.requests.length).toBe(1)
+    await expect(section(page).getByRole('alert')).toBeHidden()
+
+    await choose(page, 'Custom')
+    await expect(section(page).getByRole('alert')).toContainText('refused this key')
+    await expect(section(page).getByLabel('API key')).toHaveValue('')
+
+    // A click on the chosen provider keeps it
+    await choose(page, 'Custom')
+    await expect(section(page).getByRole('radio', { name: 'Custom' })).toBeChecked()
+  }))
+
+test('the key is in no file and in no answer from main', () =>
+  withProvider(async ({ app, data, provider, page }) => {
+    // Every answer passes through Electron's table of handlers, and so do the rejected ones.
+    await app().evaluate(({ ipcMain }) => {
+      type Handler = (...input: unknown[]) => unknown
+
+      const { _invokeHandlers: handlers } = ipcMain as unknown as {
+        _invokeHandlers: Map<string, Handler>
+      }
+
+      const answers: string[] = []
+
+      Object.assign(globalThis, { answers })
+
+      for (const [channel, handler] of handlers)
+        handlers.set(channel, async (...input) => {
+          try {
+            const answer = await handler(...input)
+
+            answers.push(`${channel} ${JSON.stringify(answer)}`)
+
+            return answer
+          } catch (error) {
+            answers.push(`${channel} ${String(error)}`)
+
+            throw error
+          }
+        })
+    })
+
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, KEY)
+    await expect(savedKey(page)).toBeVisible()
+
+    // The form never sends these, so they go to main directly
+    const rejected = await page.evaluate(
+      (key) =>
+        Promise.all(
+          [
+            { provider: 'openai', key: `${key} with spaces` },
+            { provider: 'custom', baseUrl: `https://example.com?key=${key}`, key },
+          ].map((input) =>
+            window.dogear.saveKey(input as never).then(
+              () => 'saved',
+              (error) => String(error),
+            ),
+          ),
+        ),
+      KEY,
+    )
+
+    for (const error of rejected) {
+      expect(error).toContain('keys:save')
+      expect(error).not.toContain(KEY)
+    }
+
+    await page.getByRole('button', { name: 'Library' }).click()
+    await openSettings(page)
+    await expect(savedKey(page)).toBeVisible()
+
+    const answers = await app().evaluate(
+      () => (globalThis as unknown as { answers: string[] }).answers,
+    )
+
+    const channels = answers.map((answer) => answer.split(' ')[0])
+
+    expect(channels.filter((channel) => channel === 'keys:save')).toHaveLength(3)
+    expect(channels).toContain('keys:list')
+    expect(channels).toContain('settings:save')
+    expect(answers.join('\n')).not.toContain(KEY)
+
+    const files = await readdir(data, { recursive: true, withFileTypes: true })
+    const read: string[] = []
+
+    for (const file of files.filter((entry) => entry.isFile())) {
+      const bytes = await readFile(join(file.parentPath, file.name)).catch(() => Buffer.alloc(0))
+
+      read.push(file.name)
+      expect(bytes.includes(KEY), file.name).toBe(false)
+    }
+
+    expect(read).toEqual(expect.arrayContaining(['dogear.db', 'keys.json']))
+
+    expect(
+      queryDb<{ value: string }>(data, 'SELECT value FROM settings').map(
+        ({ value }) => JSON.parse(value).translation,
+      ),
+    ).toEqual([{ provider: 'custom' }])
+  }))
+
+test('every provider has a clear icon in the light and dark app themes', () =>
+  withProvider(async ({ provider, page }) => {
+    await useAppColorScheme(page)
+    await choose(page, 'Custom')
+    await saveCustom(page, provider.url, KEY)
+    await expect(savedKey(page)).toBeVisible()
+
+    for (const theme of ['Light', 'Dark']) {
+      await page.getByRole('button', { name: 'Appearance' }).click()
+      await page.getByRole('radio', { name: theme, exact: true }).click()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[aria-label="Appearance settings"]')).toBeHidden()
+
+      const background = await elementRgb(page.locator('body'), 'backgroundColor')
+      const icons = section(page).getByRole('radio').locator('svg')
+
+      expect(background[0] > 128).toBe(theme === 'Light')
+      await expect(icons).toHaveCount(5)
+
+      for (const icon of await icons.all())
+        expect(rgbDistance(await elementRgb(icon, 'color'), background)).toBeGreaterThan(120)
+
+      await section(page).screenshot({
+        path: `tests/e2e/screenshots/translation-${theme.toLowerCase()}.png`,
+      })
+    }
+  }))
