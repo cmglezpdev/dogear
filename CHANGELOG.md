@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/cmglezpdev/dogear/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* **reader:** translate the selected text in its popover ([#58](https://github.com/cmglezpdev/dogear/issues/58)) ([50d0448](https://github.com/cmglezpdev/dogear/commit/50d0448d159d7c2b1373336d55f845c05a72360d))
+* **settings:** choose an AI provider and save its API key ([#56](https://github.com/cmglezpdev/dogear/issues/56)) ([6b0407e](https://github.com/cmglezpdev/dogear/commit/6b0407ee60fd6adde64f824ae5c9cef0a022691c))
+* **settings:** choose the translation model from the provider's list ([#57](https://github.com/cmglezpdev/dogear/issues/57)) ([9d78a55](https://github.com/cmglezpdev/dogear/commit/9d78a5514dd53c5e5e3d409de22caf8b86f3d02e))
+* **stats:** show each book's type in the statistics table ([#64](https://github.com/cmglezpdev/dogear/issues/64)) ([78af748](https://github.com/cmglezpdev/dogear/commit/78af748b0571f35e92783dee2d7a3755702f8da2))
+* **translation:** translate with a model that runs on this Mac ([#59](https://github.com/cmglezpdev/dogear/issues/59)) ([95a5316](https://github.com/cmglezpdev/dogear/commit/95a5316be8ed3549bf2b720d1decaa2947a60020))
+
 ## [0.2.0](https://github.com/cmglezpdev/dogear/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
