@@ -41,12 +41,12 @@ jobs:
         run: |
           echo "::error::CLAUDE_CODE_OAUTH_TOKEN is not set, so Claude cannot answer. Run 'claude setup-token', then 'gh secret set CLAUDE_CODE_OAUTH_TOKEN'."
           exit 1
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # No prompt, so the action runs in tag mode: it reads the comment, replies in a progress
       # comment, and pushes a commit to the PR branch when the comment asks for a change.
-      - uses: anthropics/claude-code-action@v1.0.282
+      - uses: anthropics/claude-code-action@5a856893345e332afa621934082d8c660c26d689 # v1.0.282
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
