@@ -14,7 +14,8 @@ A page that opens from the library. It shows the four timer shortcuts and lets t
 
 ## How to get to it (user POV)
 
-- In the library, choose the gear icon (`Settings`) in the top bar, between `Import` and `Appearance`. It is not offered inside a reader.
+- In the library, choose the gear icon (`Settings`) in the top bar, between `Import` and `Appearance`. The gear is not offered inside a reader.
+- In a reader, a failed translation offers `Open Settings`. See [Translation](./translate.md).
 - Choose the button that shows a shortcut, then press the new keys.
 - Choose `Library` to go back.
 

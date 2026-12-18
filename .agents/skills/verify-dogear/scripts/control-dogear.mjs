@@ -255,7 +255,8 @@ async function daemon(session, options) {
     },
     async export(args) {
       // The native save dialog is stubbed like the open one. The reader's own dialog must be open.
-      await helpers.answerSaveDialog(app, args.file)
+      // With --cancel it answers as if the reader canceled the save dialog.
+      await helpers.answerSaveDialog(app, args.cancel ? null : args.file)
 
       await page
         .getByRole('dialog', { name: 'Export book' })
@@ -684,6 +685,7 @@ const { values, positionals } = parseArgs({
     now: { type: 'string' },
     visible: { type: 'boolean' },
     'keep-data': { type: 'boolean' },
+    cancel: { type: 'boolean' },
     role: { type: 'string' },
     name: { type: 'string' },
     exact: { type: 'boolean' },
@@ -729,9 +731,11 @@ if (command === '__daemon') {
   if (!state?.port) fail(`No session "${session}". Run \`launch\`.`)
 
   if (['import', 'export', 'drop', 'run'].includes(command)) {
-    if (!rest[0]) fail(`${command} needs a file path.`)
+    const cancel = command === 'export' && args.cancel
 
-    args.file = resolve(rest[0])
+    if (!rest[0] && !cancel) fail(`${command} needs a file path.`)
+
+    args.file = rest[0] ? resolve(rest[0]) : null
     args.rest = rest.slice(1)
   }
 

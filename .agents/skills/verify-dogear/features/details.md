@@ -44,4 +44,4 @@ Preconditions:
 - `Save` also names a button in the notes popover. Use `--exact`, and close that popover first.
 - Series, number and ISBN are behind `Book details`, which starts open only when one of them has a value.
 - The repository has no locked PDF. Make one outside it, for example with `pikepdf` and `Encryption(owner='x', user='')`.
-- A book imported by a version before 7 gets its details in the background after the first launch. The cards show them once every such book has been read, with no need to leave the library.
+- A book imported before database schema version 7 gets its details in the background after the first launch. The cards show them once every such book has been read, with no need to leave the library.

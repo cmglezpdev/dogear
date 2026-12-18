@@ -7,7 +7,7 @@ A page that opens from Settings. It shows the app icon, the version with its bui
 - `about-row` shows the version in the last section of Settings and opens the page.
 - `about-back` goes back to Settings, and from there to the library.
 - `about-version` shows the installed version and the day it was built, in UTC.
-- `about-update` shows the update status, the release notes before a download, and the button of that step.
+- `about-update` shows the update status, the release notes while an update is known, and the button of that step.
 - `about-links` opens the source code, the bug tracker or an author link in the reader's browser, and `Email` in the mail app.
 
 ## How to get to it (user POV)

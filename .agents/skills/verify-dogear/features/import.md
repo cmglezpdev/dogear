@@ -9,7 +9,7 @@ A reader adds a PDF or EPUB to the library. Dogear copies the file into its own 
 - `import-drop` imports a file dropped on the window.
 - `import-copy` stores the bytes as `<data>/library/<bookId>/book.<ext>`, where `bookId` is their SHA-256. Editing the details later changes the stored file, never the id.
 - `import-duplicate` keeps one card and one stored file when the same bytes are imported again.
-- `import-details` takes the title, author and other details from the file, and the file name when it has no title.
+- `import-details` takes the title, author and other details from the file, and the file name without its extension when it has no title.
 - `import-cover` shows the real cover after import and after relaunch, stores it once as `<data>/library/<bookId>/cover.jpg`, and keeps the placeholder for a book without one.
 - `import-format` shows one `PDF` or `EPUB` badge on every card, over the cover image or the placeholder, in a different colour for each format.
 - `import-long-title` keeps the covers and progress bars of a row lined up whatever the titles' length. A title takes two lines at most and an author one, a title without spaces breaks inside the card, and hovering either shows its full text.
@@ -40,7 +40,8 @@ Preconditions:
 
 - `dg import` replaces the system dialog's answer, so the dialog's own file filter and multi-selection are never exercised. Say so in the report.
 - The card is a button whose name holds all its text, and its `Export` button holds the title too. Match the card with `.book-card:has-text(…)`, as above, not by role and name. The `Rename` pencil is another button, and its name has no title.
-- A failed import shows a toast starting `Could not import the book.` and adds no card. `dg wait` on the card then times out, so read `dg snapshot` for the toast.
+- A failed import shows a toast starting `Could not import the book.` and adds no card. `dg wait` on the card then times out, so read `dg snapshot` for the toast. A file that is not a PDF or EPUB, which only a drop can send, fails with `Choose a PDF or EPUB file.`
+- A batch stops at its first failed file. The files before it are stored, but their cards appear only after the library reloads, for example after `Library`.
 - To prove the original is not needed, import a copy from the scratchpad, delete it, then open the book.
 - A cover renders in the library after the card appears. Wait for `cover` to leave `pending` in `dg db` before a screenshot that should show it.
 - `dg drop` drops at the centre of the window. In a reader the drop still imports, but the new card is only visible after `Library`.
