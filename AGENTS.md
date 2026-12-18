@@ -55,7 +55,7 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 - A theme or typography change restyles the open EPUB in place and keeps the reader's position.
 - Mount only the PDF pages near the viewport, and keep their text selectable.
 
-After you change renderer UI, end your report by reminding the user to run `/shadcn-audit` (Codex: `$shadcn-audit`). Do not run it yourself.
+After you change renderer UI, end your report by reminding the user to run `/shadcn-audit` (Codex: `$shadcn-audit`). Do not run it yourself. The skill is global, from github.com/cmglezpdev/fleet, and reads this project's notes in `.agents/shadcn-audit.md`.
 
 ## Code style
 
