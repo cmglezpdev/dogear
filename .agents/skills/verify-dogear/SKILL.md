@@ -68,7 +68,7 @@ Targets use accessible roles and names first. The UI is in English, and names ar
 | Command | What it does |
 | --- | --- |
 | `dg import <file> [--name "Import a book"]` | Answers the native file dialog with `<file>` and clicks the import button (`Import` by default). |
-| `dg export <file>` | Answers the native save dialog with `<file>` and clicks `Export…` in the open `Export book` dialog. |
+| `dg export <file>` | Answers the native save dialog with `<file>` and clicks `Export…` in the open `Export book` dialog. `dg export --cancel` answers it as canceled instead. |
 | `dg drop <file>` | Drops the file on the window as an OS file drag. |
 | `dg click`, `dg hover` + target | Real pointer click or hover. |
 | `dg fill` + target `--value <text>` | Replaces a field's content. |

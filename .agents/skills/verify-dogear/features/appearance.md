@@ -14,7 +14,7 @@ A reader chooses how the app and the book look, independently of the system sett
 
 ## How to get to it (user POV)
 
-- Choose `Appearance` (palette icon) at the right of the top bar. It is there in the library, in statistics and in a reader.
+- Choose `Appearance` (palette icon) at the right of the top bar. It is there in every view: the library, statistics, a reader, Settings and About.
 - `App theme` and `Color` are always shown. `Reading theme`, with its `Contrast` and `Brightness` sliders, appears when a book is open. `Text` appears only for an EPUB.
 
 ## Driving it with control-dogear
@@ -30,7 +30,7 @@ Preconditions:
 - **Reading theme of an EPUB.** Open the EPUB card, repeat the step with `Dark` in the `Reading theme` group, then `dg screenshot --path appearance/03-epub-dark.png`: the text and the area around it are dark. Run `dg get --css .epub-content --attr data-cfi` before and after: the CFI starts the same.
 - **Contrast and brightness.** Open a book, choose `Dark`, then focus the slider (`dg click --role slider --name Contrast`) and press `Home`: the text turns grey but stays readable, and an EPUB keeps its position. `PageUp` adds 10%. `Brightness` at 0% makes a dark page pure black; on a light theme it only dims the page. A PDF changes when the slider is released. `dg db "SELECT value FROM settings"` holds `readingContrast` and `readingBrightness`.
 - **EPUB text.** In the popover run `dg click --role button --name "Increase font size"` three times, then `dg get --in '[role=dialog]' --text "22 px"` finds the new size. The text on screen is larger and the chapter heading is still visible (`dg wait --frame epub --role heading --name "El umbral" --exact`). `Narrow` and `Wide` margins change the column width.
-- **Marks.** On each theme, create a highlight (`dg select-text`, then `Yellow` in `Edit note`), a sticky note and a pen stroke, and run `dg screenshot`. The highlight stays tinted yellow, text on it stays readable, and the note and the stroke stay visible. Dark and high contrast screen the highlight (lighter), light and sepia multiply it (darker).
+- **Marks.** On each theme, create a highlight (`dg select-text`, then `Yellow` in `Edit note`), a sticky note and, in a PDF, a pen stroke, and run `dg screenshot`. An EPUB has no pen. The highlight stays tinted yellow, text on it stays readable, and the note and the stroke stay visible. Dark and high contrast screen the highlight (lighter), light and sepia multiply it (darker).
 - **Relaunch.** Run `dg relaunch`, open the book: the theme, the font size and the position are back. Run `dg db "SELECT value FROM settings"` and `dg errors`.
 
 ## Gotchas
