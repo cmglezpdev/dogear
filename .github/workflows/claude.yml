@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
       # No prompt, so the action runs in tag mode: it reads the comment, replies in a progress
       # comment, and pushes a commit to the PR branch when the comment asks for a change.
-      - uses: anthropics/claude-code-action@5a856893345e332afa621934082d8c660c26d689 # v1.0.282
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
