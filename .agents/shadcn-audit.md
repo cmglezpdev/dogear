@@ -12,15 +12,15 @@ The files in `components/ui` stay as the shadcn CLI writes them, and `AGENTS.md`
 
 - The rule-based part of `hand-made-widget`: native controls, widget roles, `aria-pressed`, `aria-selected` and `aria-checked`, and `title` hints.
 - Part of `broken-composition`: a `gap-*` class on a `ToggleGroup` without `spacing`, or on a `ButtonGroup`.
-- Hex and `rgb()` colours in `className`, and any colour literal in renderer CSS outside the `:root` and `[data-color...]` token blocks.
+- The `fixed-colour` cases written as hex or `rgb()` in `className`, and as hex or a function such as `rgb()` or `oklch()` in renderer CSS outside the `:root` and `[data-color...]` token blocks.
 
-Reviewers still report `variant-rebuild`, `control-css`, `theme-bypass`, and the `hand-made-widget` and `broken-composition` cases lint cannot see.
+Reviewers still report `variant-rebuild`, `control-css`, `theme-bypass`, `fixed-colour` for Tailwind palette classes (`bg-red-500`), colour names (`text-white`) and `style` colours, and the `hand-made-widget` and `broken-composition` cases lint cannot see.
 
 ## Own drawing
 
 The reader's drawing: the PDF.js pages and text layer, highlight boxes, sticky-note markers on a page, the SVG ink overlay, Foliate's EPUB view, heatmap cells, book covers and other data drawing, and the CSS for all of these.
 
-## Accepted design choices
+## Accepted
 
 Radius, shadow and descendant size classes on a component that is already the right one (`bg-card`, `rounded-full`, `shadow-md`, `[&_button]:size-7`) keep the design, like the size and colour classes.
 
