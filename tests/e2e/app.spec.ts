@@ -72,9 +72,12 @@ test('PDF import, selectable text, navigation, and progress survive source delet
     window = await app.firstWindow()
     const reopenedErrors = collectErrors(window)
 
-    await expect(bookCard(window, 'Un paseo entre páginas')).toContainText('57% read')
+    const reopenedCard = bookCard(window, 'Un paseo entre páginas')
 
-    await bookCard(window, 'Un paseo entre páginas').click()
+    await expect(reopenedCard).toContainText('57% read')
+    await expect(reopenedCard.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '57%')
+
+    await reopenedCard.click()
     await expect(window.locator('[data-current-page="5"]')).toBeVisible()
 
     await expect(

@@ -100,7 +100,7 @@ export function UpdateRelease({ state }: { state: UpdateState }) {
         <div className="flex items-center gap-4">
           <Progress
             aria-label="Update download"
-            value={state.total ? (state.received / state.total) * 100 : 0}
+            value={state.total ? (state.received / state.total) * 100 : null}
           />
           {state.total > 0 && (
             <span className="shrink-0 text-muted-foreground tabular-nums">

@@ -91,6 +91,15 @@ test('Settings shows each step of an update with its one action', () =>
     await page.screenshot({ path: 'tests/e2e/screenshots/settings-update.png' })
 
     await expectStep(
+      { kind: 'downloading', release, received: 0, total: 0 },
+      'Downloading Dogear 0.2.0…',
+      'Download update',
+    )
+
+    await expect(progress).toBeVisible()
+    await expect(progress).not.toHaveAttribute('aria-valuetext')
+
+    await expectStep(
       { kind: 'downloading', release, received: 42_000_000, total: 119_000_000 },
       'Downloading Dogear 0.2.0…',
       'Download update',
@@ -98,6 +107,7 @@ test('Settings shows each step of an update with its one action', () =>
 
     await expect(action).toBeDisabled()
     await expect(progress).toBeVisible()
+    await expect(progress).toHaveAttribute('aria-valuetext', '35%')
     await expect(section.getByText('42 of 119 MB')).toBeVisible()
 
     await expectStep({ kind: 'ready', release }, /^Dogear 0\.2\.0 is ready\./, 'Restart to update')
