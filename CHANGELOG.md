@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/cmglezpdev/dogear/compare/v0.3.0...v0.3.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ui:** give progress bars their value for screen readers ([#69](https://github.com/cmglezpdev/dogear/issues/69)) ([112d1fa](https://github.com/cmglezpdev/dogear/commit/112d1faac387bdf2bae4284cc81540fb1233add3))
+
 ## [0.3.0](https://github.com/cmglezpdev/dogear/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
