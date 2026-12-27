@@ -33,7 +33,7 @@ Preconditions:
 
 ## Gotchas
 
-- A check, a download, the signature check and the restart need a packaged and signed app. `pnpm verify:updater` proves them with isolated builds. Report them as not verified when you only drove the development build.
-- Never test an install with the copy in `/Applications`, and never start a packaged app without `DOGEAR_USER_DATA`.
+- A check, a download and the restart need a packaged app, and on macOS a signed one. `pnpm verify:updater` proves them with isolated builds on macOS and on Windows. Each system installs updates in its own way, so run it on the one you changed. Report them as not verified when you only drove the development build.
+- Never test an install with the copy in `/Applications` or `%LOCALAPPDATA%\Programs\dogear`, and never start a packaged app without `DOGEAR_USER_DATA`.
 - The automatic check never runs in the harness. A window that takes the focus, as with `dg launch --visible`, asks for it, but updates are off in a development build.
 - A failed check shows only in Settings and on the About page, so a reader who is offline sees nothing in the library. A failed download shows in all three, except a 404: a newer release replaced the one being downloaded, so Dogear checks again, and the error shows only in Settings and on About.

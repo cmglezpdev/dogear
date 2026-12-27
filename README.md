@@ -4,7 +4,7 @@ Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it,
 
 - Correct a book's title, author and other details, in Dogear and in its copy of the file.
 - Highlight text, add comments and sticky notes, and draw on PDFs.
-- Translate the text you select with an AI model, using your own API key or a model that runs on your Mac.
+- Translate the text you select with an AI model, using your own API key or a model that runs on your computer.
 - Export a book as a new PDF or EPUB that carries your highlights, notes and drawings.
 - Time your reading with a stopwatch or a countdown.
 - Start, pause and complete the timer from the keyboard, with shortcuts you can change.
@@ -12,6 +12,8 @@ Dogear is a local desktop reader for PDF and EPUB books. Import a book, read it,
 - Choose an app colour and a reading theme, and set the font and spacing of EPUBs.
 
 ## Install
+
+### macOS
 
 On a Mac with Apple Silicon, run this in Terminal:
 
@@ -21,20 +23,33 @@ curl -fsSL https://raw.githubusercontent.com/cmglezpdev/dogear/main/install.sh |
 
 The script downloads the latest release, checks its signature, installs it in `/Applications` and opens it. Your library stays where it is.
 
-From then on you update from the app. It looks for a new version when you use it, at most once an hour. When it finds one, **Update available** appears in the library. Choose it to read what changed, then **Download update** and **Restart to update**. You can also ignore it, or check from **Settings**. Version 0.1.0 has no updater, so run the command above once to upgrade it. The command upgrades any other version too, and it quits every running copy first.
-
 Dogear is self-signed and not notarized by Apple, so macOS refuses to open a copy that a browser downloads. A copy that the script installs opens normally. See [releases and installation](docs/release.md#install-a-release) to pick a version or another folder.
+
+### Windows
+
+On 64-bit Windows with an Intel or AMD processor:
+
+1. Download `Dogear-<version>-x64-setup.exe` from the [latest release](https://github.com/cmglezpdev/dogear/releases/latest).
+2. Open it. Dogear is not signed, so Windows shows **Windows protected your PC**. Choose **More info**, then **Run anyway**.
+
+The installer puts Dogear in your user folder, adds shortcuts to the desktop and the Start menu, and opens it. You need no administrator rights. When you uninstall Dogear in Windows Settings, your library stays in `%APPDATA%\dogear`. Delete that folder to remove it too.
+
+### Update
+
+You update from the app. It looks for a new version when you use it, at most once an hour. When it finds one, **Update available** appears in the library. Choose it to read what changed, then **Download update** and **Restart to update**. You can also ignore it, or check from **Settings**.
+
+Version 0.1.0 for macOS has no updater, so run the install command once to upgrade it. The command upgrades any other version too, and it quits every running copy first.
 
 ## Privacy
 
-Your books, notes and reading history stay on your Mac, in `~/Library/Application Support/dogear`. Dogear has no account or sync. It contacts only these services, and each one sees your IP address, as any website does:
+Your books, notes and reading history stay on your computer, in `~/Library/Application Support/dogear` on macOS and in `%APPDATA%\dogear` on Windows. Dogear has no account or sync. It contacts only these services, and each one sees your IP address, as any website does:
 
 - **GitHub**, to look for a new version and to download it when you ask. Dogear sends it nothing about you, your books or your reading.
 - **The AI provider you choose** in Settings. When you save its API key, Dogear sends it the key, to check that it works. When Settings shows a provider with a saved key, Dogear also asks it for its list of models. OpenAI, Anthropic and a custom provider need the key for that. Vercel AI Gateway and OpenRouter get the request without it. When you choose **Translate**, Dogear sends it the key, the text you selected, the language you want and the instruction to translate. It sends no other text of the book, and not the title. Nothing is sent before you choose **Translate**. What the provider keeps depends on its own terms. Dogear asks OpenAI not to store the text.
 
-With **Local** chosen instead, Dogear contacts only your own Mac. It looks for [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) at their usual addresses, `127.0.0.1:11434` and `127.0.0.1:1234`, and lists the models you downloaded there. It leaves out the models that Ollama runs in its cloud. LM Studio can run a model on another of your devices if you set up LM Link.
+With **Local** chosen instead, Dogear contacts only your own computer. It looks for [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) at their usual addresses, `127.0.0.1:11434` and `127.0.0.1:1234`, and lists the models you downloaded there. It leaves out the models that Ollama runs in its cloud. LM Studio can run a model on another of your devices if you set up LM Link.
 
-Dogear encrypts your API keys with a key in the macOS Keychain and never shows them again, except for the last four characters. **Remove** in Settings deletes a key from your Mac.
+Dogear encrypts your API keys and never shows them again, except for the last four characters. On macOS the encryption key is in the Keychain. On Windows it is protected for your Windows account. **Remove** in Settings deletes an API key from your computer.
 
 ## Develop
 
@@ -70,7 +85,7 @@ pnpm test:e2e
 | --- | --- |
 | `pnpm verify:dev` | Starts the development app and checks for renderer errors |
 | `pnpm verify:reading-time` | Checks the timer over every sequence of actions up to a bound |
-| `pnpm verify:updater` | Builds signed test versions and checks which updates the app installs and refuses (macOS) |
+| `pnpm verify:updater` | Builds test versions and checks which updates the app installs and refuses (macOS and Windows) |
 | `pnpm fixtures` | Regenerates the PDF and EPUB test books |
 | `pnpm icons` | Regenerates the app icon from `design/icons/icon.html` |
 | `pnpm dist` | Builds the signed app, dmg and zip on macOS, or the installer on Windows ([signing and releases](docs/release.md)) |
