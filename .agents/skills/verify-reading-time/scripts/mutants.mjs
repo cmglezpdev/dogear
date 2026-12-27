@@ -4,7 +4,7 @@
 //
 // A variant whose `find` text is no longer in the file means the covered code changed: update
 // the variant, and look at the skill's coverage record again.
-import { execFileSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -112,7 +112,7 @@ function failedRules() {
   rmSync(output, { force: true })
 
   try {
-    execFileSync('pnpm', ['verify:reading-time', '--reporter=json', `--outputFile=${output}`], {
+    execSync(`pnpm verify:reading-time --reporter=json --outputFile="${output}"`, {
       cwd: root,
       stdio: 'ignore',
       env: { ...process.env, READING_TIME_DEPTH: '6' },
