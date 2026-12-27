@@ -8,6 +8,8 @@ import { createUpdater } from '@main/updater'
 
 const mocks = vi.hoisted(() => ({
   app: { isPackaged: true, exe: '' },
+  events: null as unknown as EventEmitter,
+  quit: () => {},
   updaterReads: 0,
   updater: null as unknown as EventEmitter,
   squirrel: null as unknown as EventEmitter,
@@ -20,6 +22,8 @@ vi.mock('electron', () => ({
     },
     getPath: () => mocks.app.exe,
     getVersion: () => '0.1.0',
+    once: (event: string, listener: () => void) => mocks.events.once(event, listener),
+    quit: () => mocks.quit(),
   },
   get autoUpdater() {
     return mocks.squirrel
@@ -55,8 +59,11 @@ beforeEach(() => {
   quitAndInstall = vi.fn()
   validate = vi.fn()
   log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  runOn('darwin')
 
   mocks.app = { isPackaged: true, exe: join(directory, 'Dogear.app/Contents/MacOS/Dogear') }
+  mocks.events = new EventEmitter()
+  mocks.quit = vi.fn()
   mocks.updaterReads = 0
 
   mocks.updater = Object.assign(new EventEmitter(), {
@@ -73,6 +80,10 @@ afterEach(() => {
   chmodSync(directory, 0o700)
   rmSync(directory, { recursive: true, force: true })
 })
+
+// The updater picks its installer from the platform when it starts.
+const runOn = (platform: NodeJS.Platform) =>
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
 
 function start() {
   const published: UpdateStatus[] = []
@@ -326,4 +337,68 @@ test('an install that cannot start leaves an error the reader can retry', async 
   mocks.squirrel.emit('update-downloaded')
   updater.install()
   expect(quitAndInstall).toHaveBeenCalledTimes(2)
+})
+
+// Windows
+
+test('on Windows any installed copy can update, and a quit installs the update', () => {
+  runOn('win32')
+  mocks.app.exe = '/missing/Dogear.exe'
+
+  expect(start().updater.status().state).toEqual({ kind: 'idle', checkedAt: null })
+  expect(mocks.updater).toMatchObject({ autoDownload: false, autoInstallOnAppQuit: true })
+})
+
+test('on Windows a restart starts the installer only after the app has closed its data', async () => {
+  runOn('win32')
+  mocks.events.on('will-quit', () => expect(quitAndInstall).not.toHaveBeenCalled())
+
+  const { updater } = start()
+
+  updater.check()
+  mocks.updater.emit('update-available', found)
+  updater.download()
+  expect(updater.status().state).toMatchObject({ kind: 'downloading' })
+  mocks.updater.emit('update-downloaded')
+  expect(updater.status().state).toEqual({ kind: 'ready', release })
+
+  updater.install()
+  updater.install()
+  expect(updater.status().state).toEqual({ kind: 'installing', release })
+  expect(mocks.quit).toHaveBeenCalledTimes(1)
+  expect(quitAndInstall).not.toHaveBeenCalled()
+
+  mocks.events.emit('will-quit')
+  // Silent, and opens Dogear again.
+  expect(quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true)
+  expect(validate).not.toHaveBeenCalled()
+})
+
+test('on Windows a damaged download never installs and can be downloaded again', async () => {
+  runOn('win32')
+  const { updater } = start()
+
+  updater.check()
+  mocks.updater.emit('update-available', found)
+
+  downloadUpdate.mockImplementationOnce(
+    failsWith(new Error('sha512 checksum mismatch, expected a, got b')),
+  )
+
+  updater.download()
+
+  await vi.waitFor(() =>
+    expect(updater.status().state).toEqual({
+      kind: 'error',
+      retry: 'download',
+      message: 'The download was damaged.',
+      release,
+    }),
+  )
+
+  updater.install()
+  expect(mocks.quit).not.toHaveBeenCalled()
+
+  updater.download()
+  expect(downloadUpdate).toHaveBeenCalledTimes(2)
 })

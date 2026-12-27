@@ -21,22 +21,66 @@ export interface Updater {
   install(): void
 }
 
-// Squirrel replaces the bundle in place, so it needs to write to it and to the folder it is in.
-// macOS runs a quarantined app from a read-only copy under AppTranslocation.
-function initialState(): UpdateState {
+// What installs an update after electron-updater has downloaded it.
+interface Installer {
+  canReplaceApp(): boolean
+  autoInstallOnAppQuit: boolean
+  // Calls back when the update is checked, so that a quit installs it.
+  onReady(listener: () => void): void
+  checkDownload(): void
+  quitAndInstall(): void
+}
+
+const macOS: Installer = {
+  // Squirrel replaces the bundle in place, so it needs to write to it and to the folder it is in.
+  // macOS runs a quarantined app from a read-only copy under AppTranslocation.
+  canReplaceApp() {
+    const bundle = resolve(app.getPath('exe'), '../../..')
+
+    if (bundle.includes('/AppTranslocation/')) return false
+
+    try {
+      accessSync(bundle, constants.W_OK)
+      accessSync(dirname(bundle), constants.W_OK)
+    } catch {
+      return false
+    }
+
+    return true
+  },
+
+  // Off, so that electron-updater only fetches the zip and serves it on localhost. Squirrel then
+  // downloads it from there and installs it on any quit.
+  autoInstallOnAppQuit: false,
+
+  // electron-updater's own `update-downloaded` fires before Squirrel has checked the signature.
+  onReady: (listener) => squirrel.on('update-downloaded', listener),
+  checkDownload: () => squirrel.checkForUpdates(),
+
+  // Electron closes the windows first, so a reader saves as on any close. `window-all-closed` then
+  // quits the app, and `will-quit` closes the database before Squirrel replaces the bundle.
+  quitAndInstall: () => autoUpdater.quitAndInstall(),
+}
+
+// The build is not signed, so electron-updater checks only the SHA-512, before `update-downloaded`.
+const windows: Installer = {
+  // The installer puts the app in the user's own folder.
+  canReplaceApp: () => true,
+  autoInstallOnAppQuit: true,
+  onReady: (listener) => autoUpdater.on('update-downloaded', listener),
+  checkDownload() {},
+
+  // `quitAndInstall` starts the installer before it quits, and the installer kills an app that is
+  // still open. So the app quits first, and starts the installer once its database is closed.
+  quitAndInstall() {
+    app.once('will-quit', () => autoUpdater.quitAndInstall(true, true))
+    app.quit()
+  },
+}
+
+function initialState(installer: Installer): UpdateState {
   if (!app.isPackaged) return { kind: 'unsupported', reason: 'development' }
-
-  const bundle = resolve(app.getPath('exe'), '../../..')
-  const unsupported: UpdateState = { kind: 'unsupported', reason: 'read-only-location' }
-
-  if (bundle.includes('/AppTranslocation/')) return unsupported
-
-  try {
-    accessSync(bundle, constants.W_OK)
-    accessSync(dirname(bundle), constants.W_OK)
-  } catch {
-    return unsupported
-  }
+  if (!installer.canReplaceApp()) return { kind: 'unsupported', reason: 'read-only-location' }
 
   return { kind: 'idle', checkedAt: null }
 }
@@ -48,7 +92,8 @@ export function createUpdater({
   clock: Clock
   publish: (status: UpdateStatus) => void
 }): Updater {
-  let state = initialState()
+  const installer = process.platform === 'win32' ? windows : macOS
+  let state = initialState(installer)
   let lastCheck = -Infinity
 
   const status = (): UpdateStatus => ({ version: app.getVersion(), state })
@@ -87,7 +132,7 @@ export function createUpdater({
   if (state.kind !== 'unsupported') {
     autoUpdater.logger = null
     autoUpdater.autoDownload = false
-    autoUpdater.autoInstallOnAppQuit = false
+    autoUpdater.autoInstallOnAppQuit = installer.autoInstallOnAppQuit
     // The feed has no blockmaps, so a differential download would always fail first.
     autoUpdater.disableDifferentialDownload = true
     // electron-updater sends a random id of this installation with each check.
@@ -114,8 +159,7 @@ export function createUpdater({
     // electron-updater repeats Squirrel's errors here, so Squirrel needs no listener of its own.
     autoUpdater.on('error', failed)
 
-    // electron-updater's own `update-downloaded` fires before Squirrel has checked the signature.
-    squirrel.on('update-downloaded', () => dispatch({ type: 'downloaded' }))
+    installer.onReady(() => dispatch({ type: 'downloaded' }))
   }
 
   return {
@@ -129,21 +173,17 @@ export function createUpdater({
     download() {
       if (!dispatch({ type: 'download' })) return
 
-      // With autoInstallOnAppQuit off, electron-updater only fetches the zip and serves it on
-      // localhost.
       void autoUpdater
         .downloadUpdate()
-        .then(() => squirrel.checkForUpdates())
+        .then(() => installer.checkDownload())
         .catch(failed)
     },
 
-    // Electron closes the windows first, so a reader saves as on any close. `window-all-closed` then
-    // quits the app, and `will-quit` closes the database before Squirrel replaces the bundle.
     install() {
       if (!dispatch({ type: 'install' })) return
 
       try {
-        autoUpdater.quitAndInstall()
+        installer.quitAndInstall()
       } catch (error) {
         failed(error)
       }
