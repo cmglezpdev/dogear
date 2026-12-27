@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -109,6 +118,18 @@ test('changes to the copy do not reach the installed app', () =>
     expect(app.list()).toEqual([book])
     expect(await readFile(library.path(book.id))).toEqual(bytes)
   }))
+
+// Windows gives the right to make symbolic links only to administrators and Developer Mode.
+test.skipIf(windows)('a relative link in the copy does not lead to the installed app', () =>
+  withRunningApp(async (_app, _library, book) => {
+    await symlink(book.id, join(installed, 'library', 'linked'))
+    await seed()
+
+    expect(await realpath(join(copy, 'library', 'linked'))).toBe(
+      await realpath(join(copy, 'library', book.id)),
+    )
+  }),
+)
 
 test('copies a closed app without adding files to its folder', async () => {
   await withRunningApp(async () => {})

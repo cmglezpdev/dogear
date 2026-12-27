@@ -39,7 +39,8 @@ if (!process.env.DOGEAR_USER_DATA && !existsSync(target) && existsSync(database)
     const copy = join(partial, 'library')
 
     if (process.platform === 'darwin') execFileSync('/bin/cp', ['-cR', books, copy])
-    else await cp(books, copy, { recursive: true })
+    // Without `verbatimSymlinks`, a relative link would point back into the installed library.
+    else await cp(books, copy, { recursive: true, verbatimSymlinks: true })
   }
 
   await rename(partial, target)
