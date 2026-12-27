@@ -70,111 +70,113 @@ export function SettingsView({ settings, providerKeys, onChange, onAbout }: Prop
   }
 
   return (
-    <main className="library mx-auto w-full max-w-[1180px]">
-      <div className="library-heading">
-        <div>
-          <p className="eyebrow">YOUR APP</p>
-          <h1>Settings</h1>
-        </div>
-      </div>
-
-      <section aria-label="Timer shortcuts" className="grid max-w-2xl gap-4 text-sm">
-        <div className="grid gap-1.5">
-          <h2 className="font-medium">Timer shortcuts</h2>
-          <p className="text-muted-foreground">
-            Shortcuts work while a book is open and are ignored while you type. Start and Pause can
-            share one key.
-          </p>
+    <main className="library">
+      <div className="mx-auto max-w-2xl">
+        <div className="library-heading">
+          <div>
+            <p className="eyebrow">YOUR APP</p>
+            <h1>Settings</h1>
+          </div>
         </div>
 
-        <div className="divide-y border-y">
-          {rows.map(([action, label, description]) => {
-            const active = recording?.action === action ? recording : null
-            const shortcut = shortcuts[action]
-            const text = shortcut && shortcutText(shortcut)
+        <section aria-label="Timer shortcuts" className="grid max-w-2xl gap-4 text-sm">
+          <div className="grid gap-1.5">
+            <h2 className="font-medium">Timer shortcuts</h2>
+            <p className="text-muted-foreground">
+              Shortcuts work while a book is open and are ignored while you type. Start and Pause
+              can share one key.
+            </p>
+          </div>
 
-            return (
-              <div key={action} className="grid gap-3 py-3.5">
-                <div className="flex items-center justify-between gap-6">
-                  <div className="grid gap-1">
-                    <span className="font-medium">{label}</span>
-                    <span className="text-muted-foreground">{description}</span>
-                  </div>
+          <div className="divide-y border-y">
+            {rows.map(([action, label, description]) => {
+              const active = recording?.action === action ? recording : null
+              const shortcut = shortcuts[action]
+              const text = shortcut && shortcutText(shortcut)
 
-                  <div className="flex items-center gap-1">
-                    {action === 'discard' && shortcut && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Remove shortcut for Discard"
-                            onClick={() =>
-                              onChange({
-                                ...settings,
-                                timerShortcuts: { ...shortcuts, discard: null },
-                              })
-                            }
-                          >
-                            <X size={15} />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Remove shortcut</TooltipContent>
-                      </Tooltip>
-                    )}
+              return (
+                <div key={action} className="grid gap-3 py-3.5">
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="grid gap-1">
+                      <span className="font-medium">{label}</span>
+                      <span className="text-muted-foreground">{description}</span>
+                    </div>
 
-                    <Button
-                      variant="outline"
-                      className="min-w-32"
-                      aria-label={
-                        active
-                          ? `Press keys for ${label}`
-                          : `Change shortcut for ${label}, ${text ?? 'not set'}`
-                      }
-                      onClick={() => setRecording({ action, rejection: '' })}
-                      onKeyDown={record}
-                      onBlur={() => setRecording(null)}
-                    >
-                      {active ? (
-                        'Press keys…'
-                      ) : text ? (
-                        <Kbd>{text}</Kbd>
-                      ) : (
-                        <span className="text-muted-foreground">Not set</span>
+                    <div className="flex items-center gap-1">
+                      {action === 'discard' && shortcut && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Remove shortcut for Discard"
+                              onClick={() =>
+                                onChange({
+                                  ...settings,
+                                  timerShortcuts: { ...shortcuts, discard: null },
+                                })
+                              }
+                            >
+                              <X size={15} />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Remove shortcut</TooltipContent>
+                        </Tooltip>
                       )}
-                    </Button>
+
+                      <Button
+                        variant="outline"
+                        className="min-w-32"
+                        aria-label={
+                          active
+                            ? `Press keys for ${label}`
+                            : `Change shortcut for ${label}, ${text ?? 'not set'}`
+                        }
+                        onClick={() => setRecording({ action, rejection: '' })}
+                        onKeyDown={record}
+                        onBlur={() => setRecording(null)}
+                      >
+                        {active ? (
+                          'Press keys…'
+                        ) : text ? (
+                          <Kbd>{text}</Kbd>
+                        ) : (
+                          <span className="text-muted-foreground">Not set</span>
+                        )}
+                      </Button>
+                    </div>
                   </div>
+
+                  {active?.rejection && (
+                    <Alert variant="destructive" className="px-3 py-2">
+                      <AlertDescription>{active.rejection}</AlertDescription>
+                    </Alert>
+                  )}
                 </div>
+              )
+            })}
+          </div>
 
-                {active?.rejection && (
-                  <Alert variant="destructive" className="px-3 py-2">
-                    <AlertDescription>{active.rejection}</AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            )
-          })}
-        </div>
+          <Button
+            variant="outline"
+            className="justify-self-start"
+            disabled={rows.every(([action]) => shortcuts[action] === defaults[action])}
+            onClick={() => onChange({ ...settings, timerShortcuts: defaults })}
+          >
+            Reset to defaults
+          </Button>
+        </section>
 
-        <Button
-          variant="outline"
-          className="justify-self-start"
-          disabled={rows.every(([action]) => shortcuts[action] === defaults[action])}
-          onClick={() => onChange({ ...settings, timerShortcuts: defaults })}
-        >
-          Reset to defaults
-        </Button>
-      </section>
+        <TranslationSettings
+          settings={settings.translation}
+          providerKeys={providerKeys}
+          onChange={(translation) => onChange({ ...settings, translation })}
+        />
 
-      <TranslationSettings
-        settings={settings.translation}
-        providerKeys={providerKeys}
-        onChange={(translation) => onChange({ ...settings, translation })}
-      />
+        <UpdateSection />
 
-      <UpdateSection />
-
-      <AboutSection onOpen={onAbout} />
+        <AboutSection onOpen={onAbout} />
+      </div>
     </main>
   )
 }

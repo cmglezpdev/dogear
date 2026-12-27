@@ -86,6 +86,11 @@ function createWindow(): void {
     minWidth: 760,
     minHeight: 560,
     backgroundColor: windowBackground(),
+    ...(process.platform === 'darwin' && {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { height: 76 },
+      trafficLightPosition: { x: 24, y: 31 },
+    }),
     show: false,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),

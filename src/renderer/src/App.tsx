@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import appIcon from '@resources/icons/icon-256.png'
 import {
   BookOpen,
   Plus,
@@ -395,8 +396,8 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
           </Button>
         ) : (
           <div className="brand">
-            <BookOpen size={24} />
-            <span>dogear</span>
+            <img src={appIcon} alt="" className="size-9" />
+            <span>Dogear</span>
           </div>
         )}
 

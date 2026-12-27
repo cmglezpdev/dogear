@@ -221,12 +221,20 @@
 .topbar {
   flex-shrink: 0;
   height: 76px;
-  padding: 0 32px;
+  padding: 0 32px 0 max(32px, env(titlebar-area-x, 0px));
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   gap: 24px;
   background: var(--card);
+  -webkit-app-region: drag;
+}
+.topbar :is(a, button, input, select, textarea, [role='button'], [tabindex]),
+[data-slot='dialog-overlay'],
+[data-slot='dialog-content'],
+[data-slot='popover-content'],
+[data-slot='select-content'] {
+  -webkit-app-region: no-drag;
 }
 .brand {
   display: flex;
