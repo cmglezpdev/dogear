@@ -181,7 +181,7 @@ export default ({ app }) =>
 - **No models.** Create an empty `ollama` file and run `dg click --role button --name "Check again"`. The row reads `Ollama is running.` and `Ollama has no model that translates.`
 - **Choose a model.** Write `qwen3:4b` and `gpt-oss:120b-cloud` to `ollama` and `google/gemma-4-12b` to `lmstudio`, and check again. The row names both apps and LM Link. The list of the `Model` row has `qwen3:4b` and `google/gemma-4-12b`, and not the cloud model. Type `llama`: no row offers to use it. Choose `qwen3:4b`.
 - **Translate.** Set the language, open `walk.pdf` and translate its first line. The popover shows `ollama: Pagina 1: El jardin de las palabras`. The server printed one `POST` to `v1/chat/completions`, with `undefined` for the key and `"reasoning_effort":"none"`.
-- **It stops.** Delete both files and press Return in `To`: `Neither Ollama nor LM Studio is running on this Mac. Start one, then try again.` Create `lmstudio` again and choose `Try again`: `No app on this Mac has the model qwen3:4b now. Choose another one in Settings.`
+- **It stops.** Delete both files and press Return in `To`: `Neither Ollama nor LM Studio is running on this computer. Start one, then try again.` Create `lmstudio` again and choose `Try again`: `No app on this computer has the model qwen3:4b now. Choose another one in Settings.`
 - **Each provider keeps its own.** Choose `OpenAI`, then `Local`. The model is still `qwen3:4b`, and `<data>/keys.json` did not change.
 
 ## Gotchas
@@ -203,5 +203,5 @@ export default ({ app }) =>
   ```
 
 - After the list closes, wait until it is hidden before you open it again. It fades out, and a click in that time gives it no focus.
-- This build uses a mock Keychain, so it proves neither the real Keychain nor its permission question. Those need a packaged app, with `DOGEAR_USER_DATA` set to a temporary folder.
+- On macOS this build uses a mock Keychain, so it proves neither the real Keychain nor its permission question. Those need a packaged app, with `DOGEAR_USER_DATA` set to a temporary folder.
 - Do not click `Get a key`. It opens the browser of the person at this computer.

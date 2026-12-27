@@ -195,6 +195,15 @@ test('a saved key survives a restart, shows its last four characters and can be 
     await expect(savedKey(page)).toHaveText('Key that ends in 4f9c')
     await expect(section(page).getByLabel('Base URL')).toHaveValue(provider.url)
     await expect(section(page).getByLabel('API key')).toBeHidden()
+
+    await expect(
+      section(page).getByText(
+        process.platform === 'win32'
+          ? 'Encrypted for your Windows account.'
+          : 'Encrypted with a key in the macOS Keychain.',
+      ),
+    ).toBeVisible()
+
     // The check of the key, then the list of models
     const request = `GET /v1/models Bearer ${KEY}`
 
@@ -375,7 +384,7 @@ test('a key that cannot be checked is saved and says so', () =>
     )
   }))
 
-test('a Mac that cannot encrypt saves nothing and asks no provider', () =>
+test('a computer that cannot encrypt saves nothing and asks no provider', () =>
   withProvider(async ({ app, data, provider, page }) => {
     await app().evaluate(({ safeStorage }) => {
       safeStorage.encryptStringAsync = () => Promise.reject(new Error('No key in the Keychain.'))
@@ -385,7 +394,7 @@ test('a Mac that cannot encrypt saves nothing and asks no provider', () =>
     await saveCustom(page, provider.url, KEY)
 
     await expect(section(page).getByRole('alert')).toHaveText(
-      'This Mac cannot encrypt the key, so Dogear did not save it.',
+      'This computer cannot encrypt the key, so Dogear did not save it.',
     )
 
     expect(provider.requests).toEqual([])

@@ -69,13 +69,14 @@ function problemOf({ reason, provider, detail }: Failed): Problem {
       }
     case 'not-running':
       return {
-        message: 'Neither Ollama nor LM Studio is running on this Mac. Start one, then try again.',
+        message:
+          'Neither Ollama nor LM Studio is running on this computer. Start one, then try again.',
         settings: true,
         retry: true,
       }
     case 'model-gone':
       return {
-        message: `No app on this Mac has the model ${detail} now. Choose another one in Settings.`,
+        message: `No app on this computer has the model ${detail} now. Choose another one in Settings.`,
         settings: true,
         retry: true,
       }

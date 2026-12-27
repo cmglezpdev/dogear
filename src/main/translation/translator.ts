@@ -22,8 +22,8 @@ type Route =
   | { provider: string; destination: Destination; choice: ModelChoice }
   | { provider: string; failure: Failure }
 
-// An app on this Mac loads the model into memory before its first answer. `fetch` itself gives up
-// after 5 minutes.
+// An app on this computer loads the model into memory before its first answer. `fetch` itself gives
+// up after 5 minutes.
 const limits = { internet: 60_000, local: 4 * 60_000 }
 
 const limitText = (limit: number): string =>

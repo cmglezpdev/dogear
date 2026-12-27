@@ -85,7 +85,7 @@ test('each app is found only while it runs, with its models', async () => {
   expect(await found()).toEqual([{ name: 'Ollama', models: [] }])
 })
 
-test('only this Mac is asked, and no redirect is followed', async () => {
+test('only this computer is asked, and no redirect is followed', async () => {
   const sent = listen({ ...ollamaLists(qwen), ...lmStudioLists(gemma) })
 
   await findLocalApps()
@@ -281,7 +281,7 @@ test('a failure names the app', async () => {
   expect(await translateWith('qwen3:4b')).toEqual(failure('unreachable', 'Ollama'))
 })
 
-test('an app on this Mac has its own time limit', async () => {
+test('an app on this computer has its own time limit', async () => {
   listen({ ...ollamaLists(qwen), [ollamaChat]: silence })
 
   expect(await translateWith('qwen3:4b', { internet: 60_000, local: 30 })).toEqual(

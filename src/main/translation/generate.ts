@@ -13,7 +13,7 @@ import type { Credential } from './keys'
 
 type CallOptions = Pick<Parameters<typeof generateText>[0], 'reasoning' | 'providerOptions'>
 
-// Where a translation goes. An app on this Mac needs no key.
+// Where a translation goes. An app on this computer needs no key.
 export type Destination = Credential | { provider: 'local'; baseUrl: string; key: null }
 
 interface Provider<To extends Destination = Credential> {

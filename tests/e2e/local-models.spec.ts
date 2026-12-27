@@ -199,7 +199,7 @@ test('only a model of the list can be chosen, and each provider keeps its own', 
     await checkAgain(page)
 
     await expect(section(page).getByRole('alert')).toHaveText(
-      'No app on this Mac has llama3.2 now. Choose another model.',
+      'No app on this computer has llama3.2 now. Choose another model.',
     )
   }))
 
@@ -236,14 +236,14 @@ test('a phrase is translated without a key, and the popover tells when no app ca
     await view.getByRole('textbox', { name: 'To' }).press('Enter')
 
     await expect(view.getByRole('alert')).toHaveText(
-      'Neither Ollama nor LM Studio is running on this Mac. Start one, then try again.',
+      'Neither Ollama nor LM Studio is running on this computer. Start one, then try again.',
     )
 
     apps.lmStudio = ['google/gemma-4-12b']
     await button('Try again').click()
 
     await expect(view.getByRole('alert')).toHaveText(
-      'No app on this Mac has the model qwen3:4b now. Choose another one in Settings.',
+      'No app on this computer has the model qwen3:4b now. Choose another one in Settings.',
     )
 
     expect(apps.asked).toHaveLength(1)

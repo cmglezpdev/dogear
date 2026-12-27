@@ -55,7 +55,8 @@ if (userData) app.setPath('userData', userData)
 if (process.platform !== 'darwin' && !app.requestSingleInstanceLock()) app.exit()
 
 // A development run encrypts with a fixed key, so it never touches the Keychain item of the
-// installed app. A packaged app always uses the real one.
+// installed app. A packaged app always uses the real one. Windows ignores the switch: it keeps the
+// key in the data folder, protected for the Windows account.
 if (!app.isPackaged) {
   app.commandLine.appendSwitch('use-mock-keychain')
   if (process.platform === 'linux') app.commandLine.appendSwitch('password-store', 'basic')

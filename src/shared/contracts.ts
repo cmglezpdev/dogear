@@ -325,7 +325,7 @@ export const ProviderIdSchema = z.enum([
 
 export type ProviderId = z.infer<typeof ProviderIdSchema>
 
-// `local` is an app on this Mac, which needs no key.
+// `local` is an app on this computer, which needs no key.
 export const KeyedProviderSchema = ProviderIdSchema.exclude(['local'])
 export type KeyedProviderId = z.infer<typeof KeyedProviderSchema>
 
@@ -374,7 +374,7 @@ export interface SavedKey {
 export type SavedKeys = Partial<Record<KeyedProviderId, SavedKey>>
 
 // `checked` is false when the provider could not be asked about the key. `unavailable` means that
-// this Mac cannot encrypt it.
+// this computer cannot encrypt it.
 export type SaveKeyResult =
   | { status: 'saved'; checked: boolean; keys: SavedKeys }
   | { status: 'refused' }
@@ -417,8 +417,8 @@ export type ListModelsFailure = 'no-key' | 'refused' | 'unreachable' | 'unusable
 export type ListModelsResult =
   { status: 'listed'; models: ModelInfo[] } | { status: 'failed'; reason: ListModelsFailure }
 
-// An app on this Mac that runs models, and that runs now. `models` is null when the app asks for a
-// token before it lists them.
+// An app on this computer that runs models, and that runs now. `models` is null when the app asks
+// for a token before it lists them.
 export interface LocalApp {
   name: string
   models: ModelInfo[] | null

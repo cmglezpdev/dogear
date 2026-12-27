@@ -59,7 +59,7 @@ export function useProviderKeys(): ProviderKeys {
       const message =
         result.status === 'refused'
           ? `${providerName(input)} refused this key. Check it and try again.`
-          : 'This Mac cannot encrypt the key, so Dogear did not save it.'
+          : 'This computer cannot encrypt the key, so Dogear did not save it.'
 
       setAttempt(input.provider, { kind: 'failed', message })
     } catch (error) {

@@ -28,6 +28,11 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
   const { name, keyPage } = providers[provider]
   const custom = provider === 'custom'
 
+  const keyProtection =
+    window.dogear.platform === 'win32'
+      ? 'Encrypted for your Windows account.'
+      : 'Encrypted with a key in the macOS Keychain.'
+
   const [key, setKey] = useState('')
   // Null while the reader has not edited the saved address.
   const [editedUrl, setEditedUrl] = useState<string | null>(null)
@@ -137,7 +142,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
             <span role="status">
               {attempt?.kind === 'unchecked'
                 ? 'The key is saved, but it could not be checked.'
-                : 'Encrypted with a key in the macOS Keychain.'}
+                : keyProtection}
             </span>
           }
         >
@@ -179,7 +184,7 @@ export function KeyForm({ provider, saved, attempt, onSave, onRemove, onDismiss 
             <>
               {newUrl
                 ? 'Paste the key for the new URL. The saved key works only with the old one.'
-                : 'Encrypted with a key in the macOS Keychain.'}{' '}
+                : keyProtection}{' '}
               {keyPage && (
                 <a
                   href={keyPage}

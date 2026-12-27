@@ -18,7 +18,7 @@ const OllamaModelSchema = z
     details: z.object({ family: z.string() }).nullable().catch(null),
   })
   .transform(({ name, remote_host, remote_model, capabilities, details }): ModelInfo | null => {
-    // These run in Ollama's cloud, which would take the text off this Mac.
+    // These run in Ollama's cloud, which would take the text off this computer.
     const inCloud = Boolean(remote_host || remote_model) || /[:-]cloud$/.test(name)
 
     const writes =
