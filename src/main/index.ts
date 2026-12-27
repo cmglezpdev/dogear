@@ -41,6 +41,10 @@ const userData = dataFolder(process.env, app.isPackaged, resolve(import.meta.dir
 
 if (userData) app.setPath('userData', userData)
 
+// macOS opens an app only once. Elsewhere a second launch would open the same database and profile
+// again, so it hands over to the running app and ends. The lock belongs to the data folder.
+if (process.platform !== 'darwin' && !app.requestSingleInstanceLock()) app.exit()
+
 // A development run encrypts with a fixed key, so it never touches the Keychain item of the
 // installed app. A packaged app always uses the real one.
 if (!app.isPackaged) {
@@ -283,6 +287,15 @@ void app.whenReady().then(() => {
 
 app.on('activate', () => {
   if (!BrowserWindow.getAllWindows().length) createWindow()
+})
+
+app.on('second-instance', () => {
+  const [win] = BrowserWindow.getAllWindows()
+
+  if (!win || background) return
+  if (win.isMinimized()) win.restore()
+
+  win.focus()
 })
 
 app.on('window-all-closed', () => app.quit())
