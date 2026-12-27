@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { dataFolder } from '@main/dataFolder'
 
@@ -12,10 +13,10 @@ describe('dataFolder', () => {
   })
 
   it('gives an unpackaged run its own folder in the checkout', () => {
-    expect(dataFolder({}, false, '/work/dogear')).toBe('/work/dogear/.dogear-dev')
+    expect(dataFolder({}, false, '/work/dogear')).toBe(join('/work/dogear', '.dogear-dev'))
 
     expect(dataFolder({ DOGEAR_USER_DATA: '' }, false, '/work/other')).toBe(
-      '/work/other/.dogear-dev',
+      join('/work/other', '.dogear-dev'),
     )
   })
 })

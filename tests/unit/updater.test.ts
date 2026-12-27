@@ -173,8 +173,11 @@ test('a build that cannot update says why and never builds the platform updater'
   expectUnsupported('read-only-location')
 })
 
-// Root can write everywhere, so this says nothing in a container that runs as root.
-test.skipIf(process.getuid?.() === 0)('a read-only Applications folder turns updates off', () => {
+// Root can write everywhere, so this says nothing in a container that runs as root. On Windows
+// `chmod` cannot make a folder read-only.
+const canMakeReadOnly = process.platform !== 'win32' && process.getuid?.() !== 0
+
+test.runIf(canMakeReadOnly)('a read-only Applications folder turns updates off', () => {
   chmodSync(directory, 0o500)
 
   expect(start().updater.status().state).toEqual({

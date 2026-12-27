@@ -187,7 +187,9 @@ test('books with short and long titles line up in a row and stay inside their ca
     for (const { cover, title, progress } of others) {
       expect(cover.y).toBeCloseTo(first.cover.y, 0)
       expect(progress.y).toBeCloseTo(first.progress.y, 0)
-      expect(title.height).toBeLessThanOrEqual(first.title.height * 2)
+
+      // Two lines, plus what a fractional display scale rounds
+      expect(title.height).toBeLessThan(first.title.height * 2 + 1)
     }
 
     expect(layouts.map(({ overflow }) => overflow)).toEqual([0, 0, 0])
