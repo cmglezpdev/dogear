@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { mkdir, readFile, realpath, writeFile, rename, rm, stat } from 'node:fs/promises'
-import { basename, dirname, extname, join, relative, sep } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { z } from 'zod'
@@ -20,6 +20,7 @@ import { LibraryDatabase, titleFromFile } from './database'
 import { readDetails, writeDetails } from './details'
 import { exportEpub } from './export/epub'
 import { exportPdf } from './export/pdf'
+import { isInside } from './files'
 
 // Import and storage
 
@@ -232,8 +233,7 @@ export class Library {
       throw new Error('That folder no longer exists.')
     })
 
-    if (relative(library, folder).split(sep)[0] !== '..')
-      throw new Error('Choose a folder outside the Dogear library.')
+    if (isInside(folder, library)) throw new Error('Choose a folder outside the Dogear library.')
 
     // A save that is still running puts its details in the stored copy first.
     await this.detailWrites.get(id)
