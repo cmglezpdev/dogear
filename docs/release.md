@@ -1,15 +1,27 @@
-# Build and release Dogear for macOS
+# Build and release Dogear
 
-`pnpm dist` builds the project and packages it for Apple Silicon only. It writes:
+`pnpm dist` builds the project and packages it for the system it runs on.
+
+On macOS it packages for Apple Silicon only. It writes:
 
 - `dist/mac-arm64/Dogear.app`
 - `dist/Dogear-<version>-arm64.dmg`
 - `dist/Dogear-<version>-arm64.zip`
 - `dist/latest-mac.yml`, the update feed: the version, the size and SHA-512 of the zip, and the release notes
 
-The build signs the app, so create the signing certificate first (see below). electron-vite bundles the dependencies of main and the preload into `out/`, so `app.asar` holds only `out/` and `package.json`, with no `node_modules`. electron-builder still writes a `.blockmap` next to the dmg and the zip; nothing reads them.
+The macOS build signs the app, so create the signing certificate first (see below).
+
+On Windows it packages for x64 only. It writes:
+
+- `dist/win-unpacked/Dogear.exe`
+- `dist/Dogear-<version>-x64-setup.exe`, the installer
+- `dist/latest.yml`, the update feed: the version, the SHA-512 of the installer, and the release notes
+
+electron-vite bundles the dependencies of main and the preload into `out/`, so `app.asar` holds only `out/` and `package.json`, with no `node_modules`. On macOS electron-builder still writes a `.blockmap` next to the dmg and the zip; nothing reads them.
 
 ## Signing
+
+The Windows build is not signed. This section is about macOS.
 
 Dogear has no Apple Developer ID. It is signed with a self-signed certificate called `Dogear Self-Signed`. Its designated requirement is `identifier "io.github.cmglezpdev.dogear" and certificate leaf = H"<certificate hash>"`, which stays the same from one build to the next, so macOS treats every build as the same app. An ad-hoc signed build has a requirement made from its own hash instead, which changes with every build.
 
@@ -59,7 +71,7 @@ DOGEAR_E2E_APP="$PWD/dist/mac-arm64/Dogear.app/Contents/MacOS/Dogear" \
 	pnpm exec playwright test tests/e2e/app.spec.ts
 ```
 
-Leave out the spec path to run every E2E test against the packaged app. Each test uses its own temporary `DOGEAR_USER_DATA`. Do not launch the packaged app by hand without `DOGEAR_USER_DATA` unless you mean to open your real library.
+On Windows, run it in Git Bash with `DOGEAR_E2E_APP="$(pwd -W)/dist/win-unpacked/Dogear.exe"`. Leave out the spec path to run every E2E test against the packaged app. Each test uses its own temporary `DOGEAR_USER_DATA`. Do not launch the packaged app by hand without `DOGEAR_USER_DATA` unless you mean to open your real library.
 
 ## Publish a release
 
@@ -84,6 +96,8 @@ gh workflow run release.yml --ref v0.1.0
 ```
 
 The run builds the code at the tag, so a fix in the code ships in the next version. A rerun never touches a release that is already published. When the release is still a draft, the rerun replaces the dmg, the zip and `latest-mac.yml` and publishes it.
+
+The `windows` job builds the installer on `windows-2025` and runs the same two specs against the packaged app. It then installs the app, reads a PDF in it, uninstalls it, and checks that the library stays. It keeps the installer and `latest.yml` as the `windows-x64` workflow artifact, and no release carries them yet.
 
 A PR that changes a release file runs `release.yml` with a throwaway certificate from `scripts/create-signing-cert.sh`. It builds, checks and tests the app, and keeps the dmg, the zip and `latest-mac.yml` as the `macos-arm64` workflow artifact. It never reads the signing secrets and publishes nothing. A manual run at a branch does the same.
 
@@ -143,7 +157,9 @@ The install workflow (`.github/workflows/install.yml`) builds a signed zip with 
 
 ## Install a local build
 
-Mount the dmg and drag `Dogear.app` to `/Applications`, or copy it:
+On Windows, run `dist/Dogear-<version>-x64-setup.exe`. It installs Dogear for your Windows account in `%LOCALAPPDATA%\Programs\dogear`, without administrator rights, and opens it. The library is in `%APPDATA%\dogear`. Uninstalling Dogear in Windows Settings removes the app and the downloaded updates, and keeps the library.
+
+On macOS, mount the dmg and drag `Dogear.app` to `/Applications`, or copy it:
 
 ```sh
 ditto dist/mac-arm64/Dogear.app /Applications/Dogear.app
