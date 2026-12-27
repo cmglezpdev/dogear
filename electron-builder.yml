@@ -25,6 +25,17 @@ mac:
     # Squirrel refuses an older build, even when the feed gives it a newer version number.
     ElectronSquirrelPreventDowngrades: true
 afterPack: scripts/sign-mac.mjs
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: resources/icons/icon-256.png
+nsis:
+  # GitHub renames an asset with a space in its name, and latest.yml would keep the old name.
+  artifactName: ${productName}-${version}-${arch}-setup.${ext}
+  # The app always downloads the whole installer, so nothing would read a blockmap.
+  differentialPackage: false
+  include: resources/uninstaller.nsh
 # The feed of the in-app updater. electron-builder writes it to app-update.yml inside the app, and writes
 # latest-mac.yml, which the app reads from the newest published release.
 publish:
