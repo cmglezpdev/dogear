@@ -12,6 +12,7 @@ import { LibraryDatabase } from '@main/database'
 import { Library } from '@main/library'
 
 const script = resolve('scripts/seed-dev.mjs')
+const windows = process.platform === 'win32'
 
 let directory: string
 let home: string
@@ -23,7 +24,7 @@ beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'dogear-seed-'))
   home = join(directory, 'home')
   checkout = join(directory, 'checkout')
-  installed = join(home, 'Library/Application Support/dogear')
+  installed = join(home, windows ? 'dogear' : 'Library/Application Support/dogear')
   copy = dataFolder({}, false, checkout)!
 
   await mkdir(home)
@@ -33,7 +34,7 @@ beforeEach(async () => {
 afterEach(() => rm(directory, { recursive: true, force: true }))
 
 async function seed(userData?: string): Promise<void> {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home }
+  const env: NodeJS.ProcessEnv = { ...process.env, [windows ? 'APPDATA' : 'HOME']: home }
 
   delete env.DOGEAR_USER_DATA
   if (userData !== undefined) env.DOGEAR_USER_DATA = userData

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,11 +24,14 @@ const port = address.port
 
 await new Promise((resolve) => server.close(resolve))
 
-// Launch the development app
-const child = spawn('pnpm', ['dev', '--remoteDebuggingPort', String(port)], {
+const windows = process.platform === 'win32'
+
+// Launch the development app. Windows runs pnpm.cmd only through a shell.
+const child = spawn(`pnpm dev --remoteDebuggingPort ${port}`, {
   cwd: new URL('..', import.meta.url),
   env,
-  detached: true,
+  shell: true,
+  detached: !windows,
   stdio: ['ignore', 'pipe', 'pipe'],
 })
 
@@ -81,7 +84,9 @@ try {
   // Stop the app and remove temporary data
   if (child.pid) {
     try {
-      process.kill(-child.pid, 'SIGTERM')
+      // Windows has no process groups to signal, so taskkill ends the child and all it started.
+      if (windows) execFileSync('taskkill', ['/pid', String(child.pid), '/t', '/f'])
+      else process.kill(-child.pid, 'SIGTERM')
     } catch {
       /* already stopped */
     }
@@ -91,5 +96,6 @@ try {
     child.exitCode === null ? child.once('exit', resolve) : resolve(),
   )
 
-  await rm(data, { recursive: true, force: true })
+  // Windows holds the files of a killed process for a moment.
+  await rm(data, { recursive: true, force: true, maxRetries: 10 })
 }
