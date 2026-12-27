@@ -116,6 +116,79 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/dogear-signing"
 
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version."
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      # latest.yml carries these notes, and the app shows them before it downloads the update.
+      - name: Write the release notes
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release-notes.md"
+          else
+            printf '### Features\n\n* Test build\n' > "$RUNNER_TEMP/release-notes.md"
+          fi
+      - name: Build the installer
+        shell: bash
+        run: |
+          pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          if ! grep '^releaseNotes:' dist/latest.yml; then
+            echo '::error::dist/latest.yml has no release notes.'
+            exit 1
+          fi
+      # The runner's display is 1024x768, and Windows keeps a window from growing past the display.
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Read a PDF and an EPUB in the packaged app
+        env:
+          DOGEAR_E2E_APP: ${{ github.workspace }}/dist/win-unpacked/Dogear.exe
+        run: pnpm exec playwright test tests/e2e/app.spec.ts tests/e2e/epub.spec.ts
+      - name: Install the app
+        run: Start-Process (Get-Item dist/Dogear-*-x64-setup.exe) /S -Wait
+      - name: Read a PDF in the installed app
+        shell: bash
+        run: DOGEAR_E2E_APP="$LOCALAPPDATA/Programs/dogear/Dogear.exe" pnpm exec playwright test tests/e2e/app.spec.ts
+      - name: Check that uninstalling removes the app and keeps the library
+        run: |
+          $library = New-Item "$env:APPDATA/dogear/dogear.db" -Force
+          Start-Process "$env:LOCALAPPDATA/Programs/dogear/Uninstall Dogear.exe" /S -Wait
+          foreach ($left in "$env:LOCALAPPDATA/Programs/dogear", "$env:LOCALAPPDATA/dogear-updater") {
+            if (Test-Path $left) { throw "$left is still there." }
+          }
+          if (-not (Test-Path $library)) { throw 'The library is gone.' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: packaged-test-results-windows
+          path: |
+            test-results/
+            tests/e2e/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: |
+            dist/Dogear-*-x64-setup.exe
+            dist/latest.yml
+          if-no-files-found: error
+
   publish:
     if: startsWith(github.ref, 'refs/tags/')
     needs: build
