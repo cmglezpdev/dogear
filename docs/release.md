@@ -69,7 +69,7 @@ Windows uses the same certificate, `Dogear Self-Signed`, in the same folder. Win
 1. `pnpm dist` copies the certificate, without its private key, to `resources/certificate.pem` in the app. A build made without the certificate works, but refuses every update.
 2. `node scripts/sign-update.mjs` signs `dist/latest.yml` with the private key. The signature covers the version and the SHA-512 of the installer. The script fails when the app was built with another certificate.
 
-Both steps read the `.p12` with `openssl`, which comes with Git for Windows. Create the certificate on a Mac, because macOS cannot read the `.p12` that OpenSSL 3 writes by default.
+Both steps open the `.p12` with Windows PowerShell. Create the certificate on a Mac, because macOS cannot read the `.p12` that OpenSSL 3 writes by default.
 
 ### Test the packaged app
 
