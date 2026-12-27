@@ -1,0 +1,2 @@
+# Git for Windows checks files out with CRLF by default, which Prettier refuses.
+* text=auto eol=lf
