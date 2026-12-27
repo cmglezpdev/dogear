@@ -9,7 +9,7 @@ import { createUpdater } from '@main/updater'
 import { signFeed } from '@main/updateSignature'
 
 const mocks = vi.hoisted(() => ({
-  app: { isPackaged: true, exe: '', path: '' },
+  app: { isPackaged: true, exe: '' },
   events: null as unknown as EventEmitter,
   quit: () => {},
   updaterReads: 0,
@@ -22,7 +22,6 @@ vi.mock('electron', () => ({
     get isPackaged() {
       return mocks.app.isPackaged
     },
-    getAppPath: () => mocks.app.path,
     getPath: () => mocks.app.exe,
     getVersion: () => '0.1.0',
     once: (event: string, listener: () => void) => mocks.events.once(event, listener),
@@ -46,9 +45,10 @@ const found = { version: '0.2.0', releaseNotes: '### Features\n\n* Updates\n' }
 const feed = { ...found, files: [{ url: 'setup.exe', sha512: 'abc=' }] }
 const MINUTE = 60_000
 
-const { privateKey, publicKey } = generateKeyPairSync('ed25519', {
+const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
   privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
-  publicKeyEncoding: { format: 'der', type: 'spki' },
+  publicKeyEncoding: { format: 'pem', type: 'spki' },
 })
 
 const signedFeed = { ...feed, signature: signFeed(feed, privateKey) }
@@ -72,17 +72,7 @@ beforeEach(() => {
   log = vi.spyOn(console, 'error').mockImplementation(() => {})
   runOn('darwin')
 
-  writeFileSync(
-    join(directory, 'package.json'),
-    JSON.stringify({ updatePublicKey: publicKey.toString('base64') }),
-  )
-
-  mocks.app = {
-    isPackaged: true,
-    exe: join(directory, 'Dogear.app/Contents/MacOS/Dogear'),
-    path: directory,
-  }
-
+  mocks.app = { isPackaged: true, exe: join(directory, 'Dogear.app/Contents/MacOS/Dogear') }
   mocks.events = new EventEmitter()
   mocks.quit = vi.fn()
   mocks.updaterReads = 0
@@ -362,8 +352,14 @@ test('an install that cannot start leaves an error the reader can retry', async 
 
 // Windows
 
-test('on Windows any installed copy can update, and a quit installs the update', () => {
+function runOnWindows({ certificate = publicKey }: { certificate?: string | null } = {}) {
   runOn('win32')
+  Object.assign(process, { resourcesPath: directory })
+  if (certificate) writeFileSync(join(directory, 'certificate.pem'), certificate)
+}
+
+test('on Windows any installed copy can update, and a quit installs the update', () => {
+  runOnWindows()
   mocks.app.exe = '/missing/Dogear.exe'
 
   expect(start().updater.status().state).toEqual({ kind: 'idle', checkedAt: null })
@@ -371,7 +367,7 @@ test('on Windows any installed copy can update, and a quit installs the update',
 })
 
 test('on Windows a restart starts the installer only after the app has closed its data', async () => {
-  runOn('win32')
+  runOnWindows()
   mocks.events.on('will-quit', () => expect(quitAndInstall).not.toHaveBeenCalled())
 
   const { updater } = start()
@@ -396,7 +392,7 @@ test('on Windows a restart starts the installer only after the app has closed it
 })
 
 test('on Windows a damaged download never installs and can be downloaded again', async () => {
-  runOn('win32')
+  runOnWindows()
   const { updater } = start()
 
   updater.check()
@@ -424,12 +420,15 @@ test('on Windows a damaged download never installs and can be downloaded again',
   expect(downloadUpdate).toHaveBeenCalledTimes(2)
 })
 
-test('on Windows an update without a valid signature is never downloaded', async () => {
-  runOn('win32')
+test.each([
+  ['an update without a signature', feed, publicKey],
+  ['any update when the build has no certificate', signedFeed, null],
+])('on Windows %s is never downloaded', async (_, offered, certificate) => {
+  runOnWindows({ certificate })
   const { updater } = start()
 
   updater.check()
-  mocks.updater.emit('update-available', feed)
+  mocks.updater.emit('update-available', offered)
   updater.download()
 
   await vi.waitFor(() =>

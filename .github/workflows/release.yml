@@ -8,7 +8,7 @@ on:
       - .release-please-manifest.json
       - electron-builder.yml
       - electron.vite.config.ts
-      - scripts/sign-mac.mjs
+      - scripts/sign-*.mjs
       - scripts/create-signing-cert.sh
       - scripts/release-notes.mjs
       - install.sh
@@ -136,6 +136,25 @@ jobs:
             exit 1
           fi
       - run: pnpm install --frozen-lockfile
+      - name: Restore the release certificate
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.DOGEAR_SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.DOGEAR_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE" ] || [ -z "$PASSWORD" ]; then
+            echo '::error::Set the DOGEAR_SIGNING_CERTIFICATE and DOGEAR_SIGNING_PASSWORD secrets.'
+            exit 1
+          fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/dogear-signing"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/dogear-signing/certificate.p12"
+          printf '%s\n' "$PASSWORD" > "$RUNNER_TEMP/dogear-signing/password"
+      - name: Create a throwaway certificate for a test build
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        shell: bash
+        run: scripts/create-signing-cert.sh "$RUNNER_TEMP/dogear-signing"
       # latest.yml carries these notes, and the app shows them before it downloads the update.
       - name: Write the release notes
         shell: bash
@@ -148,18 +167,14 @@ jobs:
       - name: Build the installer
         shell: bash
         run: |
-          pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing" pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
           if ! grep '^releaseNotes:' dist/latest.yml; then
             echo '::error::dist/latest.yml has no release notes.'
             exit 1
           fi
-      # On a pull request the `updater` job of ci.yml signs its feeds with a throwaway key instead.
       - name: Sign the update feed
-        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
-        env:
-          DOGEAR_UPDATE_KEY: ${{ secrets.DOGEAR_UPDATE_KEY }}
-        run: node scripts/sign-update.mjs dist/latest.yml
+        run: DOGEAR_SIGNING_DIR="$RUNNER_TEMP/dogear-signing" node scripts/sign-update.mjs
       # The runner's display is 1024x768, and Windows keeps a window from growing past the display.
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Read a PDF and an EPUB in the packaged app
@@ -195,6 +210,10 @@ jobs:
             dist/Dogear-*-x64-setup.exe
             dist/latest.yml
           if-no-files-found: error
+      - name: Remove the signing certificate
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/dogear-signing"
 
   publish:
     if: startsWith(github.ref, 'refs/tags/')

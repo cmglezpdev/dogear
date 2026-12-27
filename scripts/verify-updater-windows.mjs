@@ -5,7 +5,6 @@
 // the default data folder of that name.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { generateKeyPairSync } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -54,30 +53,16 @@ const url = `http://127.0.0.1:${server.address().port}`
 
 // Builds
 
-const newKeys = () =>
-  generateKeyPairSync('ed25519', {
-    privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
-    publicKeyEncoding: { format: 'der', type: 'spki' },
-  })
+function certificate(name) {
+  const directory = join(scratch, name)
 
-const ours = newKeys()
-const foreign = newKeys()
+  if (!existsSync(directory))
+    execFileSync('sh', ['scripts/create-signing-cert.sh', directory], { stdio: 'ignore' })
 
-// Returns the feed of a build, signed as release.yml signs it.
-async function sign(manifest, { privateKey, publicKey }) {
-  execFileSync(
-    process.execPath,
-    ['scripts/sign-update.mjs', manifest, publicKey.toString('base64')],
-    {
-      env: { ...process.env, DOGEAR_UPDATE_KEY: privateKey },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    },
-  )
-
-  return readFile(manifest, 'utf8')
+  return directory
 }
 
-async function build(version) {
+async function build(version, signing) {
   const output = join(scratch, `build-${version}`)
   const config = join(scratch, `${version}.json`)
 
@@ -91,28 +76,24 @@ async function build(version) {
       productName: PRODUCT,
       compression: 'store',
       directories: { output },
-      extraMetadata: {
-        name: NAME,
-        version,
-        updatePublicKey: ours.publicKey.toString('base64'),
-      },
+      extraMetadata: { name: NAME, version },
       publish: { provider: 'generic', url },
       releaseInfo: { releaseNotes: `### Features\n\n* Version ${version}\n` },
     }),
   )
 
-  execFileSync(
-    process.execPath,
+  for (const command of [
     ['node_modules/electron-builder/cli.js', '--win', '--publish', 'never', '--config', config],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
-  )
-
-  const manifest = join(output, 'latest.yml')
+    ['scripts/sign-update.mjs', output],
+  ])
+    execFileSync(process.execPath, command, {
+      env: { ...process.env, DOGEAR_SIGNING_DIR: signing },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    })
 
   return {
     setup: join(output, `${PRODUCT}-${version}-x64-setup.exe`),
-    foreignManifest: await sign(manifest, foreign),
-    manifest: await sign(manifest, ours),
+    manifest: await readFile(join(output, 'latest.yml'), 'utf8'),
   }
 }
 
@@ -256,8 +237,10 @@ const refused =
   }
 
 try {
-  const current = await build(INSTALLED)
-  const newer = await build(NEWER)
+  const ours = certificate('signing')
+  const current = await build(INSTALLED, ours)
+  const newer = await build(NEWER, ours)
+  const foreign = await build('0.0.4', certificate('other-signing'))
 
   // Installs
 
@@ -300,10 +283,10 @@ try {
 
   // Refusals
 
-  await serve(newer, newer.foreignManifest)
+  await serve(foreign)
 
   await scenario(
-    'refuses an update signed with another key',
+    'refuses an update signed with another certificate',
     current,
     refused("The update isn't signed by Dogear."),
   )

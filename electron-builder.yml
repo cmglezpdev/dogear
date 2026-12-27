@@ -24,7 +24,7 @@ mac:
   extendInfo:
     # Squirrel refuses an older build, even when the feed gives it a newer version number.
     ElectronSquirrelPreventDowngrades: true
-afterPack: scripts/sign-mac.mjs
+afterPack: scripts/sign-app.mjs
 win:
   target:
     - target: nsis

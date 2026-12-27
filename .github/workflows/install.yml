@@ -7,7 +7,7 @@ on:
       - install.sh
       - package.json
       - electron-builder.yml
-      - scripts/sign-mac.mjs
+      - scripts/sign-*.mjs
       - scripts/create-signing-cert.sh
   workflow_dispatch:
 

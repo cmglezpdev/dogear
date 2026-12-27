@@ -1,4 +1,4 @@
-import { accessSync, constants, readFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { app, autoUpdater as squirrel } from 'electron'
 import { autoUpdater, type UpdateInfo } from 'electron-updater'
@@ -68,7 +68,8 @@ const macOS: Installer = {
   quitAndInstall: () => autoUpdater.quitAndInstall(),
 }
 
-// Windows trusts no certificate of Dogear's, so the feed is signed instead of the installer.
+// Windows checks only certificates that it trusts, and Dogear's is self-signed. So the certificate
+// signs the feed, and the app checks that with the certificate that it was built with.
 // electron-updater then checks the installer against the SHA-512 in the feed.
 const windows: Installer = {
   // The installer puts the app in the user's own folder.
@@ -77,9 +78,9 @@ const windows: Installer = {
   onReady: (listener) => autoUpdater.on('update-downloaded', listener),
 
   checkFeed(feed) {
-    const manifest = readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')
+    const certificate = join(process.resourcesPath, 'certificate.pem')
 
-    if (!isFeedSigned(feed, JSON.parse(manifest).updatePublicKey))
+    if (!existsSync(certificate) || !isFeedSigned(feed, readFileSync(certificate, 'utf8')))
       throw new Error('The update feed has no valid signature')
   },
 

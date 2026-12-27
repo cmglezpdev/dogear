@@ -2,14 +2,12 @@ import { generateKeyPairSync } from 'node:crypto'
 import { expect, test } from 'vitest'
 import { isFeedSigned, signFeed } from '@main/updateSignature'
 
-const newKeys = () => {
-  const { privateKey, publicKey } = generateKeyPairSync('ed25519', {
+const newKeys = () =>
+  generateKeyPairSync('rsa', {
+    modulusLength: 2048,
     privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
-    publicKeyEncoding: { format: 'der', type: 'spki' },
+    publicKeyEncoding: { format: 'pem', type: 'spki' },
   })
-
-  return { privateKey, publicKey: publicKey.toString('base64') }
-}
 
 const { privateKey, publicKey } = newKeys()
 const file = { url: 'Dogear-0.2.0-x64-setup.exe', sha512: 'abc=' }

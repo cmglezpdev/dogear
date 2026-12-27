@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
-  "updatePublicKey": "MCowBQYDK2VwAyEAMv5TVvdE7UvFGBgsZNs9JlJsPnCS25y1g6fui96yYbY=",
   "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": "26.x"
