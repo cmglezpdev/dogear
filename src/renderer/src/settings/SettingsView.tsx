@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import {
   defaultSettings,
+  shortcutTaken,
   TimerShortcutsSchema,
   type Settings,
   type TimerShortcuts,
@@ -14,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { TranslationSettings } from '@/translation/TranslationSettings'
 import type { ProviderKeys } from '@/translation/useProviderKeys'
 import { UpdateSection } from '@/updates/UpdateSection'
-import { shortcutOf, shortcutText } from './shortcuts'
+import { isTakenOffMac, shortcutOf, shortcutText } from './shortcuts'
 
 const rows = [
   ['start', 'Start', 'Starts the timer, or resumes it when paused.'],
@@ -35,6 +36,7 @@ interface Props {
 export function SettingsView({ settings, providerKeys, onChange, onAbout }: Props) {
   const shortcuts = settings.timerShortcuts
   const defaults = defaultSettings.timerShortcuts
+  const { platform } = window.dogear
 
   const [recording, setRecording] = useState<{
     action: keyof TimerShortcuts
@@ -54,10 +56,15 @@ export function SettingsView({ settings, providerKeys, onChange, onAbout }: Prop
       return
     }
 
-    const next = TimerShortcutsSchema.safeParse({
-      ...shortcuts,
-      [recording.action]: shortcutOf(event.nativeEvent) ?? '',
-    })
+    const pressed = shortcutOf(event.nativeEvent) ?? ''
+
+    if (isTakenOffMac(pressed, platform)) {
+      setRecording({ ...recording, rejection: shortcutTaken })
+
+      return
+    }
+
+    const next = TimerShortcutsSchema.safeParse({ ...shortcuts, [recording.action]: pressed })
 
     if (!next.success) {
       setRecording({ ...recording, rejection: next.error.issues[0].message })
@@ -92,7 +99,7 @@ export function SettingsView({ settings, providerKeys, onChange, onAbout }: Prop
             {rows.map(([action, label, description]) => {
               const active = recording?.action === action ? recording : null
               const shortcut = shortcuts[action]
-              const text = shortcut && shortcutText(shortcut)
+              const text = shortcut && shortcutText(shortcut, platform)
 
               return (
                 <div key={action} className="grid gap-3 py-3.5">

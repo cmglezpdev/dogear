@@ -21,6 +21,8 @@ A page that opens from the library. It shows the four timer shortcuts and lets t
 
 ## Driving it with control-dogear
 
+The recipe quotes the shortcuts as macOS shows them. Windows and Linux show `Alt+S` for `⌥S` and `Ctrl+Shift+G` for `⌃⇧G`.
+
 Preconditions:
 
 - `walk.pdf` is imported and the library is visible.
@@ -28,7 +30,7 @@ Preconditions:
 
 - **Open.** Run `dg click --role button --name Settings --exact`, `dg wait --role heading --name Settings`, then `dg snapshot --path settings/00-defaults.aria.yml`. The four buttons are `Change shortcut for Start, ⌥S`, `Change shortcut for Pause, ⌥P`, `Change shortcut for Complete, ⌥C` and `Change shortcut for Discard, not set`, and `Reset to defaults` is disabled. The heading and every section share one column, centered in the window at any width.
 - **Cancel.** Run `dg click --role button --name "Change shortcut for Start"`, `dg wait --text "Press keys…"`, then `dg press --key Escape`. The button shows `⌥S` again and the settings table is still empty.
-- **Refuse.** Run `dg click --role button --name "Change shortcut for Complete"`. After `dg press --key Meta+w`, `dg get --role alert` reads `Dogear or macOS already uses this shortcut.` After `dg press --key Alt+s` it reads `Start and Complete cannot share a shortcut.` After `dg press --key ArrowUp` it reads `Use a letter, a digit or a function key.` The button still shows `Press keys…` and the table is still empty. Run `dg press --key Escape`.
+- **Refuse.** Run `dg click --role button --name "Change shortcut for Complete"`. After `dg press --key Meta+w`, `dg get --role alert` reads `Dogear or the system already uses this shortcut.` On Windows and Linux, `dg press --key Alt+F4` gives the same reason. After `dg press --key Alt+s` it reads `Start and Complete cannot share a shortcut.` After `dg press --key ArrowUp` it reads `Use a letter, a digit or a function key.` The button still shows `Press keys…` and the table is still empty. Run `dg press --key Escape`.
 - **Change.** Run `dg click --role button --name "Change shortcut for Start"`, `dg press --key Control+Shift+g`, then `dg wait --role button --name "Change shortcut for Start, ⌃⇧G"`. `dg db "SELECT value FROM settings"` has `"start":"Ctrl+Shift+G"`. Run `dg screenshot --path settings/01-changed.png`.
 - **It persists and works.** Run `dg relaunch`, open the book, and run `dg press --key Alt+s`: `dg get --css .reading-timer --attr data-status` reads `idle`. Run `dg press --key Control+Shift+g` and it reads `running`. Go back with `dg click --role button --name Library`.
 - **Share one key.** On the page, run `dg click --role button --name "Change shortcut for Pause"` and `dg press --key Control+Shift+g`. In the book, pressing `Control+Shift+g` three times gives `running`, `paused` and `running`.

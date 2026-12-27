@@ -516,6 +516,8 @@ export type EpubTypography = z.infer<typeof EpubTypographySchema>
 // Combinations that macOS, Electron's default menu or the PDF zoom already use.
 const reservedShortcut = /(Ctrl|Meta)\+(.*\+)?[ACFHMQRVWXZ0]$|^Alt\+Meta\+I$/
 
+export const shortcutTaken = 'Dogear or the system already uses this shortcut.'
+
 // One canonical spelling per key combination, so equal strings are equal shortcuts.
 export const ShortcutSchema = z
   .string()
@@ -523,10 +525,7 @@ export const ShortcutSchema = z
     /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?([A-Z0-9]|F([1-9]|1[0-2]))$/,
     'Use a letter, a digit or a function key.',
   )
-  .refine(
-    (shortcut) => !reservedShortcut.test(shortcut),
-    'Dogear or macOS already uses this shortcut.',
-  )
+  .refine((shortcut) => !reservedShortcut.test(shortcut), shortcutTaken)
   .brand<'Shortcut'>()
 
 export type Shortcut = z.infer<typeof ShortcutSchema>

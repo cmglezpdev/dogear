@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { Pause, Play, Square, Timer, Trash2 } from 'lucide-react'
-import type { BookId, ReadingSession, TimerShortcuts } from '@shared/contracts'
+import type { BookId, ReadingSession, Shortcut, TimerShortcuts } from '@shared/contracts'
 import { formatDuration } from '@shared/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -63,6 +63,8 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
   const discard = (): void => onDiscard(timer.discard())
 
   // Shortcuts
+  const textOf = (shortcut: Shortcut): string => shortcutText(shortcut, window.dogear.platform)
+
   const accepted: Record<TimerState['status'], Partial<Record<TimerAction, () => void>>> = {
     idle: { start: begin },
     running: { pause: timer.pause, complete, discard },
@@ -103,7 +105,7 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        Discard {shortcuts.discard && <Kbd>{shortcutText(shortcuts.discard)}</Kbd>}
+        Discard {shortcuts.discard && <Kbd>{textOf(shortcuts.discard)}</Kbd>}
       </TooltipContent>
     </Tooltip>
   )
@@ -219,7 +221,7 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
             )}
 
             <Button disabled={mode === 'countdown' && target === null} onClick={begin}>
-              Start <Kbd>{shortcutText(shortcuts.start)}</Kbd>
+              Start <Kbd>{textOf(shortcuts.start)}</Kbd>
             </Button>
           </PopoverContent>
         </Popover>
@@ -258,7 +260,7 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    Pause <Kbd>{shortcutText(shortcuts.pause)}</Kbd>
+                    Pause <Kbd>{textOf(shortcuts.pause)}</Kbd>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -269,7 +271,7 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    Resume <Kbd>{shortcutText(shortcuts.start)}</Kbd>
+                    Resume <Kbd>{textOf(shortcuts.start)}</Kbd>
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -281,7 +283,7 @@ export function ReadingTimer({ bookId, format, shortcuts, onSave, onComplete, on
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  Stop and save <Kbd>{shortcutText(shortcuts.complete)}</Kbd>
+                  Stop and save <Kbd>{textOf(shortcuts.complete)}</Kbd>
                 </TooltipContent>
               </Tooltip>
 
