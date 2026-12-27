@@ -654,7 +654,10 @@ async function stopCommand(session) {
   if (reply?.ok) return print(reply.result)
 
   // The daemon did not answer. Stop only the recorded processes, and only if they are still ours.
-  if (state.daemonPid && commandOf(state.daemonPid).includes('control-dogear.mjs __daemon')) {
+  // Windows quotes a script path that has spaces.
+  const command = state.daemonPid ? commandOf(state.daemonPid).replaceAll('"', '') : ''
+
+  if (command.includes(`control-dogear.mjs __daemon ${session} `)) {
     // On Windows a signal ends the daemon before it can close the app, so end both.
     if (windows) execFileSync('taskkill', ['/pid', String(state.daemonPid), '/t', '/f'])
     else process.kill(state.daemonPid, 'SIGTERM')
