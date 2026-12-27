@@ -17,7 +17,11 @@ test('a second launch on the same library hands over to the running app and ends
       return { exe: process.execPath, data: app.getPath('userData') }
     })
 
-    const second = spawn(exe, [resolve('.')], {
+    // Playwright starts the first app this way too: Ubuntu refuses the sandbox of an unpacked Electron.
+    const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : []
+
+    const second = spawn(exe, [...sandbox, resolve('.')], {
+      stdio: ['ignore', 'ignore', 'inherit'],
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: undefined,
