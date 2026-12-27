@@ -38,7 +38,7 @@ Dogear encrypts your API keys with a key in the macOS Keychain and never shows t
 
 ## Develop
 
-Use the Node.js version in `.node-version` and the pnpm version in `packageManager`.
+You can develop on macOS, Linux or Windows. Use the Node.js version in `.node-version` and the pnpm version in `packageManager`.
 
 ```sh
 pnpm install
@@ -47,9 +47,11 @@ pnpm dev
 
 `pnpm dev` keeps its library in `.dogear-dev/` in the checkout, so your changes there never reach the installed app.
 
-The first run copies the installed app's database and books into that folder. The database holds your notes, reading history and settings. On APFS the book files are clones, so they take no extra disk space. Delete `.dogear-dev/` to copy again. Without an installed library, `pnpm dev` starts with an empty one.
+The first run copies the installed app's database and books into that folder. It takes them from `~/Library/Application Support/dogear`, or from `%APPDATA%\dogear` on Windows. The database holds your notes, reading history and settings. On APFS the book files are clones, so they take no extra disk space. Delete `.dogear-dev/` to copy again. Without an installed library, `pnpm dev` starts with an empty one.
 
 Set `DOGEAR_USER_DATA` to an absolute path to use another folder. Nothing is copied there.
+
+On Windows, Git checks out the links in `.claude/skills` as text files, so Claude Code does not find the project skills. To get real links, turn on Developer Mode in Windows, run `git config core.symlinks true`, delete `.claude/skills` and run `git checkout .claude/skills`.
 
 `pnpm dev:library` opens the installed app's own library instead of a copy, so everything you do there is kept. Quit the installed app first. If the checkout has a newer database migration than the installed app, that app cannot open the library again until you install a release with the same migration.
 
