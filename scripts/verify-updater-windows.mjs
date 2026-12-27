@@ -5,6 +5,7 @@
 // the default data folder of that name.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -53,6 +54,29 @@ const url = `http://127.0.0.1:${server.address().port}`
 
 // Builds
 
+const newKeys = () =>
+  generateKeyPairSync('ed25519', {
+    privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
+    publicKeyEncoding: { format: 'der', type: 'spki' },
+  })
+
+const ours = newKeys()
+const foreign = newKeys()
+
+// Returns the feed of a build, signed as release.yml signs it.
+async function sign(manifest, { privateKey, publicKey }) {
+  execFileSync(
+    process.execPath,
+    ['scripts/sign-update.mjs', manifest, publicKey.toString('base64')],
+    {
+      env: { ...process.env, DOGEAR_UPDATE_KEY: privateKey },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    },
+  )
+
+  return readFile(manifest, 'utf8')
+}
+
 async function build(version) {
   const output = join(scratch, `build-${version}`)
   const config = join(scratch, `${version}.json`)
@@ -67,7 +91,11 @@ async function build(version) {
       productName: PRODUCT,
       compression: 'store',
       directories: { output },
-      extraMetadata: { name: NAME, version },
+      extraMetadata: {
+        name: NAME,
+        version,
+        updatePublicKey: ours.publicKey.toString('base64'),
+      },
       publish: { provider: 'generic', url },
       releaseInfo: { releaseNotes: `### Features\n\n* Version ${version}\n` },
     }),
@@ -79,17 +107,20 @@ async function build(version) {
     { stdio: ['ignore', 'ignore', 'inherit'] },
   )
 
+  const manifest = join(output, 'latest.yml')
+
   return {
     setup: join(output, `${PRODUCT}-${version}-x64-setup.exe`),
-    manifest: await readFile(join(output, 'latest.yml'), 'utf8'),
+    foreignManifest: await sign(manifest, foreign),
+    manifest: await sign(manifest, ours),
   }
 }
 
-async function serve(build) {
+async function serve(build, manifest = build.manifest) {
   await rm(feed, { recursive: true, force: true })
   await mkdir(feed, { recursive: true })
   await copyFile(build.setup, join(feed, basename(build.setup)))
-  await writeFile(join(feed, 'latest.yml'), build.manifest)
+  await writeFile(join(feed, 'latest.yml'), manifest)
 }
 
 // App
@@ -212,9 +243,23 @@ async function ready(page, popover) {
   await page.keyboard.press('Escape')
 }
 
+const refused =
+  (message) =>
+  async ({ app, popover }) => {
+    await expect(popover.getByRole('status')).toHaveText(message, SLOW)
+    await expect(popover.getByRole('button')).toHaveText('Try again')
+    await app.close()
+    // Gives a wrongly started installer time to appear.
+    await sleep(3000)
+    assert.deepEqual(installing(), [])
+    assert.equal(version(), INSTALLED)
+  }
+
 try {
   const current = await build(INSTALLED)
   const newer = await build(NEWER)
+
+  // Installs
 
   await serve(newer)
 
@@ -253,21 +298,33 @@ try {
     },
   )
 
+  // Refusals
+
+  await serve(newer, newer.foreignManifest)
+
+  await scenario(
+    'refuses an update signed with another key',
+    current,
+    refused("The update isn't signed by Dogear."),
+  )
+
+  await serve(current, current.manifest.replace(/^version: .*/m, 'version: 0.0.9'))
+
+  await scenario(
+    'refuses an old signed installer that claims to be new',
+    current,
+    refused("The update isn't signed by Dogear."),
+  )
+
+  await serve(newer)
+
   const setup = join(feed, basename(newer.setup))
   const bytes = await readFile(setup)
 
   bytes[Math.floor(bytes.length / 2)] ^= 0xff
   await writeFile(setup, bytes)
 
-  await scenario('refuses a damaged download', current, async ({ app, popover }) => {
-    await expect(popover.getByRole('status')).toHaveText('The download was damaged.', SLOW)
-    await expect(popover.getByRole('button')).toHaveText('Try again')
-    await app.close()
-    // Gives a wrongly started installer time to appear.
-    await sleep(3000)
-    assert.deepEqual(installing(), [])
-    assert.equal(version(), INSTALLED)
-  })
+  await scenario('refuses a damaged download', current, refused('The download was damaged.'))
 } finally {
   await stop()
   await new Promise((done) => server.close(done))

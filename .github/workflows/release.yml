@@ -153,6 +153,13 @@ jobs:
             echo '::error::dist/latest.yml has no release notes.'
             exit 1
           fi
+      # On a pull request the `updater` job of ci.yml signs its feeds with a throwaway key instead.
+      - name: Sign the update feed
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          DOGEAR_UPDATE_KEY: ${{ secrets.DOGEAR_UPDATE_KEY }}
+        run: node scripts/sign-update.mjs dist/latest.yml
       # The runner's display is 1024x768, and Windows keeps a window from growing past the display.
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Read a PDF and an EPUB in the packaged app

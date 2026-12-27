@@ -127,6 +127,7 @@ test.each([
     ),
     'The update is older than the version you have.',
   ],
+  [new Error('The update feed has no valid signature'), "The update isn't signed by Dogear."],
   [new Error('sha512 checksum mismatch, expected a, got b'), 'The download was damaged.'],
   [new Error("ditto: Couldn't read PKZip signature"), 'The download was damaged.'],
   [new Error('ENOSPC: no space left on device, write'), "There isn't enough free disk space."],

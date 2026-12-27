@@ -21,7 +21,7 @@ electron-vite bundles the dependencies of main and the preload into `out/`, so `
 
 ## Signing
 
-The Windows build is not signed, because Dogear has no code signing certificate that Windows trusts. SmartScreen warns the reader before the installer runs, and Smart App Control blocks it where it is on. [How the app updates itself](#how-the-app-updates-itself) says what that means for updates. The rest of this section is about macOS.
+The Windows installer is not signed, because Dogear has no code signing certificate that Windows trusts. SmartScreen warns the reader before the installer runs, and Smart App Control blocks it where it is on. Updates have [their own signature](#sign-windows-updates), which only Dogear checks. The rest of this section, up to there, is about macOS.
 
 Dogear has no Apple Developer ID. It is signed with a self-signed certificate called `Dogear Self-Signed`. Its designated requirement is `identifier "io.github.cmglezpdev.dogear" and certificate leaf = H"<certificate hash>"`, which stays the same from one build to the next, so macOS treats every build as the same app. An ad-hoc signed build has a requirement made from its own hash instead, which changes with every build.
 
@@ -62,6 +62,32 @@ codesign -d -r- dist/mac-arm64/Dogear.app
 
 The second command must print `certificate leaf = H"…"` and no `cdhash`.
 
+### Sign Windows updates
+
+An Ed25519 key signs `latest.yml`, and the app refuses to download an update without a valid signature. The signature covers the version and the SHA-512 of the installer. The app trusts one public key, `updatePublicKey` in `package.json`, which electron-builder packs into the app.
+
+The key was created once with this command, which never replaces an existing key:
+
+```sh
+node scripts/create-update-key.mjs
+```
+
+It writes `update-key.pem` to `~/.config/dogear-signing`, to the folder in `$DOGEAR_SIGNING_DIR`, or to a folder given as its first argument, and prints the public key. Back up the file in a password manager, and save it as a repository secret:
+
+```sh
+gh secret set DOGEAR_UPDATE_KEY < ~/.config/dogear-signing/update-key.pem
+```
+
+If you lose the key or it leaks, create another one and update `updatePublicKey` and the secret. Installed copies refuse every update signed with the new key, so every Windows user must then download the installer once.
+
+`release.yml` signs the feed. `pnpm dist` does not, so a local build needs no key. To sign its feed by hand:
+
+```sh
+DOGEAR_UPDATE_KEY="$(cat ~/.config/dogear-signing/update-key.pem)" node scripts/sign-update.mjs dist/latest.yml
+```
+
+The script fails when the key does not match `updatePublicKey`.
+
 ### Test the packaged app
 
 The E2E tests launch a packaged binary when `DOGEAR_E2E_APP` names its executable. `pnpm test:e2e` builds the project first, so call Playwright directly:
@@ -80,7 +106,7 @@ release-please reads the conventional commits on `main`. Before 1.0, a `feat:` c
 1. Merge changes into `main`. `.github/workflows/release-please.yml` opens or updates a version PR that sets the version in `package.json` and `.release-please-manifest.json` and adds the notes to `CHANGELOG.md`.
 2. Wait for the `check` status on the version PR. The `main` ruleset requires `check`, and GitHub starts no workflow for a PR that `GITHUB_TOKEN` opened. The release-please workflow therefore dispatches `ci.yml` on the PR's branch each time it opens or updates the PR. GitHub does not count a dispatched run for a PR, so the run's `report` job posts the `check` commit status, which passes only when the `check`, `windows`, `site` and `updater` jobs all pass. If the status never appears, close and reopen the PR to start CI.
 3. Merge the version PR. release-please creates the `v<version>` tag and a draft GitHub release. A tag that `GITHUB_TOKEN` pushes starts no workflow either, so the release-please workflow dispatches `release.yml` at the tag.
-4. `release.yml` checks that the tag is `v` plus the version in `package.json`. It builds on `macos-26`, signs the app, and checks the signature and the `certificate leaf` requirement. It then runs `tests/e2e/app.spec.ts` and `tests/e2e/epub.spec.ts` against the packaged app. The `windows` job checks the tag too. It builds the installer on `windows-2025` and runs the same two specs against the packaged app. It then installs the app, reads a PDF in it, uninstalls it, and checks that the library stays. When both jobs pass, the `publish` job uploads `Dogear-<version>-arm64.dmg`, `Dogear-<version>-arm64.zip`, `latest-mac.yml`, `Dogear-<version>-x64-setup.exe` and `latest.yml` to the draft release and publishes it. The feeds must be there first, because installed apps read them from the newest published release.
+4. `release.yml` checks that the tag is `v` plus the version in `package.json`. It builds on `macos-26`, signs the app, and checks the signature and the `certificate leaf` requirement. It then runs `tests/e2e/app.spec.ts` and `tests/e2e/epub.spec.ts` against the packaged app. The `windows` job checks the tag too. It builds the installer on `windows-2025`, signs `latest.yml`, and runs the same two specs against the packaged app. It then installs the app, reads a PDF in it, uninstalls it, and checks that the library stays. When both jobs pass, the `publish` job uploads `Dogear-<version>-arm64.dmg`, `Dogear-<version>-arm64.zip`, `latest-mac.yml`, `Dogear-<version>-x64-setup.exe` and `latest.yml` to the draft release and publishes it. The feeds must be there first, because installed apps read them from the newest published release.
 
 The macOS build reads two repository secrets, both made from the certificate in `~/.config/dogear-signing`:
 
@@ -88,6 +114,8 @@ The macOS build reads two repository secrets, both made from the certificate in 
 - `DOGEAR_SIGNING_PASSWORD`: the contents of `password`.
 
 The workflow writes them with private permissions to `$RUNNER_TEMP/dogear-signing`, passes that folder as `DOGEAR_SIGNING_DIR`, and removes it after the build, even when the build fails. When a secret is empty, the build stops with an error.
+
+The Windows build reads a third secret, `DOGEAR_UPDATE_KEY`, the contents of `update-key.pem`. Only the step that signs the feed gets it. When it is empty or not the key that the app trusts, that step fails and nothing is published for either system.
 
 If the build at a tag fails for a reason outside the code, such as a missing secret or a runner failure, fix that and run the build again at the same tag:
 
@@ -119,20 +147,22 @@ Version 0.1.0 has no updater. Its users run `install.sh` once to get a version t
 
 ### On Windows
 
-1. **Download update** makes electron-updater download the installer to `%LOCALAPPDATA%\dogear-updater` and compare it with the SHA-512 in `latest.yml`.
+1. **Download update** checks the signature of `latest.yml` against the public key in the app. electron-updater then downloads the installer to `%LOCALAPPDATA%\dogear-updater` and compares it with the SHA-512 in `latest.yml`.
 2. **Restart to update** quits the app, which saves the reading position and the running session. When the database is closed, the app starts the installer. The installer replaces the app without a window and opens it again. After step 1, an ordinary quit also installs the update, but does not open the app again.
 
-No signature protects a Windows update. The app trusts HTTPS and the SHA-512, and both the installer and the SHA-512 come from the same GitHub release. Anyone who can publish a release in this repository can therefore install any program on the readers' computers. On macOS the signature also stops an update that someone else built.
+The signature stops an update that someone else built, even if they can replace the files of a release. As on macOS, it does not stop someone who can run `release.yml` on their own code, because the workflow has the key. It covers the version, so nobody can offer an old installer as a new one. It does not cover the release notes, which the app shows as plain text. It does not protect the first install either: a browser checks only that the download comes from GitHub.
 
 ### Prove the updater
 
-`pnpm verify:updater` takes three to four minutes. It builds test versions, serves them on localhost, and follows each update through the window. On both systems it checks that the app:
+`pnpm verify:updater` takes a few minutes. It builds test versions, serves them on localhost, and follows each update through the window. On both systems it checks that the app:
 
 - installs an update, and reopens on the same library
 - installs a downloaded update on an ordinary quit, and stays closed
 - refuses a damaged download
+- refuses an update signed with another certificate or key
+- refuses an older signed build that claims a newer version
 
-On macOS it signs the test versions with throwaway certificates. It also checks that the app refuses an update signed with another certificate, and an older signed build that claims a newer version. On Windows it installs the test versions with their own installer. It also checks that a timer that runs when the app quits is saved, and that uninstalling removes everything but the library.
+It signs the test versions with throwaway certificates and keys. On Windows it installs them with their own installer. It also checks that a timer that runs when the app quits is saved, and that uninstalling removes everything but the library.
 
 The test versions have their own app ID, name and data folder, so they never touch the installed Dogear or its library. On Windows the installer opens the updated test version, which can show its window for a few seconds. The `updater` job in `.github/workflows/ci.yml` runs the same command on both systems on every PR that changes the app.
 

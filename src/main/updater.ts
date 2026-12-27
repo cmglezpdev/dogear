@@ -1,9 +1,10 @@
-import { accessSync, constants } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { accessSync, constants, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { app, autoUpdater as squirrel } from 'electron'
-import { autoUpdater } from 'electron-updater'
+import { autoUpdater, type UpdateInfo } from 'electron-updater'
 import type { UpdateState, UpdateStatus } from '@shared/contracts'
 import type { Clock } from './clock'
+import { isFeedSigned } from './updateSignature'
 import {
   noPublishedRelease,
   parseReleaseNotes,
@@ -21,12 +22,15 @@ export interface Updater {
   install(): void
 }
 
-// What installs an update after electron-updater has downloaded it.
+// What each system checks about an update, and what installs it after electron-updater has
+// downloaded it.
 interface Installer {
   canReplaceApp(): boolean
   autoInstallOnAppQuit: boolean
   // Calls back when the update is checked, so that a quit installs it.
   onReady(listener: () => void): void
+  // Throws when the feed is not Dogear's, before anything is downloaded.
+  checkFeed(feed: UpdateInfo): void
   checkDownload(): void
   quitAndInstall(): void
 }
@@ -55,6 +59,8 @@ const macOS: Installer = {
 
   // electron-updater's own `update-downloaded` fires before Squirrel has checked the signature.
   onReady: (listener) => squirrel.on('update-downloaded', listener),
+  // Squirrel checks the signature of the app itself.
+  checkFeed() {},
   checkDownload: () => squirrel.checkForUpdates(),
 
   // Electron closes the windows first, so a reader saves as on any close. `window-all-closed` then
@@ -62,12 +68,21 @@ const macOS: Installer = {
   quitAndInstall: () => autoUpdater.quitAndInstall(),
 }
 
-// The build is not signed, so electron-updater checks only the SHA-512, before `update-downloaded`.
+// Windows trusts no certificate of Dogear's, so the feed is signed instead of the installer.
+// electron-updater then checks the installer against the SHA-512 in the feed.
 const windows: Installer = {
   // The installer puts the app in the user's own folder.
   canReplaceApp: () => true,
   autoInstallOnAppQuit: true,
   onReady: (listener) => autoUpdater.on('update-downloaded', listener),
+
+  checkFeed(feed) {
+    const manifest = readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')
+
+    if (!isFeedSigned(feed, JSON.parse(manifest).updatePublicKey))
+      throw new Error('The update feed has no valid signature')
+  },
+
   checkDownload() {},
 
   // `quitAndInstall` starts the installer before it quits, and the installer kills an app that is
@@ -95,6 +110,7 @@ export function createUpdater({
   const installer = process.platform === 'win32' ? windows : macOS
   let state = initialState(installer)
   let lastCheck = -Infinity
+  let feed: UpdateInfo
 
   const status = (): UpdateStatus => ({ version: app.getVersion(), state })
 
@@ -138,15 +154,19 @@ export function createUpdater({
     // electron-updater sends a random id of this installation with each check.
     autoUpdater.requestHeaders = { 'x-user-staging-id': '' }
 
-    autoUpdater.on('update-available', ({ version, releaseNotes }) =>
+    autoUpdater.on('update-available', (info) => {
+      const { version, releaseNotes } = info
+
+      feed = info
+
       dispatch({
         type: 'available',
         release: {
           version,
           notes: parseReleaseNotes(typeof releaseNotes === 'string' ? releaseNotes : ''),
         },
-      }),
-    )
+      })
+    })
 
     autoUpdater.on('update-not-available', () =>
       dispatch({ type: 'notAvailable', checkedAt: clock.now().toISOString() }),
@@ -173,10 +193,13 @@ export function createUpdater({
     download() {
       if (!dispatch({ type: 'download' })) return
 
-      void autoUpdater
-        .downloadUpdate()
-        .then(() => installer.checkDownload())
-        .catch(failed)
+      const run = async (): Promise<void> => {
+        installer.checkFeed(feed)
+        await autoUpdater.downloadUpdate()
+        installer.checkDownload()
+      }
+
+      void run().catch(failed)
     },
 
     install() {
