@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/cmglezpdev/dogear/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* **ui:** put the window controls in the header and center Settings ([#72](https://github.com/cmglezpdev/dogear/issues/72)) ([b3a7961](https://github.com/cmglezpdev/dogear/commit/b3a79611d5d4c68a1bca3000829085ee184db020))
+
+
+### Bug Fixes
+
+* **ui:** give progress bars their value for screen readers ([#69](https://github.com/cmglezpdev/dogear/issues/69)) ([112d1fa](https://github.com/cmglezpdev/dogear/commit/112d1faac387bdf2bae4284cc81540fb1233add3))
+
 ## [0.3.0](https://github.com/cmglezpdev/dogear/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
