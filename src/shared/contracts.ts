@@ -654,6 +654,8 @@ export type UpdateStatus = z.infer<typeof UpdateStatusSchema>
 // IPC API exposed through preload
 
 export interface DogearAPI {
+  platform: NodeJS.Platform
+
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
   discardReadingSession(id: ReadingSession['id']): Promise<void>

@@ -2,6 +2,8 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { DogearAPI, UpdateStatus } from '@shared/contracts'
 
 const api: DogearAPI = {
+  platform: process.platform,
+
   recordPageVisit: (input) => ipcRenderer.invoke('reading:visit', input),
   saveReadingSession: (input) => ipcRenderer.invoke('reading:session', input),
   discardReadingSession: (id) => ipcRenderer.invoke('reading:discard', id),

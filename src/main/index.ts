@@ -1,4 +1,13 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  nativeTheme,
+  protocol,
+  shell,
+  type TitleBarOverlayOptions,
+} from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { z } from 'zod'
@@ -77,8 +86,20 @@ let progress: ProgressWriter
 // The renderer's olive --background in each scheme, so a dark app does not flash light.
 const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#20221e' : '#f8f7f3')
 
+// Windows draws its window buttons over the header, down to its border. They have no background,
+// because the header follows the app colour. The glyphs are the olive --foreground.
+const windowButtons = (): TitleBarOverlayOptions => ({
+  height: 75,
+  color: '#00000000',
+  symbolColor: nativeTheme.shouldUseDarkColors ? '#e2e5dc' : '#292b26',
+})
+
 nativeTheme.on('updated', () => {
-  for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(windowBackground())
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.setBackgroundColor(windowBackground())
+
+    if (process.platform === 'win32') win.setTitleBarOverlay(windowButtons())
+  }
 })
 
 function createWindow(): void {
@@ -94,6 +115,10 @@ function createWindow(): void {
       titleBarStyle: 'hidden',
       titleBarOverlay: { height: 76 },
       trafficLightPosition: { x: 24, y: 31 },
+    }),
+    ...(process.platform === 'win32' && {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: windowButtons(),
     }),
     show: false,
     webPreferences: {
