@@ -37,7 +37,7 @@ nsis:
   differentialPackage: false
   include: resources/uninstaller.nsh
 # The feed of the in-app updater. electron-builder writes it to app-update.yml inside the app, and writes
-# latest-mac.yml, which the app reads from the newest published release.
+# latest-mac.yml and latest.yml, which the app reads from the newest published release.
 publish:
   provider: generic
   url: https://github.com/cmglezpdev/dogear/releases/latest/download
