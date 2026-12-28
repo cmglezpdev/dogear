@@ -325,7 +325,7 @@ export const ProviderIdSchema = z.enum([
 
 export type ProviderId = z.infer<typeof ProviderIdSchema>
 
-// `local` is an app on this Mac, which needs no key.
+// `local` is an app on this computer, which needs no key.
 export const KeyedProviderSchema = ProviderIdSchema.exclude(['local'])
 export type KeyedProviderId = z.infer<typeof KeyedProviderSchema>
 
@@ -374,7 +374,7 @@ export interface SavedKey {
 export type SavedKeys = Partial<Record<KeyedProviderId, SavedKey>>
 
 // `checked` is false when the provider could not be asked about the key. `unavailable` means that
-// this Mac cannot encrypt it.
+// this computer cannot encrypt it.
 export type SaveKeyResult =
   | { status: 'saved'; checked: boolean; keys: SavedKeys }
   | { status: 'refused' }
@@ -417,8 +417,8 @@ export type ListModelsFailure = 'no-key' | 'refused' | 'unreachable' | 'unusable
 export type ListModelsResult =
   { status: 'listed'; models: ModelInfo[] } | { status: 'failed'; reason: ListModelsFailure }
 
-// An app on this Mac that runs models, and that runs now. `models` is null when the app asks for a
-// token before it lists them.
+// An app on this computer that runs models, and that runs now. `models` is null when the app asks
+// for a token before it lists them.
 export interface LocalApp {
   name: string
   models: ModelInfo[] | null
@@ -516,6 +516,8 @@ export type EpubTypography = z.infer<typeof EpubTypographySchema>
 // Combinations that macOS, Electron's default menu or the PDF zoom already use.
 const reservedShortcut = /(Ctrl|Meta)\+(.*\+)?[ACFHMQRVWXZ0]$|^Alt\+Meta\+I$/
 
+export const shortcutTaken = 'Dogear or the system already uses this shortcut.'
+
 // One canonical spelling per key combination, so equal strings are equal shortcuts.
 export const ShortcutSchema = z
   .string()
@@ -523,10 +525,7 @@ export const ShortcutSchema = z
     /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?([A-Z0-9]|F([1-9]|1[0-2]))$/,
     'Use a letter, a digit or a function key.',
   )
-  .refine(
-    (shortcut) => !reservedShortcut.test(shortcut),
-    'Dogear or macOS already uses this shortcut.',
-  )
+  .refine((shortcut) => !reservedShortcut.test(shortcut), shortcutTaken)
   .brand<'Shortcut'>()
 
 export type Shortcut = z.infer<typeof ShortcutSchema>
@@ -654,6 +653,8 @@ export type UpdateStatus = z.infer<typeof UpdateStatusSchema>
 // IPC API exposed through preload
 
 export interface DogearAPI {
+  platform: NodeJS.Platform
+
   recordPageVisit(input: PageVisit): Promise<void>
   saveReadingSession(input: ReadingSession): Promise<void>
   discardReadingSession(id: ReadingSession['id']): Promise<void>

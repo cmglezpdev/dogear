@@ -22,11 +22,19 @@ export function shortcutOf(event: Keys): string | null {
 
 const glyphs: Record<string, string> = { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Meta: '⌘' }
 
-export const shortcutText = (shortcut: Shortcut): string =>
-  shortcut
-    .split('+')
-    .map((part) => glyphs[part] ?? part)
-    .join('')
+export const shortcutText = (shortcut: Shortcut, platform: NodeJS.Platform): string =>
+  platform === 'darwin'
+    ? shortcut
+        .split('+')
+        .map((part) => glyphs[part] ?? part)
+        .join('')
+    : shortcut.replace('Meta', 'Win')
+
+// Combinations that only Windows and Linux use: closing the window, and Electron's default menu.
+// The recorder alone refuses them. `ShortcutSchema` also reads the stored settings, which would
+// all fall back to the defaults if it refused a shortcut that a reader has already saved.
+export const isTakenOffMac = (shortcut: string, platform: NodeJS.Platform): boolean =>
+  platform !== 'darwin' && ['Alt+F4', 'F11', 'Ctrl+Y', 'Ctrl+Shift+I'].includes(shortcut)
 
 // An element in an EPUB section belongs to another window, so `instanceof Element` is false for it.
 export const isTyping = (target: EventTarget | null): boolean =>

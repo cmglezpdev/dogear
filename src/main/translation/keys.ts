@@ -1,6 +1,7 @@
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { replaceFile } from '@main/files'
 import {
   ApiKeySchema,
   BaseUrlSchema,
@@ -99,7 +100,7 @@ export class KeyStore {
 
     try {
       await writeFile(temporary, JSON.stringify(entries), { mode: 0o600, flush: true })
-      await rename(temporary, this.path)
+      await replaceFile(temporary, this.path)
     } catch {
       await rm(temporary, { force: true }).catch(() => undefined)
 

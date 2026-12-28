@@ -221,7 +221,10 @@
 .topbar {
   flex-shrink: 0;
   height: 76px;
-  padding: 0 32px 0 max(32px, env(titlebar-area-x, 0px));
+  /* The window buttons are at the left on macOS and at the right on Windows. */
+  padding: 0
+    max(32px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px)) 0
+    max(32px, env(titlebar-area-x, 0px));
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;

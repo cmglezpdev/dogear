@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readFile, realpath, writeFile, rename, rm, stat } from 'node:fs/promises'
-import { basename, dirname, extname, join, relative, sep } from 'node:path'
+import { mkdir, readFile, realpath, writeFile, rm, stat } from 'node:fs/promises'
+import { basename, dirname, extname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { z } from 'zod'
@@ -20,6 +20,7 @@ import { LibraryDatabase, titleFromFile } from './database'
 import { readDetails, writeDetails } from './details'
 import { exportEpub } from './export/epub'
 import { exportPdf } from './export/pdf'
+import { isInside, replaceFile } from './files'
 
 // Import and storage
 
@@ -87,7 +88,7 @@ export class Library {
 
     try {
       await writeFile(temporary, image, { flag: 'wx' })
-      await rename(temporary, this.coverPath(id))
+      await replaceFile(temporary, this.coverPath(id))
 
       return this.db.saveCover(id, 'ready')
     } finally {
@@ -148,7 +149,7 @@ export class Library {
 
       if (written !== bytes) {
         await writeFile(temporary, written, { flush: true })
-        await rename(temporary, path)
+        await replaceFile(temporary, path)
       }
 
       return 'written'
@@ -197,7 +198,7 @@ export class Library {
 
       // Move into the library and record the book
       await mkdir(join(this.folder, id), { recursive: true })
-      await rename(temporary, join(this.folder, id, `book.${format.data}`))
+      await replaceFile(temporary, join(this.folder, id, `book.${format.data}`))
 
       const file_name = basename(source)
 
@@ -232,8 +233,7 @@ export class Library {
       throw new Error('That folder no longer exists.')
     })
 
-    if (relative(library, folder).split(sep)[0] !== '..')
-      throw new Error('Choose a folder outside the Dogear library.')
+    if (isInside(folder, library)) throw new Error('Choose a folder outside the Dogear library.')
 
     // A save that is still running puts its details in the stored copy first.
     await this.detailWrites.get(id)
@@ -252,7 +252,7 @@ export class Library {
 
     try {
       await writeFile(temporary, output.bytes ?? bytes, { flag: 'wx' })
-      await rename(temporary, destination)
+      await replaceFile(temporary, destination)
     } catch {
       await rm(temporary, { force: true }).catch(() => undefined)
 

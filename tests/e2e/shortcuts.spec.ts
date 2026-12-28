@@ -48,6 +48,9 @@ async function openPdf(page: Page): Promise<void> {
 const openSettings = (page: Page) =>
   page.getByRole('button', { name: 'Settings', exact: true }).click()
 
+const keyText = (mac: string, other: string): string =>
+  process.platform === 'darwin' ? mac : other
+
 const changeButton = (page: Page, action: string, shortcut: string) =>
   page.getByRole('button', { name: `Change shortcut for ${action}, ${shortcut}`, exact: true })
 
@@ -96,7 +99,7 @@ test('the default keys start, pause, resume and complete the timer on a PDF', ()
 
     await page.getByRole('timer', { name: 'Reading time' }).hover()
     await page.getByRole('button', { name: 'Pause' }).hover()
-    await expect(page.getByRole('tooltip')).toHaveText('Pause ⌥P')
+    await expect(page.getByRole('tooltip')).toHaveText(`Pause ${keyText('⌥P', 'Alt+P')}`)
 
     const stop = await page.getByRole('button', { name: 'Stop' }).boundingBox()
 
@@ -104,7 +107,10 @@ test('the default keys start, pause, resume and complete the timer on a PDF', ()
 
     // In one jump the pointer would land in the area where Radix keeps the first tooltip open.
     await page.mouse.move(stop.x + stop.width / 2, stop.y + stop.height / 2, { steps: 10 })
-    await expect(page.getByRole('tooltip', { name: 'Stop and save ⌥C' })).toBeVisible()
+
+    await expect(
+      page.getByRole('tooltip', { name: `Stop and save ${keyText('⌥C', 'Alt+C')}` }),
+    ).toBeVisible()
 
     await page.keyboard.press('Alt+c')
     await expectTimer(page, 'idle')
@@ -285,7 +291,7 @@ test('a shortcut changed in Settings replaces the old one and survives a relaunc
 
     await expect(reset).toBeDisabled()
 
-    const start = changeButton(page, 'Start', '⌥S')
+    const start = changeButton(page, 'Start', keyText('⌥S', 'Alt+S'))
     const waiting = page.getByText('Press keys…')
 
     await start.click()
@@ -300,7 +306,7 @@ test('a shortcut changed in Settings replaces the old one and survives a relaunc
 
     await start.press('Enter')
     await page.keyboard.press('Control+Shift+g')
-    await expect(changeButton(page, 'Start', '⌃⇧G')).toBeVisible()
+    await expect(changeButton(page, 'Start', keyText('⌃⇧G', 'Ctrl+Shift+G'))).toBeVisible()
 
     await expect
       .poll(() => storedShortcuts(data))
@@ -320,7 +326,7 @@ test('a shortcut changed in Settings replaces the old one and survives a relaunc
     await page.getByRole('button', { name: 'Library' }).click()
     await openSettings(page)
     await page.getByRole('button', { name: 'Reset to defaults' }).click()
-    await expect(changeButton(page, 'Start', '⌥S')).toBeVisible()
+    await expect(changeButton(page, 'Start', keyText('⌥S', 'Alt+S'))).toBeVisible()
 
     await expect
       .poll(() => storedShortcuts(data))
@@ -333,16 +339,23 @@ test('a reserved, a taken and an unsupported key are refused with the reason', (
     const alert = page.getByRole('alert')
 
     await openSettings(page)
-    await changeButton(page, 'Complete', '⌥C').click()
+    await changeButton(page, 'Complete', keyText('⌥C', 'Alt+C')).click()
 
     await page.keyboard.press('Meta+w')
-    await expect(alert).toHaveText('Dogear or macOS already uses this shortcut.')
+    await expect(alert).toHaveText('Dogear or the system already uses this shortcut.')
     await page.keyboard.press('Alt+s')
     await expect(alert).toHaveText('Start and Complete cannot share a shortcut.')
     await page.keyboard.press('ArrowUp')
     await expect(alert).toHaveText('Use a letter, a digit or a function key.')
     await expect(page.getByText('Press keys…')).toBeVisible()
     expect(storedShortcuts(data)).toBeNull()
+
+    // Alt+F4 closes the window everywhere but on macOS.
+    if (process.platform !== 'darwin') {
+      await page.keyboard.press('Alt+F4')
+      await expect(alert).toHaveText('Dogear or the system already uses this shortcut.')
+      expect(storedShortcuts(data)).toBeNull()
+    }
 
     await page.keyboard.press('F6')
     await expect(changeButton(page, 'Complete', 'F6')).toBeVisible()
@@ -356,7 +369,7 @@ test('one key shared by Start and Pause toggles the timer', () =>
 
     await importThroughDialog(app, resolve('tests/fixtures/walk.pdf'))
     await openSettings(page)
-    await changeButton(page, 'Pause', '⌥P').click()
+    await changeButton(page, 'Pause', keyText('⌥P', 'Alt+P')).click()
     await page.keyboard.press('Alt+s')
     await expect.poll(() => storedShortcuts(data)).toMatchObject({ start: 'Alt+S', pause: 'Alt+S' })
 
@@ -394,7 +407,7 @@ test('Discard has no shortcut until the reader sets one, and the reader can remo
     await page.keyboard.press('Alt+c')
     await expect(alert).toHaveText('Complete and Discard cannot share a shortcut.')
     await page.keyboard.press('Alt+x')
-    await expect(changeButton(page, 'Discard', '⌥X')).toBeVisible()
+    await expect(changeButton(page, 'Discard', keyText('⌥X', 'Alt+X'))).toBeVisible()
     await expect.poll(() => storedShortcuts(data)).toMatchObject({ discard: 'Alt+X' })
 
     await page.getByRole('button', { name: 'Library' }).click()

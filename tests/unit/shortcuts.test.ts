@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ShortcutSchema } from '@shared/contracts'
-import { shortcutOf, shortcutText } from '@/settings/shortcuts'
+import { isTakenOffMac, shortcutOf, shortcutText } from '@/settings/shortcuts'
 
 const press = (
   key: string,
@@ -40,8 +40,30 @@ test('a key that is not a letter, a digit or F1-F12 gives no shortcut', () => {
   expect(press('F13', 'F13')).toBeNull()
 })
 
-test('a shortcut shows as macOS glyphs in the macOS order', () => {
-  expect(shortcutText(ShortcutSchema.parse('Alt+S'))).toBe('⌥S')
-  expect(shortcutText(ShortcutSchema.parse('Ctrl+Alt+Shift+Meta+S'))).toBe('⌃⌥⇧⌘S')
-  expect(shortcutText(ShortcutSchema.parse('F5'))).toBe('F5')
+test('a shortcut shows as glyphs on macOS and as key names elsewhere', () => {
+  const shown = (shortcut: string): string[] =>
+    (['darwin', 'win32', 'linux'] as const).map((platform) =>
+      shortcutText(ShortcutSchema.parse(shortcut), platform),
+    )
+
+  expect(shown('Alt+S')).toEqual(['⌥S', 'Alt+S', 'Alt+S'])
+  expect(shown('Ctrl+Shift+G')).toEqual(['⌃⇧G', 'Ctrl+Shift+G', 'Ctrl+Shift+G'])
+
+  expect(shown('Ctrl+Alt+Shift+Meta+S')).toEqual([
+    '⌃⌥⇧⌘S',
+    'Ctrl+Alt+Shift+Win+S',
+    'Ctrl+Alt+Shift+Win+S',
+  ])
+
+  expect(shown('F5')).toEqual(['F5', 'F5', 'F5'])
+})
+
+test('a combination that only Windows and Linux use stays free on macOS and in stored settings', () => {
+  for (const shortcut of ['Alt+F4', 'F11', 'Ctrl+Y', 'Ctrl+Shift+I']) {
+    expect(isTakenOffMac(shortcut, 'win32'), shortcut).toBe(true)
+    expect(isTakenOffMac(shortcut, 'darwin'), shortcut).toBe(false)
+    expect(ShortcutSchema.safeParse(shortcut).success, shortcut).toBe(true)
+  }
+
+  expect(isTakenOffMac('Alt+S', 'win32')).toBe(false)
 })

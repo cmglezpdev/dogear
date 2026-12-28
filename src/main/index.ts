@@ -1,4 +1,13 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  nativeTheme,
+  protocol,
+  shell,
+  type TitleBarOverlayOptions,
+} from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { z } from 'zod'
@@ -41,8 +50,13 @@ const userData = dataFolder(process.env, app.isPackaged, resolve(import.meta.dir
 
 if (userData) app.setPath('userData', userData)
 
+// macOS opens an app only once. Elsewhere a second launch would open the same database and profile
+// again, so it hands over to the running app and ends. The lock belongs to the data folder.
+if (process.platform !== 'darwin' && !app.requestSingleInstanceLock()) app.exit()
+
 // A development run encrypts with a fixed key, so it never touches the Keychain item of the
-// installed app. A packaged app always uses the real one.
+// installed app. A packaged app always uses the real one. Windows ignores the switch: it keeps the
+// key in the data folder, protected for the Windows account.
 if (!app.isPackaged) {
   app.commandLine.appendSwitch('use-mock-keychain')
   if (process.platform === 'linux') app.commandLine.appendSwitch('password-store', 'basic')
@@ -73,8 +87,20 @@ let progress: ProgressWriter
 // The renderer's olive --background in each scheme, so a dark app does not flash light.
 const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#20221e' : '#f8f7f3')
 
+// Windows draws its window buttons over the header, down to its border. They have no background,
+// because the header follows the app colour. The glyphs are the olive --foreground.
+const windowButtons = (): TitleBarOverlayOptions => ({
+  height: 75,
+  color: '#00000000',
+  symbolColor: nativeTheme.shouldUseDarkColors ? '#e2e5dc' : '#292b26',
+})
+
 nativeTheme.on('updated', () => {
-  for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(windowBackground())
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.setBackgroundColor(windowBackground())
+
+    if (process.platform === 'win32') win.setTitleBarOverlay(windowButtons())
+  }
 })
 
 function createWindow(): void {
@@ -90,6 +116,10 @@ function createWindow(): void {
       titleBarStyle: 'hidden',
       titleBarOverlay: { height: 76 },
       trafficLightPosition: { x: 24, y: 31 },
+    }),
+    ...(process.platform === 'win32' && {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: windowButtons(),
     }),
     show: false,
     webPreferences: {
@@ -283,6 +313,15 @@ void app.whenReady().then(() => {
 
 app.on('activate', () => {
   if (!BrowserWindow.getAllWindows().length) createWindow()
+})
+
+app.on('second-instance', () => {
+  const [win] = BrowserWindow.getAllWindows()
+
+  if (!win || background) return
+  if (win.isMinimized()) win.restore()
+
+  win.focus()
 })
 
 app.on('window-all-closed', () => app.quit())

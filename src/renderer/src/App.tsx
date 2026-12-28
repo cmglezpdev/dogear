@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cn } from 'cn'
 import appIcon from '@resources/icons/icon-256.png'
 import {
   BookOpen,
@@ -395,7 +396,15 @@ export function App({ initialSettings }: { initialSettings: Settings }) {
             <ArrowLeft size={17} /> {view.kind === 'about' ? 'Settings' : 'Library'}
           </Button>
         ) : (
-          <div className="brand">
+          // At the minimum width the update button needs the room of the name, which wraps out of
+          // sight. On Windows the window buttons would cover the last button otherwise.
+          <div
+            className={cn(
+              'brand',
+              window.dogear.platform === 'win32' &&
+                'h-9 min-w-9 flex-wrap overflow-y-clip [&>span]:leading-none',
+            )}
+          >
             <img src={appIcon} alt="" className="size-9" />
             <span>Dogear</span>
           </div>

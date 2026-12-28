@@ -19,8 +19,8 @@ const findApps = (): Promise<LocalApp[]> =>
     return []
   })
 
-// The apps on this Mac that run models. It asks each time it appears, because the reader starts and
-// quits them outside Dogear.
+// The apps on this computer that run models. It asks each time it appears, because the reader
+// starts and quits them outside Dogear.
 export function LocalModels({ choice, onChoose }: Props) {
   const [apps, setApps] = useState(findApps)
   // The last answer stays on the page during a new check.
@@ -30,7 +30,7 @@ export function LocalModels({ choice, onChoose }: Props) {
   return (
     <>
       <SettingRow
-        label="On this Mac"
+        label="On this computer"
         description={
           <div role="status" className="grid gap-1">
             <Suspense fallback="Looking for Ollama and LM Studio…">
@@ -69,10 +69,12 @@ function Models({ found, choice, onRetry, onChoose }: ModelsProps) {
 
   return (
     <ModelPicker
-      name="This Mac"
+      name="This computer"
       result={{ status: 'listed', models }}
       choice={choice}
-      error={gone ? `No app on this Mac has ${choice.model} now. Choose another model.` : undefined}
+      error={
+        gone ? `No app on this computer has ${choice.model} now. Choose another model.` : undefined
+      }
       onRetry={onRetry}
       onChoose={onChoose}
     />
