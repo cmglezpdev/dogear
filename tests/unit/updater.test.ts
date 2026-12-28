@@ -1,13 +1,17 @@
 import { EventEmitter } from 'node:events'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { generateKeyPairSync } from 'node:crypto'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { UpdateStatus } from '@shared/contracts'
 import { createUpdater } from '@main/updater'
+import { signFeed } from '@main/updateSignature'
 
 const mocks = vi.hoisted(() => ({
   app: { isPackaged: true, exe: '' },
+  events: null as unknown as EventEmitter,
+  quit: () => {},
   updaterReads: 0,
   updater: null as unknown as EventEmitter,
   squirrel: null as unknown as EventEmitter,
@@ -20,6 +24,8 @@ vi.mock('electron', () => ({
     },
     getPath: () => mocks.app.exe,
     getVersion: () => '0.1.0',
+    once: (event: string, listener: () => void) => mocks.events.once(event, listener),
+    quit: () => mocks.quit(),
   },
   get autoUpdater() {
     return mocks.squirrel
@@ -36,7 +42,16 @@ vi.mock('electron-updater', () => ({
 
 const release = { version: '0.2.0', notes: [{ title: 'Features', items: ['Updates'] }] }
 const found = { version: '0.2.0', releaseNotes: '### Features\n\n* Updates\n' }
+const feed = { ...found, files: [{ url: 'setup.exe', sha512: 'abc=' }] }
 const MINUTE = 60_000
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
+  publicKeyEncoding: { format: 'pem', type: 'spki' },
+})
+
+const signedFeed = { ...feed, signature: signFeed(feed, privateKey) }
 
 let directory: string
 let now: number
@@ -55,8 +70,11 @@ beforeEach(() => {
   quitAndInstall = vi.fn()
   validate = vi.fn()
   log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  runOn('darwin')
 
   mocks.app = { isPackaged: true, exe: join(directory, 'Dogear.app/Contents/MacOS/Dogear') }
+  mocks.events = new EventEmitter()
+  mocks.quit = vi.fn()
   mocks.updaterReads = 0
 
   mocks.updater = Object.assign(new EventEmitter(), {
@@ -73,6 +91,10 @@ afterEach(() => {
   chmodSync(directory, 0o700)
   rmSync(directory, { recursive: true, force: true })
 })
+
+// The updater picks its installer from the platform when it starts.
+const runOn = (platform: NodeJS.Platform) =>
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
 
 function start() {
   const published: UpdateStatus[] = []
@@ -326,4 +348,99 @@ test('an install that cannot start leaves an error the reader can retry', async 
   mocks.squirrel.emit('update-downloaded')
   updater.install()
   expect(quitAndInstall).toHaveBeenCalledTimes(2)
+})
+
+// Windows
+
+function runOnWindows({ certificate = publicKey }: { certificate?: string | null } = {}) {
+  runOn('win32')
+  Object.assign(process, { resourcesPath: directory })
+  if (certificate) writeFileSync(join(directory, 'certificate.pem'), certificate)
+}
+
+test('on Windows any installed copy can update, and a quit installs the update', () => {
+  runOnWindows()
+  mocks.app.exe = '/missing/Dogear.exe'
+
+  expect(start().updater.status().state).toEqual({ kind: 'idle', checkedAt: null })
+  expect(mocks.updater).toMatchObject({ autoDownload: false, autoInstallOnAppQuit: true })
+})
+
+test('on Windows a restart starts the installer only after the app has closed its data', async () => {
+  runOnWindows()
+  mocks.events.on('will-quit', () => expect(quitAndInstall).not.toHaveBeenCalled())
+
+  const { updater } = start()
+
+  updater.check()
+  mocks.updater.emit('update-available', signedFeed)
+  updater.download()
+  expect(updater.status().state).toMatchObject({ kind: 'downloading' })
+  mocks.updater.emit('update-downloaded')
+  expect(updater.status().state).toEqual({ kind: 'ready', release })
+
+  updater.install()
+  updater.install()
+  expect(updater.status().state).toEqual({ kind: 'installing', release })
+  expect(mocks.quit).toHaveBeenCalledTimes(1)
+  expect(quitAndInstall).not.toHaveBeenCalled()
+
+  mocks.events.emit('will-quit')
+  // Silent, and opens Dogear again.
+  expect(quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true)
+  expect(validate).not.toHaveBeenCalled()
+})
+
+test('on Windows a damaged download never installs and can be downloaded again', async () => {
+  runOnWindows()
+  const { updater } = start()
+
+  updater.check()
+  mocks.updater.emit('update-available', signedFeed)
+
+  downloadUpdate.mockImplementationOnce(
+    failsWith(new Error('sha512 checksum mismatch, expected a, got b')),
+  )
+
+  updater.download()
+
+  await vi.waitFor(() =>
+    expect(updater.status().state).toEqual({
+      kind: 'error',
+      retry: 'download',
+      message: 'The download was damaged.',
+      release,
+    }),
+  )
+
+  updater.install()
+  expect(mocks.quit).not.toHaveBeenCalled()
+
+  updater.download()
+  expect(downloadUpdate).toHaveBeenCalledTimes(2)
+})
+
+test.each([
+  ['an update without a signature', feed, publicKey],
+  ['any update when the build has no certificate', signedFeed, null],
+])('on Windows %s is never downloaded', async (_, offered, certificate) => {
+  runOnWindows({ certificate })
+  const { updater } = start()
+
+  updater.check()
+  mocks.updater.emit('update-available', offered)
+  updater.download()
+
+  await vi.waitFor(() =>
+    expect(updater.status().state).toEqual({
+      kind: 'error',
+      retry: 'download',
+      message: "The update isn't signed by Dogear.",
+      release,
+    }),
+  )
+
+  updater.install()
+  expect(downloadUpdate).not.toHaveBeenCalled()
+  expect(mocks.quit).not.toHaveBeenCalled()
 })

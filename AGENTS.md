@@ -17,6 +17,7 @@ The installed app keeps the user's books in `~/Library/Application Support/dogea
 - Never launch a packaged app without `DOGEAR_USER_DATA` set to a temporary folder. Every automated test sets it too.
 - Never run `pnpm dev:library`. It opens the real library, and only the user starts it.
 - Test `install.sh` only with a temporary `DOGEAR_INSTALL_DIR` and fake `open` and `curl`, because it opens the app it installs.
+- Test the Windows installer only with `/S` and with its own app ID, product name and package name, as `scripts/verify-updater-windows.mjs` does. Dogear's own installer closes and replaces the installed app.
 - `scripts/seed-dev.mjs` copies the library out of that folder for `pnpm dev`. It must never change `dogear.db`, `dogear.db-wal` or `library/`. SQLite may update `dogear.db-shm`, which holds only its locks and WAL index.
 
 ## Architecture

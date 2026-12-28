@@ -85,7 +85,7 @@ export function updateErrorMessage(error: unknown): string {
 
   if (/appears to be a downgrade/.test(message))
     return 'The update is older than the version you have.'
-  if (/code requirement|did not pass validation/i.test(message))
+  if (/code requirement|did not pass validation|no valid signature/i.test(message))
     return "The update isn't signed by Dogear."
   if (/ENOSPC|no space left/i.test(message)) return "There isn't enough free disk space."
   if (/checksum mismatch|^ditto: /i.test(message)) return 'The download was damaged.'

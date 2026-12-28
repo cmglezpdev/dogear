@@ -1,7 +1,8 @@
 // Proves the in-app updater with real signed builds: what it installs and what it refuses.
 // Usage: pnpm build && node scripts/verify-updater.mjs [scratch folder to keep]
 // Every build has its own bundle ID, name, feed and data folder, so nothing here can reach the
-// installed Dogear or its library.
+// installed Dogear or its library. Windows has its own script, because everything around the window
+// differs there: the installer, the feed, the folders and what an update is checked for.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createReadStream, existsSync } from 'node:fs'
@@ -21,6 +22,11 @@ import { homedir, tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { _electron, expect } from '@playwright/test'
+
+if (process.platform === 'win32') {
+  await import('./verify-updater-windows.mjs')
+  process.exit()
+}
 
 const NAME = 'dogear-update-proof'
 const APP_ID = `io.github.cmglezpdev.${NAME}`

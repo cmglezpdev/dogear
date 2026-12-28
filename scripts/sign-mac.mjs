@@ -1,6 +1,5 @@
-// electron-builder afterPack hook. Signs Dogear.app with the self-signed certificate.
+// The macOS half of sign-app.mjs. Signs Dogear.app with the self-signed certificate.
 // electron-builder only signs with identities that macOS trusts, so the config sets `identity: null` and this hook signs instead.
-// The certificate comes from $DOGEAR_SIGNING_DIR, or ~/.config/dogear-signing, as written by scripts/create-signing-cert.sh.
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -20,9 +19,7 @@ function run(command, args) {
   return result.stdout
 }
 
-export default async function signMac({ appOutDir, packager, electronPlatformName }) {
-  if (electronPlatformName !== 'darwin') return
-
+export default async function signMac({ appOutDir, packager }) {
   const dir = process.env.DOGEAR_SIGNING_DIR || join(homedir(), '.config/dogear-signing')
   const p12 = join(dir, 'certificate.p12')
 
