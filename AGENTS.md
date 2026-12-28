@@ -4,7 +4,7 @@ Local Electron reader for PDF and EPUB books. Setup and commands are in `README.
 
 ## Checks and proof
 
-Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four and `pnpm verify:reading-time` on Linux, so check macOS-only behavior on a Mac. A change only to the landing page in `site/` runs just the `site` job: lint, `pnpm --dir site check` and `pnpm --dir site build`. A new check also goes in `.github/workflows/ci.yml`.
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` before you commit a behavior change. CI runs the same four on Linux and Windows, and `pnpm verify:reading-time` on Linux. Check macOS-only behavior on a Mac. A change only to the landing page in `site/` runs just the `site` job: lint, `pnpm --dir site check` and `pnpm --dir site build`. A new check also goes in `.github/workflows/ci.yml`.
 
 Prove what a reader does by driving the built app with the `verify-dogear` skill. A new or changed feature updates its recipe in `.agents/skills/verify-dogear/features/`.
 
@@ -12,7 +12,7 @@ When a change touches the timer, `ReadingLog.saveSession` or the session contrac
 
 ## Protect the real library
 
-The installed app keeps the user's books in `~/Library/Application Support/dogear`.
+The installed app keeps the user's books in `~/Library/Application Support/dogear` on macOS and in `%APPDATA%\dogear` on Windows.
 
 - Never launch a packaged app without `DOGEAR_USER_DATA` set to a temporary folder. Every automated test sets it too.
 - Never run `pnpm dev:library`. It opens the real library, and only the user starts it.

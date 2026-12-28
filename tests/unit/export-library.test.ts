@@ -132,7 +132,8 @@ test('an export never writes into the library folder', async () => {
   const linked = join(directory, 'linked')
   const dotted = join(library.folder, '..exports')
 
-  await symlink(library.folder, linked)
+  // Windows allows a junction to a folder without the right to make symbolic links.
+  await symlink(library.folder, linked, 'junction')
   await mkdir(dotted)
 
   for (const destination of [
@@ -155,11 +156,18 @@ test('an export replaces a link and never writes through it', async () => {
 
   db.createAnnotation({ book_id: book.id, color: 'yellow', body: 'Note', ...heading })
 
-  await symlink(stored, join(directory, 'symbolic.epub'))
-  await symlink(join(library.folder, 'missing.epub'), join(directory, 'dangling.epub'))
+  const names = ['hard.epub']
+
   await link(stored, join(directory, 'hard.epub'))
 
-  for (const name of ['symbolic.epub', 'dangling.epub', 'hard.epub']) {
+  // Windows gives the right to make symbolic links only to administrators and Developer Mode.
+  if (process.platform !== 'win32') {
+    names.push('symbolic.epub', 'dangling.epub')
+    await symlink(stored, join(directory, 'symbolic.epub'))
+    await symlink(join(library.folder, 'missing.epub'), join(directory, 'dangling.epub'))
+  }
+
+  for (const name of names) {
     await library.exportBook(book.id, all, join(directory, name))
 
     const bytes = await readFile(stored)

@@ -32,6 +32,7 @@ const home = join(root, '.verify-dogear')
 const built = join(root, 'out/main/index.js')
 const DATA_PREFIX = 'dogear-verify-'
 const READY_HEADING = 'Your library'
+const windows = process.platform === 'win32'
 
 const statePath = (session) => join(home, 'sessions', `${session}.json`)
 
@@ -54,8 +55,17 @@ function alive(pid) {
 }
 
 function commandOf(pid) {
+  const [file, ...args] = windows
+    ? [
+        'powershell',
+        '-NoProfile',
+        '-Command',
+        `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`,
+      ]
+    : ['ps', '-p', String(pid), '-o', 'command=']
+
   try {
-    return execFileSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' }).trim()
+    return execFileSync(file, args, { encoding: 'utf8' }).trim()
   } catch {
     return ''
   }
@@ -63,7 +73,7 @@ function commandOf(pid) {
 
 function git(...args) {
   try {
-    return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true }).trim()
   } catch {
     return ''
   }
@@ -92,7 +102,8 @@ function log(evidence, entry) {
 function removeData(data) {
   // Only ever delete a folder this script created.
   if (data && basename(data).startsWith(DATA_PREFIX) && data.startsWith(tmpdir()))
-    rmSync(data, { recursive: true, force: true })
+    // Windows holds the files of a killed process for a moment.
+    rmSync(data, { recursive: true, force: true, maxRetries: 10 })
 }
 
 // Daemon
@@ -551,6 +562,7 @@ async function launchCommand(session, values) {
     cwd: root,
     env,
     detached: true,
+    windowsHide: true,
     stdio: ['ignore', output, output],
   })
 
@@ -642,8 +654,13 @@ async function stopCommand(session) {
   if (reply?.ok) return print(reply.result)
 
   // The daemon did not answer. Stop only the recorded processes, and only if they are still ours.
-  if (state.daemonPid && commandOf(state.daemonPid).includes('control-dogear.mjs __daemon')) {
-    process.kill(state.daemonPid, 'SIGTERM')
+  // Windows quotes a script path that has spaces.
+  const command = state.daemonPid ? commandOf(state.daemonPid).replaceAll('"', '') : ''
+
+  if (command.includes(`control-dogear.mjs __daemon ${session} `)) {
+    // On Windows a signal ends the daemon before it can close the app, so end both.
+    if (windows) execFileSync('taskkill', ['/pid', String(state.daemonPid), '/t', '/f'])
+    else process.kill(state.daemonPid, 'SIGTERM')
 
     for (let attempt = 0; attempt < 50 && alive(state.daemonPid); attempt++) await sleep(100)
   }

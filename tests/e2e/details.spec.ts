@@ -282,6 +282,8 @@ test('an open EPUB keeps its place and goes on after its details are saved', asy
 })
 
 test('a card shows the details of an older book as soon as they are read', async () => {
+  test.skip(process.platform === 'win32', 'Windows has no pipe that can stand in for a file.')
+
   const data = await mkdtemp(join(tmpdir(), 'dogear-older-'))
   let app = await launch(data)
 

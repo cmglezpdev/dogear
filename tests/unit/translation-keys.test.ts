@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingHttpHeaders } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -27,10 +27,7 @@ beforeEach(async () => {
   file = join(folder, 'keys.json')
 })
 
-afterEach(async () => {
-  await chmod(folder, 0o700)
-  await rm(folder, { recursive: true, force: true })
-})
+afterEach(() => rm(folder, { recursive: true, force: true }))
 
 // Hides the text from a search of the file, and refuses a text that it did not make.
 function testCipher(available = true): Cipher {
@@ -157,7 +154,9 @@ test('a saved key is still there after a restart, in a file that only its owner 
   expect(await restarted.read('openai')).toEqual(openai)
   expect(await restarted.read('anthropic')).toBeNull()
 
-  expect((await stat(file)).mode & 0o777).toBe(0o600)
+  // Windows has no owner mode. There the user's profile folder keeps other accounts out.
+  if (process.platform !== 'win32') expect((await stat(file)).mode & 0o777).toBe(0o600)
+
   expect(await readFile(file, 'utf8')).not.toContain('sk-secret')
   expect(await readdir(folder)).toEqual(['keys.json'])
 })
@@ -244,9 +243,11 @@ test('a key never works for another provider or another address than it was save
   expect(await open().read('openai')).toEqual(openai)
 })
 
-test('a folder that cannot be written keeps the old key and names no path', async () => {
+test('a save that cannot write its file keeps the old key and names no path', async () => {
   await open().save(openai)
-  await chmod(folder, 0o500)
+
+  // A folder with the name of the temporary file makes the write fail
+  await mkdir(`${file}.tmp`)
 
   const error = await open()
     .save({ ...openai, key: 'sk-newer-0001' })
