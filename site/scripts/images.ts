@@ -143,5 +143,5 @@ function cardHTML(reader: string): string {
     <div class="fold"></div>
     <div class="brand">{logo}dogear</div>
     <div class="title">{title}</div>
-    <div class="what">The PDF and EPUB<br />reader for Mac</div>`
+    <div class="what">The PDF and EPUB<br />reader for Mac<br />and Windows</div>`
 }
