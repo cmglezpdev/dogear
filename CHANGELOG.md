@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmglezpdev/dogear/compare/v0.4.0...v0.5.0) (2026-12-28)
+
+
+### Features
+
+* **app:** make Dogear behave and look right on Windows ([#74](https://github.com/cmglezpdev/dogear/issues/74)) ([259e0f5](https://github.com/cmglezpdev/dogear/commit/259e0f57c3407bac9266540b55fe210369a7fd4e))
+* **updates:** release Dogear for Windows and update it in the app ([#76](https://github.com/cmglezpdev/dogear/issues/76)) ([4c06422](https://github.com/cmglezpdev/dogear/commit/4c06422020b814847adf225c517b672871993905))
+
 ## [0.4.0](https://github.com/cmglezpdev/dogear/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
