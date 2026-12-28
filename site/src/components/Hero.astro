@@ -1,7 +1,7 @@
 ---
 import Highlight from '@/components/Highlight.astro'
 import InkCircle from '@/components/InkCircle.astro'
-import InstallCommand from '@/components/InstallCommand.astro'
+import Install from '@/components/Install.astro'
 import MarginNote from '@/components/MarginNote.astro'
 import { notes } from '@/data/highlights'
 ---
@@ -14,8 +14,8 @@ import { notes } from '@/data/highlights'
 
 <div class="relative">
   <p class="drop-cap">
-    Dogear is a free PDF and EPUB reader for Mac. <Highlight {...notes.list} />
+    Dogear is a free PDF and EPUB reader for Mac and Windows. <Highlight {...notes.list} />
     <MarginNote tilt={-4}>start with this page.<br />select a line</MarginNote>
   </p>
-  <InstallCommand class="mt-7.5" />
+  <Install class="mt-6" />
 </div>

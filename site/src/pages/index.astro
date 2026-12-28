@@ -6,7 +6,7 @@ import FoldCorner from '@/components/FoldCorner.astro'
 import Hero from '@/components/Hero.astro'
 import Highlight from '@/components/Highlight.astro'
 import HighlightPopover from '@/components/HighlightPopover.astro'
-import InstallCommand from '@/components/InstallCommand.astro'
+import Install from '@/components/Install.astro'
 import MarginNote from '@/components/MarginNote.astro'
 import NotesPanel from '@/components/NotesPanel.astro'
 import ReaderBar from '@/components/ReaderBar.astro'
@@ -22,6 +22,11 @@ import { links, version } from '@/site'
 <Base>
   <script is:inline>
     document.documentElement.classList.add('js')
+    document.documentElement.dataset.platform = /Windows/.test(
+      navigator.userAgentData?.platform || navigator.userAgent,
+    )
+      ? 'windows'
+      : 'mac'
   </script>
 
   <ReaderBar />
@@ -57,16 +62,22 @@ import { links, version } from '@/site'
 
     <SectionTitle>Yours, even without Dogear</SectionTitle>
     <p>
-      Your books and notes stay on your Mac, with no account. <Highlight {...notes.exported} />
+      Your books and notes stay on your computer, with no account. <Highlight {...notes.exported} />
     </p>
 
     <SectionTitle id="install">Start with the book you never finished</SectionTitle>
     <div class="relative">
-      <InstallCommand class="mt-6.5" />
-      <p class="text-[0.82em] text-soft">
-        Paste it in Terminal. Free, for Macs with Apple silicon.{' '}
-        <a class="underline underline-offset-3" href={links.source}>Source on GitHub</a>
-      </p>
+      <Install class="mt-5">
+        <p class="text-[0.82em] text-soft" slot="mac">
+          Paste it in Terminal. Free, for Macs with Apple silicon.{' '}
+          <a class="underline underline-offset-3" href={links.source}>Source on GitHub</a>
+        </p>
+        <p class="text-[0.82em] text-soft" slot="windows">
+          The installer is not signed, so Windows warns you. Choose More info, then Run anyway.
+          Free, for 64-bit Windows.{' '}
+          <a class="underline underline-offset-3" href={links.source}>Source on GitHub</a>
+        </p>
+      </Install>
       <MarginNote tilt={-5}>you read all this in <span data-time>00:00</span></MarginNote>
     </div>
   </main>

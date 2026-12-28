@@ -11,19 +11,25 @@ export const links = {
 export const installCommand =
   'curl -fsSL https://raw.githubusercontent.com/cmglezpdev/dogear/main/install.sh | sh'
 
+export const windowsInstaller = (version: string): string =>
+  `${links.source}/releases/download/v${version}/Dogear-${version}-x64-setup.exe`
+
 export const meta = {
   name: 'Dogear',
-  title: 'Dogear · PDF and EPUB reader for Mac',
+  title: 'Dogear · PDF and EPUB reader for Mac and Windows',
   description:
-    'A free PDF and EPUB reader for Mac, for people who write in their books. Highlight, comment, draw on PDFs, and export your notes inside the file. No account.',
+    'A free PDF and EPUB reader for Mac and Windows, for people who write in their books. Highlight, comment, draw on PDFs, and export your notes inside the file. No account.',
   imageAlt:
-    'Dogear, a PDF and EPUB reader for Mac. The title says “Write in your books.” above a page of Walden with a highlight and a pen stroke.',
+    'Dogear, a PDF and EPUB reader for Mac and Windows. The title says “Write in your books.” above a page of Walden with a highlight and a pen stroke.',
   keywords: [
     'Dogear',
     'PDF reader for Mac',
     'EPUB reader for Mac',
     'ebook reader',
     'macOS book reader',
+    'PDF reader for Windows',
+    'EPUB reader for Windows',
+    'Windows book reader',
     'annotate PDF',
     'highlight EPUB',
     'book notes',

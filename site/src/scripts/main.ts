@@ -2,6 +2,7 @@ import { startCopy } from '@/scripts/copy'
 import { startFold } from '@/scripts/fold'
 import { startInk } from '@/scripts/ink'
 import { startNotes } from '@/scripts/notes'
+import { startPlatform } from '@/scripts/platform'
 import { startPopover } from '@/scripts/popover'
 import { startProgress } from '@/scripts/progress'
 import { startRelease } from '@/scripts/release'
@@ -20,4 +21,5 @@ startProgress()
 startFold()
 startSticky()
 startCopy()
+startPlatform()
 void startRelease()
