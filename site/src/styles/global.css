@@ -6,6 +6,10 @@
 
 @custom-variant no-js (html:not(.js) &);
 
+/* The reader's platform. index.astro sets it before the page paints, and only with JavaScript. */
+@custom-variant on-mac (html[data-platform='mac'] &);
+@custom-variant on-windows (html[data-platform='windows'] &);
+
 /* Page colours, one block per reading theme. Page and ink match src/data/themes.ts. */
 
 :root {

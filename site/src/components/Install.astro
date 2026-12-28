@@ -1,0 +1,72 @@
+---
+import { installCommand, version, windowsInstaller } from '@/site'
+
+interface Props {
+  class?: string
+}
+
+const platforms = [
+  { id: 'mac', label: 'macOS' },
+  { id: 'windows', label: 'Windows' },
+]
+
+const box = 'mb-3.5 flex items-center gap-2 rounded-xl border border-line bg-paper p-1.75 pl-4'
+const file = 'flex-1 overflow-hidden font-mono text-[14px] leading-[1.4] whitespace-nowrap'
+const action =
+  'min-h-11 rounded-lg bg-ink px-3.5 font-sans text-[14px] leading-[1.2] font-semibold text-page sm:px-4.5'
+---
+
+<div class={Astro.props.class}>
+  <div
+    class="mb-1.5 flex gap-4.5 pl-4 font-sans text-[14px] leading-[1.2] font-medium no-js:hidden"
+    role="group"
+    aria-label="Your computer"
+    data-unmarkable
+  >
+    {
+      platforms.map(({ id, label }) => (
+        <button
+          class:list={[
+            'py-1.5 text-soft decoration-pen decoration-2 underline-offset-6 transition-colors hover:text-ink',
+            id === 'mac' ? 'on-mac:text-ink on-mac:underline' : 'on-windows:text-ink on-windows:underline',
+          ]}
+          type="button"
+          aria-pressed={id === 'mac' ? 'true' : 'false'}
+          data-platform-choice={id}
+        >
+          {label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="on-windows:hidden">
+    <div class={box} data-install data-unmarkable>
+      <code
+        class:list={[
+          file,
+          'mask-r-from-86% no-js:mask-none no-js:wrap-anywhere no-js:whitespace-normal',
+        ]}
+        data-command>{installCommand}</code
+      >
+      <button class:list={[action, 'no-js:hidden']} type="button" data-copy>Copy</button>
+      <span class="sr-only" role="status" data-copy-status></span>
+    </div>
+    <slot name="mac" />
+  </div>
+
+  <div class="on-mac:hidden no-js:mt-6.5">
+    <div class={box} data-unmarkable>
+      <code class:list={[file, 'text-ellipsis']}
+        >Dogear-<span data-release-version>{version}</span>-x64-setup.exe</code
+      >
+      <a
+        class:list={[action, 'flex items-center']}
+        href={windowsInstaller(version)}
+        aria-label="Download Dogear for Windows"
+        data-windows-download>Download</a
+      >
+    </div>
+    <slot name="windows" />
+  </div>
+</div>

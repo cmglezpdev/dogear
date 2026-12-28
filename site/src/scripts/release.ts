@@ -1,7 +1,10 @@
+import { windowsInstaller } from '@/site'
+
 const endpoint = 'https://api.github.com/repos/cmglezpdev/dogear/releases/latest'
 
 // The page is built with the version in package.json, which changes before its release is out and
-// stays old until the next deploy. GitHub knows the one the install command downloads.
+// stays old until the next deploy. GitHub knows the one the install command and the installer
+// download.
 export async function startRelease(): Promise<void> {
   const version = await latestVersion()
 
@@ -9,6 +12,9 @@ export async function startRelease(): Promise<void> {
 
   for (const element of document.querySelectorAll('[data-release-version]'))
     element.textContent = version
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-windows-download]'))
+    link.href = windowsInstaller(version)
 }
 
 async function latestVersion(): Promise<string | null> {
