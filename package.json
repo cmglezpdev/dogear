@@ -12,7 +12,7 @@
     "dev": "install-electron && node scripts/assets.mjs && node scripts/seed-dev.mjs && electron-vite dev",
     "dev:library": "node scripts/dev-library.mjs",
     "build": "node scripts/assets.mjs && electron-vite build",
-    "dist": "pnpm build && electron-builder --mac --publish never",
+    "dist": "pnpm build && electron-builder --publish never",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check . && node scripts/check-css-tokens.mjs && node scripts/check-actions.mjs",
     "format": "prettier --write . && eslint --fix .",
