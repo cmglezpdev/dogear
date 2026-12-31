@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/cmglezpdev/dogear/compare/v0.5.0...v0.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **about:** show the current year in the copyright line ([#79](https://github.com/cmglezpdev/dogear/issues/79)) ([f9e9e81](https://github.com/cmglezpdev/dogear/commit/f9e9e8155ea3d344bacf32075ea03e71229efe65))
+
 ## [0.5.0](https://github.com/cmglezpdev/dogear/compare/v0.4.0...v0.5.0) (2026-12-28)
 
 
