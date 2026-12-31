@@ -10,6 +10,7 @@ import { startReveal } from '@/scripts/reveal'
 import { startSticky } from '@/scripts/sticky'
 import { startTheme } from '@/scripts/theme'
 import { startTimer } from '@/scripts/timer'
+import { startYear } from '@/scripts/year'
 
 startInk()
 startReveal()
@@ -22,4 +23,5 @@ startFold()
 startSticky()
 startCopy()
 startPlatform()
+startYear()
 void startRelease()
