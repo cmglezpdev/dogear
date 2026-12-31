@@ -88,7 +88,7 @@ export function AboutPage() {
         ))}
 
         <footer className="text-center text-xs text-muted-foreground">
-          © 2026 Carlos Manuel Gonzalez Peña
+          © {new Date().getFullYear()} Carlos Manuel Gonzalez Peña
         </footer>
       </div>
     </main>
